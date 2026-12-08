@@ -12,7 +12,7 @@ Projeto realizado por Danilo Brito, Matheus Silva e Nycolas Alberto.
 |---|---|
 | [`docs/product.md`](docs/product.md) | problema, proposta, trilhas, jornada, pontuação, escopo |
 | [`docs/architecture.md`](docs/architecture.md) | camadas, sessão, modelo de dados, invariantes, componentes, estrutura de pastas, fluxos |
-| [`docs/decisions/`](docs/decisions/) | ADRs 0001–0010 (stack, nota, desafio, IA, integridade, certificado, seed, sessão, conteúdo, serviços gratuitos) |
+| [`docs/decisions/`](docs/decisions/) | ADRs 0001–0009 (stack, nota, desafio, IA, integridade, certificado, seed, sessão, conteúdo das trilhas) |
 | [`docs/team.md`](docs/team.md) | quem é dono de cada pasta, regras de merge e git |
 | [`docs/backlog.md`](docs/backlog.md) | itens P01–P36, dono e status |
 | [`docs/ai-usage.md`](docs/ai-usage.md) | IA no produto e no desenvolvimento |
@@ -27,11 +27,11 @@ flowchart LR
   R[Recrutador] -->|/verify/:code| W
   W -->|/api/*| A[api · NestJS]
   A --> DB[(PostgreSQL)]
-  A -->|jobs| Q[(fila pg-boss)]
+  A -->|jobs| Q[(Redis/BullMQ)]
   Q --> K[worker]
   K --> DB
   K --> C[Claude API]
-  A -->|PDF sob demanda| W
+  K --> S[(S3: PDFs)]
   K --> M[E-mail]
 ```
 
@@ -58,13 +58,12 @@ Pré-requisitos: Node 22, pnpm 9, Docker.
 pnpm install
 cp .env.example .env            # preencha os valores (nunca commite o .env)
 pnpm keys:generate              # imprime CERT_SIGNING_PRIVATE_KEY e CERT_SIGNING_KEY_ID → cole no .env
-docker compose up -d            # postgres, mailpit
+docker compose up -d            # postgres, redis, minio, mailpit
 pnpm db:migrate && pnpm db:seed
-pnpm dev                        # web :3000 · api :4000 · worker (local: processo separado)
+pnpm dev                        # web :3000 · api :4000 · worker
 ```
 
-- E-mails locais: http://localhost:8025 (Mailpit)
-- **Custo zero:** só serviços gratuitos (Vercel Hobby, Koyeb free, Neon free, Brevo free; PDF gerado sob demanda). Ver [ADR 0010](docs/decisions/0010-somente-servicos-gratuitos.md).
+- E-mails locais: http://localhost:8025 (Mailpit) · Storage: http://localhost:9001 (MinIO)
 - Sem chave da Anthropic? Use `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo.
 
 | Script | O que faz |

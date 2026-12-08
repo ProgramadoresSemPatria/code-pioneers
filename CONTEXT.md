@@ -38,7 +38,7 @@ Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-1
 ## Regras que não podem quebrar
 1. **Uma trilha por aluno**: garantida pelo índice parcial `one_active_enrollment` no Postgres. A API transforma a violação em 409.
 2. **Nota:** prova 20 (mín. 10) · prático 30 (mín. 15) · entrevista 35 (mín. 17,5) · acompanhamento 15 (mín. 7,5). ≥ 70 Aprovado, ≥ 85 Distinção. Abaixo do mínimo em qualquer etapa = reprovado.
-3. **A API nunca chama a IA.** Ela grava o estado e enfileira um job no pg-boss (fila no próprio Postgres); o worker processa; o front faz polling.
+3. **A API nunca chama a IA.** Ela grava o estado e enfileira um job no BullMQ; o worker processa; o front faz polling.
 4. **Toda saída da IA é validada por schema Zod.** O conteúdo do aluno vai ao prompt delimitado como dado (`<student_submission>`), nunca como instrução.
 5. **O gabarito nunca vai ao cliente.** Uma avaliação de outro aluno responde 404.
 6. **O certificado é verificável sem confiar no site:** JSON canônico + Ed25519 + chave pública em `/.well-known/cert-keys.json`. A página `/verify` também verifica a assinatura no navegador.
@@ -57,13 +57,10 @@ Lista completa: `docs/architecture.md` §Invariantes.
 | `packages/catalog` | lê o conteúdo do disco | backend-engineer |
 | `content/<trilha>/` + `challenges/<trilha>/` | aulas, questões (reservado) e desafio (público). Dono humano: FS = C, AI = B, DE = A | dono da trilha |
 | `apps/api` | HTTP (NestJS): auth, matrícula, aulas, avaliações, integridade, finalização, verify, admin | backend-engineer |
-| `apps/worker` | jobs (pg-boss): IA, code review, entrevista, emissão do certificado (assinatura, e-mail com PDF). Em produção roda no processo da api | backend-engineer |
+| `apps/worker` | jobs (BullMQ): IA, code review, entrevista, emissão do certificado (PDF, S3, e-mail) | backend-engineer |
 | `apps/web` | Next.js: todas as telas e a página pública `/verify`. **Não calcula nota** | frontend-engineer |
 
 O security-auditor audita cada PR (não corrige). O reviewer fecha cada etapa e corrige só quebras de integração.
-
-## Custo zero
-Só serviços e bibliotecas **gratuitos** (ADR 0010): Vercel Hobby, Koyeb free, Neon free, pg-boss, Brevo free, PDF gerado sob demanda. Antes de propor um serviço novo, confirme que tem plano gratuito e registre numa ADR. A API da Anthropic é paga: está em decisão; enquanto isso, use `AI_MODE=mock`.
 
 ## Convenções
 - TypeScript strict. Entrada validada com Zod (schemas em `@cp/domain`). Erros no formato `{ error: { code, message } }`.

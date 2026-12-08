@@ -19,7 +19,7 @@ Todos: security-auditor no próprio PR e reviewer ao fechar o dia.
 | raiz (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*`, `eslint*`, `docker-compose.yml`, `.env.example`, `.github/`) | A |
 | `packages/db/**` (schema, **migrations**, seed, transições) | A |
 | `packages/catalog/**` | A |
-| `packages/domain/src/{public-code,canonical-json,payload,content,queues,transitions}.ts`, `node/{signing,certificate-pdf}.ts`, `dto/{auth,verify}.ts` | A |
+| `packages/domain/src/{public-code,canonical-json,payload,content,queues,transitions}.ts`, `node/signing.ts`, `dto/{auth,verify}.ts` | A |
 | `packages/domain/src/{score,exam-variant,integrity,repo,ai-schemas}.ts`, `node/variant-seed.ts`, `dto/{enrollment,assessment,integrity}.ts` | B |
 | `packages/integrations/**` | B |
 | `apps/api/src/{main.ts,app.module.ts,common/**,auth/**,verify/**,admin/**}` | A |
@@ -48,7 +48,7 @@ Os testes ficam ao lado do código e têm o mesmo dono. Os `apps/api/test/<featu
 - Branch: `<a|b|c>/<Pnn>-<slug-curto>`, por exemplo `b/p12-prova-variante`. **Nunca** commit direto em `main`.
 - Antes de abrir o PR: `git fetch && git rebase origin/main`, depois `pnpm lint && pnpm typecheck && pnpm test`.
 - Merge: **squash**, com CI verde e 1 aprovação de outra pessoa. Quem abriu faz o merge.
-- Commits em Conventional Commits, em pt-BR.
+- Commits em Conventional Commits, em pt-BR, com a linha `Co-Authored-By` quando um agente participou.
 - Conflito no lockfile: não resolva à mão. Aceite o de `main` e rode `pnpm install`.
 
 ## Ritmo

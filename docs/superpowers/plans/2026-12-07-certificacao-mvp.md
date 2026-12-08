@@ -2,11 +2,11 @@
 
 > **Para agentes:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano tarefa por tarefa. Os passos usam checkbox (`- [ ]`).
 
-**Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → **uma das 3 trilhas** (Full Stack, AI Engineer, Data Engineer, todas com conteúdo completo) → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → certificado assinado (PDF + QR + e-mail) → `/verify` público.
+**Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → **uma das 3 trilhas** (Full Stack, AI Engineer, Data Engineer, todas com conteúdo completo) → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → **link + código de liberação** → certificado assinado (PDF + QR) → `/verify` público.
 
 **Arquitetura:** monorepo pnpm com **2 apps e 1 pacote**. `apps/web` (Next.js) faz as telas e o `/verify`. `apps/api` (NestJS + Prisma) faz o HTTP, guarda o banco (`prisma/`), o conteúdo (`src/content`) e os **jobs** (`src/jobs`): o mesmo código roda em 2 processos, `pnpm start` (HTTP) e `pnpm start:jobs` (fila BullMQ). `packages/shared` guarda as regras puras e os contratos Zod usados pelos dois apps. A API nunca chama a IA dentro do request: ela grava o estado e enfileira; o processo de jobs chama a IA; o front faz polling. O PDF é gerado na hora (sem storage). Camadas e regras em `docs/architecture.md`; decisões em `docs/adr/`.
 
-**Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, Redis 7 + BullMQ, `@anthropic-ai/sdk`, pdf-lib, qrcode, nodemailer (SMTP: Mailpit local / Resend prod), Vitest, Supertest, Playwright + `@axe-core/playwright`.
+**Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, Redis 7 + BullMQ, `@anthropic-ai/sdk`, pdf-lib, qrcode, Vitest, Supertest, Playwright + `@axe-core/playwright`.
 
 **Spec:** `docs/superpowers/specs/2026-12-07-certificacao-design.md` (prevalece; resumido em `docs/product.md` e `docs/architecture.md`, decisões em `docs/adr/0001…0009`) + `docs/superpowers/specs/2026-12-07-spec-original.md` (modelo de dados e endpoints).
 
@@ -14,7 +14,7 @@
 
 - Pesos e mínimos: prova 20/10 · prático 30/15 · entrevista 35/17,5 · acompanhamento 15/7,5. Total ≥ 70 = `approved`, ≥ 85 = `distinction`. Abaixo do mínimo em qualquer etapa = reprovado.
 - Notas de etapa e total com 1 casa decimal (`round1`).
-- Uma matrícula ativa por usuário garantida pelo índice `one_active_enrollment` (status `IN_PROGRESS|ASSESSING|CERTIFIED`).
+- Uma matrícula ativa por usuário garantida pelo índice `one_active_enrollment` (status `IN_PROGRESS|ASSESSING|APPROVED|CERTIFIED`).
 - Código público: `TL(FS|AI|DE)AA-XXXX-XXXX-XXXX`. O prefixo é literal; o corpo usa Crockford `0123456789ABCDEFGHJKMNPQRSTVWXYZ` e o último caractere é o verificador Luhn mod 32.
 - Payload assinado = exatamente as chaves `code, holder, trail, level, score{total,exam,practical,interview,tracking}, integrity, issuedAt, keyId`. JSON canônico com chaves ordenadas; Ed25519; assinatura em base64url; `payloadHash` = SHA-256 hex.
 - Modelo de IA: `AI_MODEL` (padrão `claude-opus-5-5`); saída sempre validada por schema Zod de `@cp/shared`. Com `AI_MODE=mock`, o processo de jobs usa as fixtures (para testes, E2E e plano B da demo).
@@ -28,7 +28,7 @@
 - Conteúdo de qualidade: cada aula segue o padrão de seções da ADR 0009 e é validada por teste.
 - Definição de pronto de cada tarefa: `pnpm lint && pnpm typecheck && pnpm test` verdes. Tarefas de UI também precisam de Playwright em 1440/768/390 + axe sem violações `serious`/`critical`.
 - Textos da interface em português do Brasil.
-- Camadas (ver `docs/architecture.md`): `packages/shared` é puro (roda no navegador e no Node; nada de `node:*`, banco ou rede); só o Prisma da `apps/api` fala com o banco; os controllers validam a entrada com Zod e autorizam; o processo de jobs faz o IO lento (IA, e-mail); o web **não calcula nota**. Mudanças de status sempre passam por `assertTransition` (de `@cp/shared/transitions`).
+- Camadas (ver `docs/architecture.md`): `packages/shared` é puro (roda no navegador e no Node; nada de `node:*`, banco ou rede); só o Prisma da `apps/api` fala com o banco; os controllers validam a entrada com Zod e autorizam; o processo de jobs faz o IO lento (só a IA); o web **não calcula nota**. Mudanças de status sempre passam por `assertTransition` (de `@cp/shared/transitions`).
 - Código do candidato **nunca é executado** por nenhum serviço nosso: só é lido.
 - Decisão nova ou mudança de regra = nova ADR em `docs/adr/NNNN-titulo.md` (Contexto → Decisão → Alternativas → Consequências).
 
@@ -39,6 +39,7 @@
 3. **Código digitado à mão no `/verify`.** Minúsculas, sem hífens ou com `O` no lugar de `0` precisam funcionar. Um registro adulterado no banco precisa mostrar "assinatura inválida". *(Testes nas Tarefas 4 e 18.)*
 4. **Reenvio e replay.** Enviar a prova duas vezes, finalizar duas vezes ou mandar dois turnos seguidos na entrevista não pode gerar nota nem certificado duplicados. *(Testes nas Tarefas 12, 14 e 16.)*
 5. **Vazamentos.** `exam/start` nunca devolve o gabarito. Um aluno B que abre a avaliação do aluno A recebe 404. `/verify` nunca expõe e-mail. *(Testes nas Tarefas 12, 13 e 18.)*
+6. **Token e código de liberação vazando.** O link e o código só aparecem na resposta do finalize e de "gerar de novo"; o banco guarda só os hashes; nada disso vai para log, referrer ou indexação; 5 tentativas erradas bloqueiam. *(Testes na T16, T17 e T22b.)*
 
 ## Estrutura de arquivos
 
@@ -54,11 +55,11 @@ apps/api/
   src/auth/  src/trails/  src/enrollments/ (+ unlock.ts)  src/lessons/  src/integrity/
   src/assessments/        exam.service.ts · variant-seed.ts · practical.service.ts · github.client.ts · interview.service.ts
   src/finalize/           finalize.controller.ts · finalize.service.ts
-  src/certificates/       signing.ts · certificate-pdf.ts · certificates.controller.ts (GET /certificates/:code/pdf)
+  src/certificates/       signing.ts · signing-key.ts · build-payload.ts · certificate-pdf.ts · release.service.ts · issue.service.ts
+                          certificates.controller.ts (POST /certificates/release · POST /enrollments/:id/release · GET /certificates/:code/pdf)
   src/verify/  src/admin/
-  src/jobs/               queues.ts · processors/{index,comprehension,practical-review,interview-advance,certificate-issue}.ts
+  src/jobs/               queues.ts · processors/{index,comprehension,practical-review,interview-advance}.ts
   src/jobs/ai/            ai.service.ts · wrap.ts · prompts/*.v1.md · fixtures/*.json
-  src/jobs/certificate/   build-payload.ts · signing-key.ts · mailer.ts
   test/                   *.e2e-spec.ts · factories.ts · setup.ts (reset do banco de teste)
 packages/shared/src/      score.ts · public-code.ts · canonical-json.ts · payload.ts · exam-variant.ts · integrity.ts
                           transitions.ts · repo.ts · content.ts · queues.ts · ai-schemas/*.ts · dto/*.ts   (puro, sem barril)
@@ -67,7 +68,7 @@ content/<slug>/           trail.json · aulas/*.md · questoes.json · desafio.m
 apps/web/src/app/         (auth)/{login,cadastro} · trilhas · painel · aulas/[lessonId] · avaliacao/{prova,pratico,entrevista} · resultado · verify/[code]
 apps/web/src/lib/         api.ts · poll.ts · integrity/{capture.ts,detect.ts} · verify-signature.ts
 apps/web/e2e/             *.spec.ts
-docker-compose.yml (postgres · redis · mailpit) · .env.example · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.mjs · .prettierrc · vitest.workspace.ts
+docker-compose.yml (postgres · redis) · .env.example · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.mjs · .prettierrc · vitest.workspace.ts
 ```
 
 ## Features e donos
@@ -82,7 +83,7 @@ Cada feature é uma fatia vertical completa, testável sozinha. O único ponto d
 | **F3 · IA (modo live) e banco de questões** | B | `AiService` real (Claude, saída estruturada, retry), proteção contra injection, `gen:questions` | T10 |
 | **F4 · Avaliação** | C | política de nota, variante por HMAC, prova, desafio prático com review, entrevista sobre o código, telas das três etapas | T3, T6a, T12, T13, T14, T21 |
 | **F5 · Resultado** | C | finalização com mínimos por etapa, tela de resultado com consentimento | T16, T22a |
-| **F6 · Certificado e Verificação** | A | código público, assinatura, emissão (PDF, QR, e-mail), `/verify` com assinatura no navegador, revogação, jornada E2E completa | T4, T5, T17, T18, T22b, T23 |
+| **F6 · Certificado e Verificação** | A | código público, assinatura, **liberação por link + código** e emissão (PDF, QR), `/verify` com assinatura no navegador, revogação, jornada E2E completa | T4, T5, T17, T18, T22b, T23 |
 | **F7 · Conteúdo** | dono da trilha | aulas, desafio, rubrica e questões revisadas | T25 (C · Full Stack), T26 (B · AI Eng.), T27 (A · Data Eng.) |
 | **F8 · Entrega** | A + todos | deploy final, revisão de segurança, docs, ensaio | T24 |
 
@@ -100,7 +101,7 @@ Cada feature é uma fatia vertical completa, testável sozinha. O único ponto d
 **Dependências entre pessoas** (todas resolvidas pela F0, exceto a última):
 - T1, T1B, T7 e T19a → todos;
 - o `AiService` live (T10, B) troca o mock por chamadas reais **sem mudar a interface** que C usa nos processors;
-- a emissão (T17, A) consome o job `certificate.issue` que a finalização (T16, C) enfileira; o formato do job é contrato da T1B;
+- a finalização (T16, C) chama `createRelease(tx, enrollmentId)` da liberação (T17, A); a assinatura é contrato da T1B (`release.service.ts` nasce como stub);
 - **T23 (jornada completa, A) só fecha depois que tudo entrou (D5).**
 
 Contrato entre as features: os schemas de `packages/shared/src/dto/*.ts`, criados na T1B. O front usa `page.route` com respostas que seguem esses schemas até a API existir.
@@ -117,8 +118,8 @@ Contrato entre as features: os schemas de `packages/shared/src/dto/*.ts`, criado
 **Interfaces:**
 - Instala **de uma vez** todas as dependências do MVP (Tech stack + aprovadas nas Restrições globais), para o lockfile não ser disputado depois.
 - Produz: os scripts da raiz `pnpm dev | build | lint | typecheck | test | test:e2e | db:migrate | db:seed | content:check`, e o alias `@cp/shared/*`.
-- `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `redis:7` (6379), `axllent/mailpit` (1025/8025).
-- `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, REDIS_URL, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, SMTP_URL, MAIL_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
+- `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `redis:7` (6379).
+- `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, REDIS_URL, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
 
 - [ ] **Passo 1: Escrever os testes que falham**
 
@@ -339,10 +340,10 @@ export function computeIntegrityLevel(sev: Severity[]): 'high' | 'medium' | 'low
 export function deriveVariantSeed(secret: string, assessmentId: string): number; // HMAC-SHA256(secret, assessmentId), 4 primeiros bytes como uint32 >>> 1 (0..2^31-1)
 
 // transitions.ts: as únicas mudanças de status permitidas (ADR 0001, invariante 5)
-export type EnrollmentStatus = 'IN_PROGRESS' | 'ASSESSING' | 'CERTIFIED' | 'FAILED' | 'REVOKED';
+export type EnrollmentStatus = 'IN_PROGRESS' | 'ASSESSING' | 'APPROVED' | 'CERTIFIED' | 'FAILED' | 'REVOKED';
 export type AssessmentStatus = 'PENDING' | 'IN_PROGRESS' | 'AWAITING_AI' | 'COMPLETED' | 'FAILED_AI';
 export const ENROLLMENT_TRANSITIONS: Record<EnrollmentStatus, readonly EnrollmentStatus[]>;
-// IN_PROGRESS→[ASSESSING] · ASSESSING→[CERTIFIED, FAILED] · CERTIFIED→[REVOKED] · FAILED→[] · REVOKED→[]
+// IN_PROGRESS→[ASSESSING] · ASSESSING→[APPROVED, FAILED] · APPROVED→[CERTIFIED] · CERTIFIED→[REVOKED] · FAILED→[] · REVOKED→[]
 export const ASSESSMENT_TRANSITIONS: Record<AssessmentStatus, readonly AssessmentStatus[]>;
 // PENDING→[IN_PROGRESS, AWAITING_AI] · IN_PROGRESS→[AWAITING_AI, COMPLETED] · AWAITING_AI→[IN_PROGRESS, COMPLETED, FAILED_AI] · FAILED_AI→[AWAITING_AI] · COMPLETED→[]
 export class InvalidTransitionError extends Error { constructor(kind: string, from: string, to: string) }
@@ -391,7 +392,9 @@ expect(() => assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI')).not.toT
   - `Assessment.status AssessmentStatus` = `PENDING | IN_PROGRESS | AWAITING_AI | COMPLETED | FAILED_AI`
   - `ComprehensionCheck.status CheckStatus` = `PENDING | DONE | FAILED_AI`, com `aiLevel Int?` e `aiFeedback String?`
   - `Question.options Json` (string[]) e `Question.answer Int` (índice original)
-  - `Certificate.emailedAt DateTime?` (sem `pdfUrl`: o PDF é gerado na hora)
+  - `Certificate` sem `pdfUrl` nem campo de e-mail: o PDF é gerado na hora
+  - Novo modelo `CertificateRelease (id, enrollmentId @unique, tokenHash @unique, codeHash, expiresAt, attempts Int @default(0), usedAt DateTime?, createdAt)`: guarda **só os hashes** (SHA-256) do token do link e do código de liberação (ADR 0010)
+  - `EnrollmentStatus` ganha `APPROVED` (aprovado, aguardando a liberação); o índice parcial inclui `APPROVED`
   - `Assessment @@unique([enrollmentId, type])`: uma avaliação de cada tipo por matrícula
   - `InterviewTurn @@unique([assessmentId, turnNo])`
 - Regra de status: todo service que muda `status` chama antes `assertTransition(kind, atual, novo)` de `@cp/shared/transitions` (sem tabela de histórico).
@@ -473,12 +476,11 @@ it('GET /enrollments/me logo após matricular: Fundamentos liberado, Nível 1 tr
 **Interfaces (produz):**
 ```ts
 // queues.ts
-export const QUEUE = { ai: 'ai', certificate: 'certificate' } as const;
+export const QUEUE = { ai: 'ai' } as const; // a fila é só da IA; a emissão roda no request (ADR 0010)
 export type JobMap = {
   'comprehension.evaluate': { checkId: string };
   'practical.review': { assessmentId: string };
   'interview.advance': { assessmentId: string };
-  'certificate.issue': { enrollmentId: string };
 };
 export const JOB_OPTS = { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 1000 };
 // ai-schemas.ts
@@ -619,27 +621,57 @@ export class GithubClient {
 
 **Interfaces:**
 - `POST /enrollments/:id/finalize { shareEvidence: boolean }` → 200 `FinalizeResult = { result: 'passed' | 'failed', total, level: CertLevel | null, breakdown: ScoreBreakdown, failedStages: Stage[] }`. Só para o dono (senão 404). As 3 avaliações precisam estar `COMPLETED` (senão 409 `ASSESSMENTS_PENDING`).
-- Numa transação (status validado por `assertTransition`): `tracking = computeTrackingScore(...)` (média de `aiLevel` só entre os checks `DONE`), `computeFinalScore`, `shareEvidence`, status `CERTIFIED` ou `FAILED` e `finishedAt`. Se passou, enfileira `certificate.issue` com `jobId: cert-${enrollmentId}`.
-- É idempotente: se a matrícula já está `CERTIFIED` ou `FAILED`, devolve o mesmo resultado recalculado e não enfileira de novo.
+- Numa transação (status validado por `assertTransition`): `tracking = computeTrackingScore(...)` (média de `aiLevel` só entre os checks `DONE`), `computeFinalScore`, `shareEvidence`, status `APPROVED` ou `FAILED` e `finishedAt`. Se passou, chama `createRelease(tx, enrollmentId)` (T17) e devolve também `release: { url, code, expiresAt }`. **É a única vez que o link e o código aparecem.**
+- É idempotente: se a matrícula já está `APPROVED`, `CERTIFIED` ou `FAILED`, devolve o mesmo resultado recalculado **sem** `release` (para ver de novo, o aluno gera uma nova liberação; ver T17).
 
-- [ ] **Passo 1: Testes:** cenário com notas 17/27/31/13 → `passed`, `distinction`, 1 job na fila; cenário com entrevista 17 → `failed`, `failedStages: ['interview']`, status FAILED e nova matrícula permitida; finalize duas vezes → mesmo body e 1 job só (Foco 4); com a entrevista pendente → 409.
+- [ ] **Passo 1: Testes:** cenário com notas 17/27/31/13 → `passed`, `distinction`, status APPROVED, `release.url` começando com `${PUBLIC_WEB_URL}/certificado/liberar/` e `release.code` no formato `XXXX-XXXX-XXXX`; no banco, `CertificateRelease` **não** contém o token nem o código em texto (Foco 6); cenário com entrevista 17 → `failed`, `failedStages: ['interview']`, sem `release`, status FAILED e nova matrícula permitida; finalize duas vezes → mesmo resultado, a segunda sem `release`, 1 `CertificateRelease` só (Foco 4); com a entrevista pendente → 409.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): cálculo final e aprovação`
 
-### Tarefa 17: emissão do certificado [A · backend-engineer]
+### Tarefa 17: liberação e emissão do certificado [A · backend-engineer]
 
-**Arquivos:** criar `apps/api/src/jobs/{signing-key.ts, processors/certificate-issue.ts, certificate/build-payload.ts, render-pdf.ts, storage.ts, mailer.ts}`; testes ao lado
+**Arquivos:** criar `apps/api/src/certificates/{signing-key.ts, build-payload.ts, certificate-pdf.ts, release.service.ts, issue.service.ts, certificates.controller.ts}`; testes ao lado e em `apps/api/test/release.e2e-spec.ts`
 
 **Interfaces:**
 ```ts
-export async function ensureSigningKey(prisma, privateKeyPem: string, keyId: string): Promise<void>; // upsert SigningKey ativo com publicKeyFromPrivate; roda no boot do processo de jobs
+export async function ensureSigningKey(prisma, privateKeyPem: string, keyId: string): Promise<void>; // upsert SigningKey ativo com publicKeyFromPrivate; roda no boot da api
 export function buildCertificatePayload(i: { code: string; holder: string; trail: TrailSlug; level: CertLevel; breakdown: ScoreBreakdown; total: number; integrity: 'high'|'medium'|'low'; issuedAt: Date; keyId: string }): CertificatePayload;
-export async function renderCertificatePdf(i: { payload: CertificatePayload; trailName: string; verifyUrl: string }): Promise<Uint8Array>; // pdf-lib + PNG do QR (qrcode); determinístico (creationDate = issuedAt). Fica em apps/api/src/certificates/certificate-pdf.ts
-export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl: string; pdfUrl: string; pdf: Uint8Array }): Promise<void> } // nodemailer via SMTP_URL; PDF anexado + link
-```
-- Processor: carrega a matrícula. Se já existe `Certificate` com `emailedAt`, não faz nada; sem `emailedAt`, só reenvia o e-mail. Senão gera o código (`codePrefix` + `generatePublicCode(crypto.randomBytes)`, com nova tentativa em colisão), monta o payload, `signPayload` e cria o `Certificate{ status: VALID, … }`. Depois: renderiza o PDF em memória → e-mail com o PDF anexado e o link `${PUBLIC_WEB_URL}/api/certificates/{code}/pdf` → grava `emailedAt`. **O PDF não é guardado**: a rota da T18 gera de novo a cada download. `verifyUrl = ${PUBLIC_WEB_URL}/verify/{code}?m=qr` no QR e `?m=link` no e-mail.
+export async function renderCertificatePdf(i: { payload: CertificatePayload; trailName: string; verifyUrl: string }): Promise<Uint8Array>; // pdf-lib + PNG do QR (qrcode); determinístico (creationDate = issuedAt)
 
-- [ ] **Passo 1: Testes:** `buildCertificatePayload` passa em `certificatePayloadSchema` e o `verifyPayload` da assinatura gravada é verdadeiro com a chave pública do `SigningKey`. O PDF começa com `%PDF`. Rodar o job duas vezes cria **1** certificado e **1** e-mail no Mailpit (consultado pela API do Mailpit em `:8025/api/v1/messages`). O texto do PDF contém o código e o PDF vai anexado. Duas renderizações da mesma entrada geram bytes iguais.
-- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(jobs): emissão do certificado assinado (PDF, QR, e-mail)`
+// release.service.ts (ADR 0010)
+export type ReleaseView = { url: string; code: string; expiresAt: string }; // só existe em memória, nunca no banco
+export async function createRelease(tx, enrollmentId: string): Promise<ReleaseView>;
+//   token = randomBytes(32) em base64url; code = 12 chars Crockford aleatórios, exibido XXXX-XXXX-XXXX
+//   grava CertificateRelease{ tokenHash: sha256(token), codeHash: sha256(normalize(code)), expiresAt: agora + 7 dias, attempts: 0 }
+//   se já existe uma liberação da matrícula, ela é substituída (o link e o código antigos param de funcionar)
+export async function redeemRelease(userId: string, token: string, code: string): Promise<{ code: string /* código público */ }>;
+
+// issue.service.ts
+export async function issueCertificate(tx, enrollmentId: string): Promise<Certificate>; // código público, payload, signPayload, Certificate{status: VALID}; matrícula APPROVED→CERTIFIED
+```
+- `POST /certificates/release { token, code }` (logado, throttle 5/min):
+  1. busca por `sha256(token)`. Não achou, ou a matrícula é de outro aluno → 404 `NOT_FOUND`;
+  2. já usada → devolve o mesmo `{ code }` (idempotente);
+  3. expirada → 410 `RELEASE_EXPIRED`; `attempts ≥ 5` → 410 `RELEASE_LOCKED`;
+  4. compara `sha256(normalize(code))` com `timingSafeEqual`. Errado → `attempts + 1` e 422 `INVALID_RELEASE_CODE`;
+  5. certo → numa transação: `issueCertificate`, `usedAt = agora`. Devolve `{ code }` e o web redireciona para `/verify/{code}`.
+- `POST /enrollments/:id/release` (dono, matrícula `APPROVED`; senão 404/409) → `createRelease` de novo → 201 `ReleaseView`.
+- O token **nunca** vai para log: o logger da API mascara `token` no body e a rota web `/certificado/liberar/*` não é registrada com o path completo.
+- O código público usa `codePrefix` + `generatePublicCode(crypto.randomBytes)`, com nova tentativa em colisão. `verifyUrl = ${PUBLIC_WEB_URL}/verify/{code}?m=qr` no QR.
+
+- [ ] **Passo 1: Testes** (`release.e2e-spec.ts`, estado montado com as factories):
+
+```ts
+it('token e código certos → 200 { code }, certificado VALID assinado e matrícula CERTIFIED', ...);
+it('a assinatura gravada confere com verifyPayload e a chave pública do SigningKey', ...);
+it('código errado → 422 e attempts + 1; na 5ª tentativa errada → 410 RELEASE_LOCKED mesmo com o código certo', ...);
+it('expirada (expiresAt no passado) → 410 RELEASE_EXPIRED', ...);
+it('token de outro aluno → 404 (não revela que existe)', ...);
+it('liberar duas vezes → o mesmo code e 1 certificado só (Foco 4)', ...);
+it('gerar uma nova liberação invalida a anterior: token antigo → 404', ...);
+it('o banco não guarda o token nem o código em texto (Foco 6)', ...);
+it('renderCertificatePdf começa com %PDF, contém o código e é determinístico', ...);
+```
+- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): liberação por link + código e emissão do certificado assinado`
 
 ### Tarefa 18: verificação pública, chaves e revogação [A · backend-engineer]
 
@@ -716,7 +748,9 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 
 ### Tarefa 22: web: resultado e página `/verify` [T22a: C · frontend-engineer · T22b: A · frontend-engineer]
 
-**Divisão:** **T22a (C, F5)** = `resultado/page.tsx` e `e2e/resultado.spec.ts`. **T22b (A, F6)** = `verify/[code]/page.tsx`, `lib/verify-signature.ts` e testes.
+**Divisão:** **T22a (C, F5)** = `resultado/page.tsx` e `e2e/resultado.spec.ts`. **T22b (A, F6)** = `verify/[code]/page.tsx`, `certificado/liberar/[token]/page.tsx`, `lib/verify-signature.ts` e testes.
+
+- **Liberação (T22b):** `/certificado/liberar/[token]` exige login (senão vai para `/login?next=…`), tem `Referrer-Policy: no-referrer` e `noindex`, um campo de código (aceita minúsculas e sem hífens) e o botão "Liberar certificado". Sucesso → `/verify/{code}` com "Baixar PDF". Mostra as mensagens de 422 (código errado, com as tentativas restantes) e de 410 (expirado ou bloqueado, com o link para gerar de novo no resultado).
 
 **Arquivos:** criar `src/app/resultado/page.tsx`, `src/app/verify/[code]/page.tsx`, `src/lib/verify-signature.ts`; testes em `src/lib/verify-signature.test.ts` e `e2e/verify.spec.ts`
 
@@ -725,23 +759,23 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 export async function verifyInBrowser(payload: CertificatePayload, signatureB64url: string, publicKeySpkiB64url: string): Promise<boolean | 'unsupported'>;
 // crypto.subtle.importKey('spki', …, { name: 'Ed25519' }) + verify sobre canonicalize(payload); 'unsupported' se o navegador não tiver Ed25519
 ```
-- Resultado: a caixa "Autorizo mostrar trechos da entrevista na página de verificação" → `finalize`. Aprovado: nota detalhada por etapa (barra com a marca do mínimo), nível, e "Seu certificado está sendo emitido…" com polling em `/enrollments/me` até ter o código. Reprovado: as etapas abaixo do mínimo e "Começar de novo".
+- Resultado: a caixa "Autorizo mostrar trechos da entrevista na página de verificação" → `finalize`. Aprovado: nota detalhada por etapa (barra com a marca do mínimo), nível e o bloco **"Liberação do certificado"**, que mostra uma única vez o link e o código (botões "Copiar" e o aviso "Guarde: o código só aparece agora") e o botão "Liberar agora", que abre o link. Se a página for recarregada, mostra "Gerar novo link e código" (`POST /enrollments/:id/release`). Reprovado: as etapas abaixo do mínimo e "Começar de novo".
 - `/verify/[code]`: renderizada no servidor. Mostra o selo **Válido** ou **Revogado (motivo)**; nome, trilha, nível, nota detalhada, integridade, data; evidências (link do repositório com o commit, habilidades, trechos); "Assinatura verificada no seu navegador ✓" (componente cliente que usa `verifyInBrowser` com a chave de `/.well-known/cert-keys.json`); um bloco recolhível com o JSON canônico e a assinatura; "Verificado N vezes". Um código inválido mostra uma página amigável com campo para digitar o código de novo.
 
-- [ ] **Passo 1: Testes:** `verifyInBrowser` com um par gerado pelo `signPayload` da T5 → true; com o payload alterado → false (Vitest em Node 22, que tem Ed25519 no WebCrypto). Playwright mockado: certificado válido mostra "Válido" e a assinatura confirmada; `signatureValid:false` mostra "Assinatura inválida" em destaque; `REVOKED` mostra o motivo; axe nos 3 viewports.
+- [ ] **Passo 1: Testes:** `verifyInBrowser` com um par gerado pelo `signPayload` da T5 → true; com o payload alterado → false (Vitest em Node 22, que tem Ed25519 no WebCrypto). Playwright mockado: na liberação, código errado mostra "Código incorreto" e o certo redireciona para `/verify/{code}`; a página de liberação responde com `Referrer-Policy: no-referrer`; certificado válido mostra "Válido" e a assinatura confirmada; `signatureValid:false` mostra "Assinatura inválida" em destaque; `REVOKED` mostra o motivo; axe nos 3 viewports.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(web): resultado e verificação pública com assinatura no navegador`
 
 ### Tarefa 23: E2E ponta a ponta (stack real, IA mockada) [A · frontend-engineer]
 
 **Arquivos:** criar `apps/web/e2e/jornada-completa.spec.ts`, `apps/web/playwright.config.ts` (projetos `desktop-1440`, `tablet-768`, `mobile-390`; `webServer` sobe api, jobs e web com `AI_MODE=mock`, banco de teste e seed)
 
-- [ ] **Passo 1: Teste:** cadastro → trilha Full Stack → 6 aulas concluídas com checagem → prova (lê a variante e responde) → prático com um repositório público de exemplo (`GithubClient` aponta para um servidor falso via `GITHUB_API_URL`) → 5 turnos de entrevista → finalize → código aparece → abre `/verify/{code}` → "Válido" e "Assinatura verificada no seu navegador". O e-mail chega no Mailpit. Roda axe em cada página visitada.
+- [ ] **Passo 1: Teste:** cadastro → trilha Full Stack → 6 aulas concluídas com checagem → prova (lê a variante e responde) → prático com um repositório público de exemplo (`GithubClient` aponta para um servidor falso via `GITHUB_API_URL`) → 5 turnos de entrevista → finalize → link e código de liberação aparecem → abre o link, digita o código → `/verify/{code}` → "Válido" e "Assinatura verificada no seu navegador". Roda axe em cada página visitada.
 - [ ] **Passo 1b: Smoke das outras trilhas** (`e2e/trilhas.spec.ts`): para `ai-engineer` e `data-engineer`, um aluno novo se matricula, vê 2 módulos com 3 aulas, abre uma aula (todas as seções renderizadas), e a página do prático mostra o enunciado daquela trilha.
 - [ ] **Passo 2:** `pnpm e2e` nos 3 projetos → PASS. **Passo 3: Commit** `test(e2e): jornada completa em 3 viewports`
 
 ### Tarefa 24: deploy final, revisão de segurança e documentação [A + todos · backend-engineer + humano]
 
-- [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; o processo de jobs sobe com `AI_MODE=live`; o humano configura a chave de assinatura e o Resend (SMTP) no painel.
+- [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; o processo de jobs sobe com `AI_MODE=live`; o humano configura a chave de assinatura no painel.
 - [ ] **Passo 1b:** `pnpm content:check --require-complete` sem problemas nas 3 trilhas; 60 questões com `reviewed: true` no banco de produção.
 - [ ] **Passo 2:** rodar o **security-auditor** e `/security-review` no diff completo; o backend-engineer e o frontend-engineer corrigem os achados nas próprias áreas.
 - [ ] **Passo 3:** smoke test em produção com uma conta real: jornada completa; escanear o QR do PDF num celular abre `/verify` e mostra "Válido".

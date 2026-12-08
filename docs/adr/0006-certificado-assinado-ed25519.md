@@ -10,8 +10,8 @@ A empresa precisa confiar no certificado mesmo sem confiar no nosso site.
 - **Assinatura:** payload JSON canônico (chaves ordenadas) assinado com Ed25519 (`node:crypto`), em base64url, com `payloadHash` SHA-256.
 - **Chaves:** a pública fica em `/.well-known/cert-keys.json`; a privada, só em variável de ambiente.
 - **Verificação:** `/verify` refaz o payload a partir das colunas e verifica no servidor **e no navegador** (WebCrypto).
-- **PDF:** gerado na hora em `GET /certificates/:code/pdf` e anexado ao e-mail. Nada fica armazenado.
-- **Emissão:** idempotente por matrícula.
+- **PDF:** gerado na hora em `GET /certificates/:code/pdf`. Nada fica armazenado.
+- **Emissão:** acontece quando o aluno usa o link + código de liberação (ADR 0010). Idempotente por matrícula.
 - **Revogação:** feita por admin, com motivo.
 
 ## Alternativas consideradas

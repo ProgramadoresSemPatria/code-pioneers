@@ -19,8 +19,8 @@
 | `apps/api/prisma/` | schema, migrations, seed | o seed lê `content/` das 3 trilhas |
 | `apps/api/src/<feature>/` | controllers e services HTTP (auth, trilhas, matrícula, aulas, avaliações, finalização, certificados, verify, admin) | valida a entrada com Zod, autoriza, **nunca chama a IA**; muda status só com `assertTransition` |
 | `apps/api/src/content/` | lê `content/<trilha>/` do disco | o web nunca lê o disco: pede à API (`GET /trails/:slug/challenge`) |
-| `apps/api/src/certificates/` | assinatura Ed25519 (`node:crypto`) e PDF gerado na hora | a chave privada vem do ambiente |
-| `apps/api/src/jobs/` | fila BullMQ: IA (checagem, review, entrevista) e emissão (assinatura + e-mail) | roda no processo `jobs`; saída da IA validada por schema |
+| `apps/api/src/certificates/` | liberação (link + código), emissão com assinatura Ed25519 (`node:crypto`) e PDF gerado na hora | a chave privada vem do ambiente; token e código guardados só como hash |
+| `apps/api/src/jobs/` | fila BullMQ: só a IA (checagem, review, entrevista) | roda no processo `jobs`; saída da IA validada por schema |
 | `apps/web/` | telas (Next.js App Router) e `/verify` público | chama a API; **não calcula nota** (só verifica a assinatura no navegador) |
 | `content/<trilha>/` | `trail.json`, `aulas/*.md`, `questoes.json` (reservados) + `desafio.md`, `rubrica.md`, `amostras/` (públicos via API) | validado por `pnpm content:check` (ADR 0009) |
 | `apps/api/scripts/` | geração de questões, geração de chaves, checagem de conteúdo | nunca gravam segredos |
@@ -43,13 +43,14 @@ Não há tabela de sessões: a sessão é um cookie `cp_session` (`httpOnly`, `S
 | `Assessment` | `EXAM`/`PRACTICAL`/`INTERVIEW`, uma de cada por matrícula; status, seed, nota, `rubricVersion`, `aiModel` |
 | `AssessmentAnswer` · `PracticalSubmission` · `InterviewTurn` | respostas da prova, repositório + commit + review, turnos da entrevista com rubrica |
 | `IntegrityEvent` | sinais com severidade calculada no servidor |
-| `Certificate` | código público, notas, nível, integridade, `payloadHash`, assinatura, `keyId`, status, `emailedAt`. **Sem arquivo guardado**: o PDF é gerado na hora |
+| `Certificate` | código público, notas, nível, integridade, `payloadHash`, assinatura, `keyId`, status. **Sem arquivo guardado**: o PDF é gerado na hora |
+| `CertificateRelease` | liberação do aprovado: `tokenHash`, `codeHash` (SHA-256), `expiresAt` (7 dias), `attempts`, `usedAt`. Uma por matrícula |
 | `SigningKey` | chaves **públicas** (a privada fica fora do banco) |
 | `VerificationLog` | cada consulta ao `/verify` (método, IP com hash, user agent) |
 
 ```sql
 CREATE UNIQUE INDEX one_active_enrollment ON "Enrollment"("userId")
-  WHERE status IN ('IN_PROGRESS','ASSESSING','CERTIFIED');
+  WHERE status IN ('IN_PROGRESS','ASSESSING','APPROVED','CERTIFIED');
 ```
 
 ## 4. Invariantes
@@ -63,6 +64,7 @@ CREATE UNIQUE INDEX one_active_enrollment ON "Enrollment"("userId")
 7. A IA só roda no processo `jobs`. Saída fora do schema não vira nota. O conteúdo do aluno vai ao prompt como dado (ADR 0004).
 8. O código do candidato **nunca é executado** por nenhum serviço nosso, só lido (ADR 0003).
 9. A chave privada de assinatura fica fora do banco e do repositório. A emissão é idempotente por matrícula. O PDF é sempre reconstruído do certificado assinado (ADR 0006).
+12. O certificado só nasce quando o **próprio aluno**, logado, usa o link e o código de liberação. O banco guarda só os hashes, com validade de 7 dias, no máximo 5 tentativas e uso único. Token e código nunca vão para log (ADR 0010).
 10. `/verify` nunca expõe e-mail nem IDs internos. Os trechos da entrevista só aparecem com consentimento.
 11. Sinais de integridade nunca reprovam sozinhos (ADR 0005).
 
@@ -76,12 +78,11 @@ flowchart LR
   A --> DB[(PostgreSQL)]
   A -->|enfileira| Q[(Redis / BullMQ)]
   A -->|commit atual| G[GitHub API]
-  A -->|PDF gerado na hora| P[pdf-lib + qrcode]
+  A -->|assina na liberação · PDF na hora| P[Ed25519 + pdf-lib + qrcode]
   Q --> J[jobs<br/>apps/api: pnpm start:jobs]
   J --> DB
   J -->|saída estruturada| C[Claude API]
   J -->|arquivos| G
-  J -->|e-mail + PDF anexo| M[SMTP: Resend / Mailpit]
   J -.->|fora do MVP| V[STT / TTS: entrevista por voz]
   J -.->|fora do MVP| GA[GitHub Actions: testes do desafio]
   J -.->|fora do MVP| E[Embeddings: similaridade]
@@ -124,12 +125,11 @@ code-pioneers/
 │           ├── auth/  trails/  enrollments/  lessons/  integrity/
 │           ├── assessments/              # prova (+ variant-seed), prático (+ github.client), entrevista
 │           ├── finalize/                 # POST /enrollments/:id/finalize
-│           ├── certificates/             # signing.ts · certificate-pdf.ts · GET /certificates/:code/pdf
+│           ├── certificates/             # signing · release (link + código) · issue · certificate-pdf · GET /certificates/:code/pdf
 │           ├── verify/  admin/
 │           └── jobs/
-│               ├── processors/           # comprehension · practical-review · interview-advance · certificate-issue
-│               ├── ai/                   # ai.service.ts (live | mock) · wrap.ts · prompts/*.v1.md · fixtures/
-│               └── certificate/          # build-payload · signing-key · mailer
+│               ├── processors/           # comprehension · practical-review · interview-advance
+│               └── ai/                   # ai.service.ts (live | mock) · wrap.ts · prompts/*.v1.md · fixtures/
 │
 ├── packages/
 │   └── shared/                           # @cp/shared — regras puras e contratos (sem barril)
@@ -147,7 +147,7 @@ code-pioneers/
 │   │   └── trail.json · aulas/*.md · questoes.json · desafio.md · rubrica.md · amostras/
 │
 ├── docs/                                 # product · architecture · team · backlog · ai-usage · adr/ · superpowers/
-├── docker-compose.yml                    # postgres · redis · mailpit
+├── docker-compose.yml                    # postgres · redis
 ├── .env.example  CONTEXT.md  README.md
 └── pnpm-workspace.yaml  tsconfig.base.json  eslint.config.mjs  vitest.workspace.ts
 ```
@@ -169,7 +169,9 @@ flowchart TD
   H --> I[Finalizar + consentimento de evidências]
   I --> J{Mínimo em todas as etapas<br/>e total ≥ 70?}
   J -- não --> K[FAILED<br/>pode se matricular de novo]
-  J -- sim --> L[CERTIFIED<br/>código, assinatura, PDF, QR, e-mail]
+  J -- sim --> R[APPROVED<br/>link + código de liberação<br/>mostrados uma vez]
+  R --> S[Aluno abre o link<br/>e digita o código]
+  S --> L[CERTIFIED<br/>código público, assinatura, PDF, QR]
   L --> M[/verify/:code público/]
 ```
 
@@ -181,7 +183,8 @@ stateDiagram-v2
   state Enrollment {
     [*] --> IN_PROGRESS
     IN_PROGRESS --> ASSESSING: inicia a prova
-    ASSESSING --> CERTIFIED: finalize aprovado
+    ASSESSING --> APPROVED: finalize aprovado
+    APPROVED --> CERTIFIED: aluno libera com link + código
     ASSESSING --> FAILED: finalize reprovado
     CERTIFIED --> REVOKED: admin revoga
   }
@@ -255,14 +258,15 @@ sequenceDiagram
 sequenceDiagram
   participant Aluno
   participant API
-  participant Jobs as jobs (apps/api)
-  participant SMTP
   participant Verificador as Recrutador
   Aluno->>API: POST /enrollments/:id/finalize
-  API->>API: computeFinalScore + mínimos
-  API->>Jobs: certificate.issue (jobId único)
-  Jobs->>Jobs: código TLFS26-…, payload canônico, assinatura Ed25519
-  Jobs->>SMTP: e-mail com o PDF (gerado em memória) anexado + link
+  API->>API: computeFinalScore + mínimos → APPROVED
+  API->>API: createRelease: token (256 bits) + código; grava só os hashes
+  API-->>Aluno: link /certificado/liberar/<token> + código (só desta vez)
+  Aluno->>API: POST /certificates/release { token, code }
+  API->>API: confere hash, validade, tentativas (≤ 5)
+  API->>API: código TLFS26-…, payload canônico, assinatura Ed25519 → CERTIFIED
+  API-->>Aluno: { code } → /verify/:code + Baixar PDF
   Verificador->>API: GET /certificates/:code/pdf (PDF gerado na hora)
   Verificador->>API: GET /verify/:code (QR)
   API->>API: normaliza o código, grava VerificationLog, refaz o payload, verifica a assinatura
@@ -291,11 +295,12 @@ erDiagram
   Assessment ||--o| PracticalSubmission : prático
   Assessment ||--o{ InterviewTurn : entrevista
   Certificate ||--o{ VerificationLog : consultas
+  Enrollment ||--o| CertificateRelease : liberação
   SigningKey ||--o{ Certificate : assina
 ```
 
 - `User` **não** tem `trailId` nem `certId`: tudo passa por `Enrollment`.
-- Índice parcial: `CREATE UNIQUE INDEX one_active_enrollment ON "Enrollment"("userId") WHERE status IN ('IN_PROGRESS','ASSESSING','CERTIFIED');`
+- Índice parcial: `CREATE UNIQUE INDEX one_active_enrollment ON "Enrollment"("userId") WHERE status IN ('IN_PROGRESS','ASSESSING','APPROVED','CERTIFIED');`
 - A chave **privada** de assinatura nunca vai para o banco: `SigningKey` guarda só a pública.
 
 

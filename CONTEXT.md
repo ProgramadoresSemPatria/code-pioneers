@@ -10,7 +10,7 @@ Uma plataforma que **certifica profissionais de tech** em uma de três trilhas. 
 | Termo | Significado |
 |---|---|
 | **Trilha** (`Trail`) | um dos 3 perfis certificados: `full-stack-engineer`, `ai-engineer`, `data-engineer` |
-| **Matrícula** (`Enrollment`) | o vínculo aluno ↔ trilha. Só uma ativa (`IN_PROGRESS`, `ASSESSING`, `CERTIFIED`) por aluno |
+| **Matrícula** (`Enrollment`) | o vínculo aluno ↔ trilha. Só uma ativa (`IN_PROGRESS`, `ASSESSING`, `APPROVED`, `CERTIFIED`) por aluno |
 | **Módulo / Aula** | o conteúdo da trilha. "Fundamentos" já vem liberado; "Nível 1" começa travado |
 | **Checagem de entendimento** | o aluno explica a aula com as próprias palavras; a IA dá nível 1–5 + feedback |
 | **Avaliação** (`Assessment`) | `EXAM` (prova), `PRACTICAL` (desafio prático), `INTERVIEW` (entrevista). Uma de cada por matrícula |
@@ -21,6 +21,8 @@ Uma plataforma que **certifica profissionais de tech** em uma de três trilhas. 
 | **Sinal de integridade** | `paste`, `tab_blur`, `fast_typing`, `inconsistency`. É sinal, **nunca** reprovação |
 | **Nível de integridade** | Alta / Média / Baixa, calculado a partir dos sinais e exibido no certificado |
 | **Código público** | `TLFS26-XXXX-XXXX-XXXX`: `TL` + sigla da trilha + ano; corpo Crockford com dígito verificador |
+| **Liberação** | o passo depois da aprovação: o aluno recebe um **link** e um **código de liberação** e, logado, usa os dois para criar o certificado |
+| **Código de liberação** | 12 caracteres (`XXXX-XXXX-XXXX`) mostrados uma vez junto com o link; o banco guarda só o hash |
 | **Payload assinado** | o JSON canônico do certificado, assinado com Ed25519 |
 | **Evidências** | o que o `/verify` mostra além de "válido": repositório, habilidades e, com consentimento, trechos da entrevista |
 | **Revogação** | invalidação de um certificado por um admin, com motivo |
@@ -41,6 +43,7 @@ Uma plataforma que **certifica profissionais de tech** em uma de três trilhas. 
 | `InterviewTurn` | turno da IA ou do candidato, rubrica | 5 respostas do candidato |
 | `IntegrityEvent` | tipo, severidade, dados | severidade calculada no servidor |
 | `Certificate` | código público, notas, nível, integridade, assinatura, status | um por matrícula; o PDF é gerado na hora |
+| `CertificateRelease` | hashes do token do link e do código, validade, tentativas, uso | uma por matrícula aprovada; 7 dias, 5 tentativas, uso único |
 | `SigningKey` | chave **pública** e `keyId` | a privada nunca vai para o banco |
 | `VerificationLog` | cada consulta ao `/verify` | IP só com hash |
 
@@ -59,6 +62,7 @@ erDiagram
   Assessment ||--o{ AssessmentAnswer : prova
   Assessment ||--o| PracticalSubmission : prático
   Assessment ||--o{ InterviewTurn : entrevista
+  Enrollment ||--o| CertificateRelease : liberação
   Certificate ||--o{ VerificationLog : consultas
   SigningKey ||--o{ Certificate : assina
 ```
@@ -74,7 +78,8 @@ flowchart LR
   E --> F[Desafio prático]
   F --> G[Entrevista]
   G --> H{Nota}
-  H -- aprovado --> I[Certificado assinado]
+  H -- aprovado --> L[Link + código<br/>de liberação]
+  L --> I[Certificado assinado]
   H -- reprovado --> B
   I --> J[/verify público/]
 ```
@@ -120,20 +125,22 @@ flowchart LR
 12. A severidade é sempre calculada no servidor. **Nenhum sinal reprova sozinho.**
 
 ### Certificado e verificação
-13. É emitido só para quem foi aprovado, um por matrícula. Pedir a emissão de novo não duplica.
-14. O conteúdo assinado é exatamente: `code, holder, trail, level, score{total, exam, practical, interview, tracking}, integrity, issuedAt, keyId`.
-15. `/verify` mostra: válido ou revogado (com motivo), nome, trilha, nível, nota por etapa, integridade, data, repositório + commit, habilidades e, **só com consentimento**, 2 trechos da entrevista.
-16. `/verify` **nunca** mostra e-mail nem IDs internos. Cada consulta é registrada.
-17. Só um admin revoga, e sempre com motivo.
+13. **Não há e-mail.** Na aprovação, a matrícula vai para `APPROVED` e o aluno recebe, **uma única vez**, um link e um código de liberação.
+14. O certificado só é criado quando o **próprio aluno, logado**, abre o link e digita o código. Vale por 7 dias, aceita até 5 tentativas erradas e é de uso único. Perdeu ou expirou? Gera um novo link e código (os antigos deixam de valer).
+15. É um certificado por matrícula. Liberar de novo não duplica. O banco guarda só os hashes do link e do código.
+16. O conteúdo assinado é exatamente: `code, holder, trail, level, score{total, exam, practical, interview, tracking}, integrity, issuedAt, keyId`.
+17. `/verify` mostra: válido ou revogado (com motivo), nome, trilha, nível, nota por etapa, integridade, data, repositório + commit, habilidades e, **só com consentimento**, 2 trechos da entrevista.
+18. `/verify` **nunca** mostra e-mail nem IDs internos. Cada consulta é registrada.
+19. Só um admin revoga, e sempre com motivo.
 
 ### Acesso
-18. O aluno só vê as próprias matrículas e avaliações. Um recurso de outro aluno responde 404.
+20. O aluno só vê as próprias matrículas e avaliações. Um recurso de outro aluno responde 404.
 
 ## 6. Estados
 
 | Entidade | Transições permitidas |
 |---|---|
-| Matrícula | `IN_PROGRESS → ASSESSING → CERTIFIED → REVOKED` · `ASSESSING → FAILED` |
+| Matrícula | `IN_PROGRESS → ASSESSING → APPROVED → CERTIFIED → REVOKED` · `ASSESSING → FAILED` |
 | Avaliação | `PENDING → IN_PROGRESS / AWAITING_AI` · `IN_PROGRESS ⇄ AWAITING_AI` · `→ COMPLETED` · `AWAITING_AI → FAILED_AI → AWAITING_AI` (retry) |
 | Checagem | `PENDING → DONE` · `PENDING → FAILED_AI` |
 

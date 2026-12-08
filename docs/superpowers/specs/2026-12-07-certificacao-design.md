@@ -23,7 +23,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 3. Desafio prático leve: URL do repositório + code review da IA (sem testes automáticos).
 4. Entrevista com IA, em texto, sobre o código entregue.
 5. Nota final com mínimo por etapa.
-6. Certificado: código público + QR + assinatura Ed25519 + PDF + e-mail.
+6. Certificado: liberação pelo aluno (link + código) → código público + QR + assinatura Ed25519 + PDF. **Sem e-mail** (ADR 0010).
 7. `/verify/:code` funcionando, inclusive verificando a assinatura, e gravando `VerificationLog`.
 
 **Não-objetivos (só se sobrar tempo, nesta ordem)**: entrevista por voz (STT→LLM→TTS); testes do desafio via GitHub Actions; integridade completa (similarity por embeddings, inconsistency); Open Badges 3.0 / botão do LinkedIn; painel do log de verificações; mais módulos por trilha.
@@ -42,8 +42,8 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 - Filas: Redis + BullMQ para **tudo** que chama a IA ou demora (comprehension, correção do prático, turno da entrevista, emissão do certificado). *Isso substitui a decisão anterior da conversa de usar chamadas síncronas.*
 - IA: Claude via Anthropic SDK (`@anthropic-ai/sdk`), isolado num `AiService`. Os prompts são versionados em arquivo (`rubricVersion`).
 - Storage: nenhum. O PDF é gerado na hora (ADR 0006).
-- PDF + QR: `pdf-lib` + `qrcode`. E-mail: Resend (prod) / Mailpit (local).
-- Infra local: `docker-compose.yml` com Postgres, Redis e Mailpit.
+- PDF + QR: `pdf-lib` + `qrcode`. Sem envio de e-mail.
+- Infra local: `docker-compose.yml` com Postgres e Redis.
 - Segredos só em `.env`, nunca commitado. O repositório traz um `.env.example`. **Os agentes não leem nem escrevem `.env`** (regra do Danilo): quem preenche é o humano.
 - Qualidade: TypeScript strict, ESLint + Prettier, entrada validada com Zod, saída da IA em JSON validado por schema.
 - Definição de pronto (regras globais do Danilo): testes novos para comportamento novo; lint e typecheck limpos; para UI, E2E em 1440/768/390 + axe sem violações sérias; revisão de segurança no diff; trabalho em branch + PR, nunca push em `main`.
@@ -66,12 +66,12 @@ registro/login → escolhe 1 trilha (Enrollment IN_PROGRESS)
  → aulas (tracking) + checagem de entendimento por aula (IA nível 1–5)
  → "Nível 1" libera quando "Fundamentos" estiver concluído
  → prova (EXAM) → desafio prático (PRACTICAL) → entrevista (INTERVIEW)
- → finalize → nota → CERTIFIED (emite certificado) ou FAILED
+ → finalize → nota → APPROVED (link + código de liberação) → aluno libera → CERTIFIED; ou FAILED
  → /verify/:code público
 ```
 
 ### 5.1 Matrícula
-- `POST /enrollments` retorna **409** se já existir matrícula em `IN_PROGRESS | ASSESSING | CERTIFIED`. O índice parcial é a garantia real: a API captura a violação de unicidade (P2002) e a transforma em 409.
+- `POST /enrollments` retorna **409** se já existir matrícula em `IN_PROGRESS | ASSESSING | APPROVED | CERTIFIED`. O índice parcial é a garantia real: a API captura a violação de unicidade (P2002) e a transforma em 409.
 - Uma matrícula `FAILED` não bloqueia uma nova: o aluno pode refazer.
 - `IN_PROGRESS → ASSESSING` quando o aluno inicia a prova.
 - A prova só pode começar com **todas as aulas da trilha concluídas** (os dois módulos). Antes disso, `exam/start` retorna 403. *(Decisão minha.)*
@@ -129,7 +129,7 @@ Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qu
 ### 5.9 Finalização
 - `POST /enrollments/:id/finalize` exige as 3 avaliações finalizadas com nota. Calcula o acompanhamento, chama `computeFinalScore` e:
   - em caso de reprovação: `Enrollment.status = FAILED`, devolve o breakdown e as etapas reprovadas;
-  - em caso de aprovação: `CERTIFIED` + job `certificate.issue`.
+  - em caso de aprovação: `APPROVED` + liberação (link + código, mostrados uma vez; ver 6.3).
 
 ## 6. Certificado e verificação
 
@@ -143,8 +143,8 @@ Formato `XXXXXX-XXXX-XXXX-XXXX`, exemplo `TLFS26-REZW-77Z6-TRG9`, O **prefixo é
 - Implementação com **`node:crypto`** no servidor, sem dependência nova. A chave privada vem de `CERT_SIGNING_PRIVATE_KEY` (PEM PKCS#8) e o `keyId` de `CERT_SIGNING_KEY_ID`. O script `pnpm keys:generate` imprime um par novo no terminal para o humano colar no `.env`; a chave pública vai para `SigningKey` via seed ou admin.
 - `GET /.well-known/cert-keys.json` → `{ keys: [{ keyId, alg: "Ed25519", publicKey (SPKI base64url ou JWK OKP), active }] }`, com chaves ativas e antigas (para verificar certificados antigos).
 
-### 6.3 Emissão (job `certificate.issue`)
-Monta o payload, assina e grava `Certificate` (status `VALID`, sem `expiresAt` no MVP). Gera o PDF (pdf-lib: nome, trilha, nível, nota, integridade, data, código, QR para `${PUBLIC_WEB_URL}/verify/{code}`, rodapé com o keyId), não guarda o PDF (ele é gerado de novo em `GET /certificates/:code/pdf`) e envia o e-mail com o PDF anexado e os links. A emissão é idempotente por `enrollmentId` (`Certificate.enrollmentId` é único).
+### 6.3 Liberação e emissão (ADR 0010)
+Na aprovação, a API gera um link `/certificado/liberar/<token>` (token de 32 bytes) e um código de 12 caracteres Crockford. Guarda só os hashes SHA-256, com validade de 7 dias, 5 tentativas e uso único. O aluno, logado, abre o link e digita o código (`POST /certificates/release`). A API então monta o payload, assina e grava `Certificate` (status `VALID`, sem `expiresAt` no MVP). Gera o PDF (pdf-lib: nome, trilha, nível, nota, integridade, data, código, QR para `${PUBLIC_WEB_URL}/verify/{code}`, rodapé com o keyId), não guarda o PDF (ele é gerado de novo em `GET /certificates/:code/pdf`). O aluno pode gerar um novo link e código enquanto a matrícula estiver `APPROVED`. A emissão é idempotente por `enrollmentId` (`Certificate.enrollmentId` é único).
 
 ### 6.4 Verificação
 - `GET /verify/:code` (API, pública): normaliza, valida o dígito verificador (400 se inválido), busca, grava `VerificationLog` (`method` vem da query `?m=qr|link|code`; `ipHash` = SHA-256(IP + `IP_HASH_SALT`)) e devolve `{ status, revokedReason?, payload, signature, keyId, evidence }`.
@@ -192,7 +192,7 @@ Unitários (Vitest) para: `computeFinalScore` (mínimos por etapa, limiares 70/8
 ## 11. Deploy da demo (decidido pelo time: deploy real)
 
 - **Web** (`apps/web`) na Vercel. **API + jobs** (mesma imagem, 2 serviços) **+ Postgres + Redis** no Railway ou no Fly: quem tiver conta escolhe e registra no README. Sem storage: o PDF é gerado na hora.
-- **E-mail**: Resend com domínio verificado em produção; Mailpit localmente.
+- **E-mail**: não há (ADR 0010).
 - `PUBLIC_WEB_URL` aponta para o domínio da Vercel e entra no QR e no PDF. A API fica em subdomínio próprio. O JWT vai em cookie httpOnly `SameSite=Lax`; se os domínios forem diferentes, o Next faz proxy de `/api/*` para a API (rewrite), para manter o cookie first-party e evitar CORS com credenciais. *(Decisão minha.)*
 - O deploy é tarefa do **dia 1**, junto com o setup: um "hello job" rodando em produção antes das features.
 - Chaves e segredos ficam só nos painéis dos provedores e no `.env` local; nenhum agente lê ou grava esses valores.

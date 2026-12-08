@@ -21,7 +21,7 @@ Uma prova sozinha não prova quase nada: dá para colar ou pedir a resposta a um
 As **três trilhas são completas no MVP**: 2 módulos × 3 aulas, 20 questões revisadas e um desafio próprio cada (ADR 0009, onde estão os títulos dos módulos e das aulas). Toda aula tem Objetivo, Explicação, Exemplo, Armadilhas comuns, a pergunta "Explique com suas palavras" e um Resumo que serve de referência para a IA avaliar a explicação do aluno.
 
 ## Jornada
-`cadastro` → **escolhe 1 trilha** → aulas com checagem de entendimento (IA dá nível 1–5) → libera o módulo seguinte → **prova** com variante única → **desafio prático** (repositório no GitHub + code review da IA) → **entrevista sobre o próprio código** → nota com mínimo por etapa → **certificado assinado** (PDF + QR + e-mail) → **página de verificação com evidências**.
+`cadastro` → **escolhe 1 trilha** → aulas com checagem de entendimento (IA dá nível 1–5) → libera o módulo seguinte → **prova** com variante única → **desafio prático** (repositório no GitHub + code review da IA) → **entrevista sobre o próprio código** → nota com mínimo por etapa → **link + código de liberação** → **certificado assinado** (PDF + QR) → **página de verificação com evidências**.
 
 ## Pontuação (ADR 0002)
 | Etapa | Pontos | Mínimo |
@@ -40,7 +40,7 @@ Colagem, saída da aba, digitação anormal e inconsistência entre a fala e o c
 Válido ou revogado (com motivo), nome, trilha, nível, nota por etapa, integridade, data, repositório + commit, habilidades comprovadas e, com consentimento do aluno, 2 trechos da entrevista. Mostra também "Assinatura verificada no seu navegador" e o número de verificações.
 
 ## Escopo
-- **MVP (demo):** as 3 trilhas com 2 módulos × 3 aulas cada, prova com variante, desafio prático leve, entrevista em texto, certificado com código + QR + Ed25519 + PDF + e-mail, `/verify` com assinatura.
+- **MVP (demo):** as 3 trilhas com 2 módulos × 3 aulas cada, prova com variante, desafio prático leve, entrevista em texto, certificado liberado pelo aluno com link + código, com código público + QR + Ed25519 + PDF (sem e-mail), `/verify` com assinatura.
 - **Depois:** ver `backlog.md` (voz, testes via GitHub Actions, similaridade, Open Badges / LinkedIn, painel de verificações, mais módulos por trilha).
 
 ## Sucesso na demo

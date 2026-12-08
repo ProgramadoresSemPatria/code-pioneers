@@ -23,7 +23,7 @@ IDs estáveis (`Pnn`). O detalhe de cada item, com interfaces e testes, está em
 | P14 | F4 | Entrevista sobre o código | T14 | C | a fazer |
 | P15 | F2 | Sinais de integridade | T15 | B | a fazer |
 | P16 | F5 | Finalização e nota final | T16 | C | a fazer |
-| P17 | F6 | Emissão do certificado | T17 | A | a fazer |
+| P17 | F6 | Liberação (link + código) e emissão do certificado | T17 | A | a fazer |
 | P18 | F6 | Verificação pública, chaves, revogação | T18 | A | a fazer |
 | P19 | F0 · F1 | Web: base visual e autenticação | T19 | A (T19a) · B (T19b) | a fazer |
 | P20 | F2 | Web: trilhas, painel, aulas, integridade | T20 | B | a fazer |

@@ -18,6 +18,7 @@ Chamadas ao LLM levam segundos, podem falhar e podem ser manipuladas por prompt 
 - **Aceitar texto livre da IA e extrair a nota com regex:** frágil e manipulável.
 
 ## Consequências
+- A fila é só da IA: a emissão do certificado roda no request, porque é rápida e não chama a IA (ADR 0010).
 - O front faz polling (1,5 s).
 - Uma saída fora do schema nunca vira nota.
 - Mudar um prompt exige uma nova versão.

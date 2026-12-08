@@ -14,7 +14,7 @@ Monorepo pnpm com **2 apps e 1 pacote**:
 | `apps/api` | NestJS + Prisma: HTTP, banco, conteúdo e **jobs** BullMQ. Uma imagem, 2 processos: `api` (`pnpm start`) e `jobs` (`pnpm start:jobs`) |
 | `packages/shared` | regras puras e contratos Zod; roda no navegador e no Node |
 
-O conteúdo das trilhas fica em `content/<trilha>/`. Infra local: docker-compose com Postgres, Redis e Mailpit. Deploy: web na Vercel; serviços `api` e `jobs`, Postgres e Redis no Railway ou Fly.
+O conteúdo das trilhas fica em `content/<trilha>/`. Infra local: docker-compose com Postgres e Redis. Deploy: web na Vercel; serviços `api` e `jobs`, Postgres e Redis no Railway ou Fly.
 
 ## Alternativas consideradas
 - **Um app Next.js único:** menos infra, mas a IA ficaria dentro do request e o brief pede NestJS.

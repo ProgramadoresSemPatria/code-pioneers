@@ -7,7 +7,7 @@ Leia antes de qualquer tarefa: este arquivo, `CONTEXT.md` (domínio e regras) e 
 | Comando | O que faz |
 |---|---|
 | `pnpm install` | instala dependências (não adicione nenhuma sem justificar; ver "Não mexer") |
-| `docker compose up -d` | Postgres, Redis e Mailpit locais |
+| `docker compose up -d` | Postgres e Redis locais |
 | `pnpm db:migrate` · `pnpm db:seed` | aplica as migrations · carrega as 3 trilhas de `content/` |
 | `pnpm dev` | web :3000, api :4000 e processo de jobs, em modo watch |
 | `pnpm test` | testes unitários (Vitest) |
@@ -63,4 +63,5 @@ docs/              adr/, architecture, team, backlog, product, ai-usage, superpo
 - **Testes existentes:** nunca altere um teste para "fazer passar" sem avisar e justificar.
 - **Checagens de segurança, CSP, lint e testes:** nunca desabilite.
 - **Gabarito, seed da variante e chave privada:** nunca envie ao navegador nem registre em log.
+- **Token e código de liberação do certificado:** só aparecem uma vez ao aluno; no banco, só o hash; nunca em log.
 - **Código do candidato:** só leia; nunca execute.

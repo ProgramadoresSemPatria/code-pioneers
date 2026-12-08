@@ -20,7 +20,8 @@ flowchart LR
   B --> C[Desafio prático<br/>repositório GitHub]
   C --> D[Entrevista com IA<br/>sobre o próprio código]
   D --> E[Nota com mínimo<br/>por etapa]
-  E --> F[Certificado assinado<br/>PDF + QR + e-mail]
+  E --> L[Link + código<br/>de liberação]
+  L --> F[Certificado assinado<br/>PDF + QR]
   F --> G[/verify público<br/>com evidências/]
 ```
 
@@ -47,7 +48,7 @@ flowchart LR
 | API | NestJS, Prisma, PostgreSQL, Zod, JWT em cookie, argon2 |
 | Jobs | Redis + BullMQ (mesmo código da API, processo separado) |
 | IA | Claude via `@anthropic-ai/sdk`, com saída estruturada validada |
-| Certificado | Ed25519 (`node:crypto` + WebCrypto), pdf-lib, qrcode, e-mail SMTP |
+| Certificado | liberação por link + código, Ed25519 (`node:crypto` + WebCrypto), pdf-lib, qrcode |
 | Testes | Vitest, Supertest, Playwright + axe |
 
 ```mermaid
@@ -55,11 +56,11 @@ flowchart LR
   U[Aluno / Recrutador] --> W[web · Next.js]
   W -->|/api/*| A[api · NestJS]
   A --> DB[(PostgreSQL)]
-  A -->|enfileira| Q[(Redis)]
+  A -->|enfileira IA| Q[(Redis)]
+  A -->|liberação · assinatura · PDF| W
   Q --> J[jobs · mesmo código]
   J --> DB
   J --> C[Claude API]
-  J --> M[E-mail + PDF]
 ```
 
 Detalhes: [`docs/architecture.md`](docs/architecture.md).
@@ -77,6 +78,7 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md).
 | [0007](docs/adr/0007-seed-da-variante-por-hmac.md) | prova única por aluno com seed HMAC |
 | [0008](docs/adr/0008-sessao-stateless.md) | sessão stateless em cookie |
 | [0009](docs/adr/0009-conteudo-das-trilhas-em-arquivos.md) | 3 trilhas completas, conteúdo em arquivos |
+| [0010](docs/adr/0010-liberacao-do-certificado-sem-email.md) | sem e-mail: o aluno libera o certificado com link + código |
 
 ## Como rodar
 
@@ -86,13 +88,12 @@ Pré-requisitos: Node 22, pnpm 9, Docker.
 pnpm install
 cp .env.example .env            # preencha (nunca commite o .env)
 pnpm keys:generate              # imprime a chave de assinatura → cole no .env
-docker compose up -d            # postgres, redis, mailpit
+docker compose up -d            # postgres, redis
 pnpm db:migrate && pnpm db:seed
 pnpm dev                        # web :3000 · api :4000 · jobs
 ```
 
 - Sem chave da Anthropic? Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo.
-- E-mails locais: http://localhost:8025 (Mailpit).
 - Testes: `pnpm test` · `pnpm test:e2e` · `pnpm e2e`.
 
 ## Screenshots

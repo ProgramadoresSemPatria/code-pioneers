@@ -31,7 +31,7 @@ Depois disso:
 - **Testes de API e jobs** montam o estado anterior com as factories. A prova (C) não precisa que as aulas (B) estejam prontas.
 - **Testes de tela** usam `page.route` com respostas que seguem os DTOs.
 - **IA:** C escreve os processors de jobs contra a interface do `AiService`. Quando B liga o modo live, nada muda para C.
-- **Emissão:** a finalização (C) só enfileira `certificate.issue`; a emissão (A) consome o job. O formato do job é contrato.
+- **Liberação:** a finalização (C) chama `createRelease(tx, enrollmentId)`; a liberação e a emissão (A) ficam em `apps/api/src/certificates/`. A assinatura da função é contrato (stub na F0).
 - Só a **T23 (jornada completa)** precisa de tudo pronto, e ela fica para o D5.
 
 ## Mapa de donos por caminho
@@ -40,8 +40,8 @@ Depois disso:
 |---|---|
 | raiz (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*`, `eslint*`, `docker-compose.yml`, `.env.example`, `.github/`, `README.md`, `CONTEXT.md`, `CLAUDE.md`) | A (regra nova no `CONTEXT.md` → ADR nova junto) |
 | `apps/api/{prisma/**,Dockerfile,scripts/keys-generate.ts,scripts/content-check.ts,test/factories.ts,test/setup.ts}` | A |
-| `apps/api/src/{main.ts,main-jobs.ts,app.module.ts,jobs.module.ts,common/**,content/**,certificates/**,verify/**,admin/**}` | A |
-| `apps/api/src/jobs/{queues.ts,processors/index.ts,processors/certificate-issue.ts,certificate/**}` | A |
+| `apps/api/src/{main.ts,main-jobs.ts,app.module.ts,jobs.module.ts,common/**,content/**,certificates/**,verify/**,admin/**}` (inclui `certificates/release.service.ts`) | A |
+| `apps/api/src/jobs/{queues.ts,processors/index.ts}` | A |
 | `apps/api/src/{auth,trails,enrollments,lessons,integrity}/**` | B |
 | `apps/api/src/jobs/ai/{ai.service.ts,wrap.ts}`, `jobs/ai/prompts/{comprehension,question-gen}.v1.md`, `jobs/ai/fixtures/{comprehension,question-gen}.json`, `jobs/processors/comprehension.ts`, `scripts/gen-questions.ts` | B (A cria o `ai.service.ts` mock na F0) |
 | `apps/api/src/{assessments,finalize}/**` (inclui `variant-seed.ts` e `github.client.ts`) | C |
@@ -50,7 +50,7 @@ Depois disso:
 | `packages/shared/src/integrity.ts`, `ai-schemas/{comprehension,questions}.ts`, `dto/{enrollment,integrity}.ts` | B |
 | `packages/shared/src/{score,exam-variant,repo}.ts`, `ai-schemas/{practical,interview}.ts`, `dto/{assessment,result}.ts` | C |
 | `apps/web/{next.config.ts,playwright.config.ts,src/middleware.ts}`, `src/app/{layout.tsx,globals.css,page.tsx}`, `src/components/ui/**`, `src/lib/{api,poll}.ts` | A |
-| `apps/web/src/app/verify/**`, `src/components/certificate/**`, `src/lib/verify-signature.ts`, `e2e/{verify,jornada-completa}.spec.ts` | A |
+| `apps/web/src/app/verify/**`, `src/app/certificado/liberar/**`, `src/components/certificate/**`, `src/lib/verify-signature.ts`, `e2e/{verify,jornada-completa}.spec.ts` | A |
 | `apps/web/src/app/{(auth),trilhas,painel,aulas}/**`, `src/components/lesson/**`, `src/lib/integrity/**`, `e2e/{auth,aulas,trilhas}.spec.ts` | B |
 | `apps/web/src/app/{avaliacao,resultado}/**`, `src/components/assessment/**`, `e2e/{avaliacao,resultado}.spec.ts` | C |
 | `content/data-engineer/**` | A |

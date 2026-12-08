@@ -10,11 +10,14 @@ Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-1
 ## Onde está cada coisa
 | Documento | Para quê |
 |---|---|
-| `docs/superpowers/specs/2026-12-07-spec-original.md` | brief do time: modelo de dados, endpoints, stack |
-| `docs/superpowers/specs/2026-12-07-certificacao-design.md` | design aprovado: regras de negócio e decisões (**prevalece**) |
-| `docs/superpowers/plans/2026-12-07-certificacao-mvp.md` | plano de implementação em 24 tarefas, com testes |
-| `README.md` | arquitetura, estrutura de pastas, fluxos, como rodar |
-| `docs/deploy.md` | URLs e variáveis de produção (sem segredos); criado na Tarefa 2 |
+| `docs/product.md` | problema, trilhas, jornada, pontuação, escopo |
+| `docs/architecture.md` | camadas, sessão, modelo de dados, **invariantes**, componentes, pastas, fluxos |
+| `docs/decisions/NNNN-*.md` | ADRs. Decisão nova ou regra que muda = ADR nova |
+| `docs/backlog.md` | itens P01–P33 e status |
+| `docs/ai-usage.md` | IA no produto e no desenvolvimento |
+| `docs/superpowers/specs/` | brief original + design detalhado (o design **prevalece**) |
+| `docs/superpowers/plans/2026-12-07-certificacao-mvp.md` | plano TDD: tarefa Tn = item Pnn do backlog |
+| `docs/deploy.md` | URLs e variáveis de produção (sem segredos); criado em P02 |
 
 ## Glossário
 | Termo | Significado |
@@ -24,7 +27,9 @@ Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-1
 | Módulo / Aula | conteúdo da trilha. "Fundamentos" já vem liberado; "Nível 1" é travado |
 | Checagem de entendimento | o aluno explica a aula com as próprias palavras e a IA dá nível 1–5 + feedback |
 | Avaliação (`Assessment`) | `EXAM` (prova), `PRACTICAL` (desafio), `INTERVIEW` (entrevista). Uma de cada por matrícula |
-| Variante | a prova de cada aluno: 10 de 20 questões + ordem das alternativas, derivadas de uma `seed` |
+| Variante | a prova de cada aluno: 10 de 20 questões + ordem das alternativas, derivadas da seed `HMAC(VARIANT_SECRET, assessmentId)` |
+| Política de nota | pesos, mínimos e limiares versionados (`policy-2026-12-v1`), gravados na matrícula |
+| Transição | mudança de status permitida por `packages/domain/src/transitions.ts`, registrada em `StatusTransition` |
 | Sinal de integridade | `paste`, `tab_blur`, `fast_typing`, `inconsistency` (e `similarity`, depois). É sinal, **nunca** reprovação |
 | Código público | `TLFS26-XXXX-XXXX-XXXX`: prefixo `TL` + sigla da trilha + ano; corpo Crockford com dígito verificador |
 | Payload assinado | o JSON canônico do certificado, assinado com Ed25519 |
@@ -37,20 +42,26 @@ Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-1
 5. **O gabarito nunca vai ao cliente.** Uma avaliação de outro aluno responde 404.
 6. **O certificado é verificável sem confiar no site:** JSON canônico + Ed25519 + chave pública em `/.well-known/cert-keys.json`. A página `/verify` também verifica a assinatura no navegador.
 7. **`/verify` nunca expõe e-mail nem IDs internos.** Trechos da entrevista só aparecem com o consentimento do aluno (`shareEvidence`).
+8. **Status só muda via `transitionEnrollment`/`transitionAssessment`** (`packages/db`), que validam a transição e gravam o histórico.
+9. **O código do candidato nunca é executado** por nenhum serviço nosso, só lido.
+
+Lista completa: `docs/architecture.md` §Invariantes.
 
 ## Pacotes e responsabilidades
 | Pacote | Responsável por | Dono (agente) |
 |---|---|---|
-| `packages/shared` | regras puras: nota, código público, JSON canônico, assinatura (`/node`), variante, integridade, schemas Zod, DTOs, filas | backend-engineer |
-| `packages/db` | schema Prisma, migrations, seed | backend-engineer |
+| `packages/domain` | camada de domínio **pura, sem IO**: política de nota, código público, JSON canônico, assinatura e seed HMAC (`/node`), variante, integridade, transições, schemas Zod, DTOs, filas | backend-engineer |
+| `packages/db` | schema Prisma, migrations, seed, funções de transição: **único ponto que fala com o banco** | backend-engineer |
+| `packages/integrations` | `GithubClient` (IO de rede compartilhado) | backend-engineer |
+| `challenges/<trilha>/` | enunciado e amostras públicas do desafio (nada reservado) | backend-engineer |
 | `apps/api` | HTTP (NestJS): auth, matrícula, aulas, avaliações, integridade, finalização, verify, admin | backend-engineer |
 | `apps/worker` | jobs (BullMQ): IA, code review, entrevista, emissão do certificado (PDF, S3, e-mail) | backend-engineer |
-| `apps/web` | Next.js: todas as telas e a página pública `/verify` | frontend-engineer |
+| `apps/web` | Next.js: todas as telas e a página pública `/verify`. **Não calcula nota** | frontend-engineer |
 
 O security-auditor audita cada PR (não corrige). O reviewer fecha cada etapa e corrige só quebras de integração.
 
 ## Convenções
-- TypeScript strict. Entrada validada com Zod (schemas em `@cp/shared`). Erros no formato `{ error: { code, message } }`.
+- TypeScript strict. Entrada validada com Zod (schemas em `@cp/domain`). Erros no formato `{ error: { code, message } }`.
 - Commits em Conventional Commits (`feat(api): …`), em português, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Um branch por dia de trabalho e um PR. **Nunca** push em `main`.
 - Testes: Vitest (unitário), Supertest (API contra o Postgres de teste), Playwright em 1440/768/390 + axe.
@@ -62,4 +73,4 @@ O security-auditor audita cada PR (não corrige). O reviewer fecha cada etapa e 
 Ficam só em `.env` (local, fora do git) e nos painéis dos provedores. **Agentes não leem nem escrevem `.env`.** O `.env.example` lista as chaves, sem valores reais. A chave privada de assinatura é gerada com `pnpm keys:generate`, que só imprime no terminal, e o humano cola no `.env`/painel.
 
 ## Estado atual
-- 2026-12-07: design e plano aprovados; o código ainda não começou. A próxima tarefa é a T1 do plano.
+- 2026-12-07: design, plano e docs (produto, arquitetura, ADRs 0001–0008, backlog) prontos; o código ainda não começou. Próximo item: P01 / T1.

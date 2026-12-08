@@ -36,7 +36,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 
 ## 3. Restrições
 
-- Monorepo com **pnpm workspaces**: `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, e `packages/db` (schema Prisma + client, usado pela API e pelo worker; *decisão minha*).
+- Monorepo com **pnpm workspaces**: `apps/web`, `apps/api`, `apps/worker`, `packages/domain` (puro, sem IO; antes chamado `shared`), `packages/db` (único ponto que fala com o banco) e `packages/integrations` (GitHub). Camadas e invariantes: `docs/architecture.md`; decisões: `docs/decisions/`.
 - Front: Next.js (App Router) + TypeScript + Tailwind, visual inspirado na Borderless (escuro, limpo, tipografia forte).
 - API: NestJS + Prisma + PostgreSQL.
 - Filas: Redis + BullMQ para **tudo** que chama a IA ou demora (comprehension, correção do prático, turno da entrevista, emissão do certificado). *Isso substitui a decisão anterior da conversa de usar chamadas síncronas.*
@@ -100,7 +100,7 @@ Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qu
 
 ### 5.4 Prova com variante por aluno
 - Banco de **20 questões** de múltipla escolha para Full Stack, geradas **antes** por um script (`pnpm gen:questions`) que pede ao Claude questões a partir do conteúdo dos módulos e grava `prisma/seed/questions.fullstack.json`. Um humano revisa o arquivo (`reviewed: true`) e o commita. O seed carrega dele com `source: AI`.
-- `POST /assessments/exam/start` cria `Assessment` com `seed` aleatório (32 bits). Um PRNG determinístico (mulberry32, em `shared`) sorteia 10 das 20 questões (estratificado: 4 fáceis, 4 médias, 2 difíceis) e embaralha a ordem das alternativas. A mesma seed sempre produz a mesma prova, então dá para reconstruí-la para auditoria.
+- `POST /assessments/exam/start` cria `Assessment` com `seed = HMAC(VARIANT_SECRET, assessmentId)` (ADR 0007). Um PRNG determinístico (mulberry32, em `shared`) sorteia 10 das 20 questões (estratificado: 4 fáceis, 4 médias, 2 difíceis) e embaralha a ordem das alternativas. A mesma seed sempre produz a mesma prova, então dá para reconstruí-la para auditoria.
 - A resposta nunca vai para o cliente. A correção é síncrona (sem IA) em `POST /assessments/:id/submit`.
 - "Adaptativa" no MVP significa **variante única por aluno**. Ajustar a dificuldade durante a prova fica fora do escopo.
 
@@ -165,7 +165,7 @@ Seed: as 3 trilhas (passingScore 70); para Full Stack, 2 módulos × 3 aulas e 2
 ## 8. IA no produto
 
 - Um `AiService` (no worker) com um método por tarefa: `evaluateComprehension`, `reviewPractical`, `nextInterviewQuestion`, `scoreInterviewAnswer`. O script de geração de questões usa o mesmo serviço.
-- Modelo: **`claude-opus-5-5`** (padrão da SDK), configurável por `AI_MODEL`; `thinking: {type: "adaptive"}`; `effort` explícito por tarefa (`low` para comprehension, `medium` para turnos da entrevista, `high` para o review do prático). Fallback de recusa no servidor (`fallbacks: "default"`).
+- Modelo: **`claude-opus-5-5`** (padrão da SDK), configurável por `AI_MODEL`; `thinking: {type: "adaptive"}`; `effort` explícito por tarefa (`low` para comprehension, `medium` para turnos da entrevista, `medium` para o review do prático). Fallback de recusa no servidor (`fallbacks: "default"`).
 - Saída estruturada com `output_config.format` / `messages.parse` + schema Zod, de `shared`. O `aiModel` e o `rubricVersion` são gravados em cada `Assessment`.
 - Prompts em `apps/worker/src/ai/prompts/<tarefa>.v1.md`; `rubricVersion = "<tarefa>.v1"`.
 - **Falha da IA** (timeout, JSON inválido, recusa): o BullMQ repete 3× com backoff exponencial; depois disso o item fica `FAILED_AI` e o front mostra "avaliação pendente, tente de novo", com um botão que reenfileira (`POST /assessments/:id/retry`). Nenhuma tela trava.

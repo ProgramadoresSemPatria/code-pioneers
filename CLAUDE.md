@@ -49,7 +49,7 @@ docs/              adr/, architecture, team, backlog, product, ai-usage, superpo
 - Erros da API: `{ "error": { "code": "CODIGO", "message": "…" } }`. Recurso de outro aluno → **404**.
 - Testes primeiro (TDD), ao lado do código; testes de API e jobs montam o estado com `apps/api/test/factories.ts`.
 - Textos da interface em pt-BR. UI: Playwright nos 3 tamanhos + axe sem violações `serious`/`critical`.
-- Commits em Conventional Commits, em pt-BR, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commits em Conventional Commits, em pt-BR.
 - Branch `<a|b|c>/<Pnn>-<slug>`, PR pequeno, squash merge. **Nunca** commit em `main`.
 - Decisão nova ou regra que muda → nova ADR em `docs/adr/` (Contexto → Decisão → Alternativas → Consequências).
 

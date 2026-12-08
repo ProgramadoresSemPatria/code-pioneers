@@ -28,7 +28,7 @@ As três trilhas entram no MVP, com conteúdo que ensine de verdade. São 3 pess
 |---|---|---|
 | Full Stack | API REST com autenticação + tela que consome a API | arquitetura, segurança, escala |
 | AI Engineer | pipeline RAG ou agente, com avaliação das respostas | chunking, alucinação, custo por token |
-| Data Engineer | ETL que limpa um CSV sujo (em `samples/`) e carrega no Postgres | modelagem, idempotência, qualidade de dados |
+| Data Engineer | ETL que limpa um CSV sujo (em `amostras/`) e carrega no Postgres | modelagem, idempotência, qualidade de dados |
 
 Os 5 critérios da nota prática são os mesmos em todas as trilhas (`architecture`, `security`, `codeQuality`, `tests`, `readme`). A `rubrica.md` de cada trilha define o que cada critério significa ali. Por exemplo, `security` é prompt injection e vazamento de dados em AI Engineer, e PII e credenciais em Data Engineer.
 

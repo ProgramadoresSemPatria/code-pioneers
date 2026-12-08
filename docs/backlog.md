@@ -4,36 +4,53 @@ IDs estáveis (`Pnn`). O detalhe de cada item, com interfaces e testes, está em
 
 ## MVP (demo, 6 dias): as 3 trilhas completas
 
-| ID | Feature | Item | Tarefa | Dono | Status |
-|---|---|---|---|---|---|
-| P01 | F0 | Monorepo, docker-compose, esqueletos | T1 | A | a fazer |
-| P01B | F0 | Contratos e esqueletos compartilhados | T1B | A | a fazer |
-| P02 | F0 | Deploy do esqueleto | T2 | A | a fazer |
-| P03 | F4 | Política de nota versionada | T3 | C | a fazer |
-| P04 | F6 | Código público com verificador | T4 | A | a fazer |
-| P05 | F6 | Payload canônico e assinatura Ed25519 | T5 | A | a fazer |
-| P06 | F4 · F2 | Variante por HMAC, integridade, transições | T6 | C (T6a) · B (T6b) | a fazer |
-| P07 | F0 | Schema, índice parcial, histórico, seed das 3 trilhas | T7 | A | a fazer |
-| P08 | F1 | Autenticação | T8 | B | a fazer |
-| P09 | F2 | Trilhas, matrícula única, desbloqueio | T9 | B | a fazer |
-| P10 | F3 | Filas, AiService, geração de questões | T10 | B | a fazer |
-| P11 | F2 | Progresso e checagem de entendimento | T11 | B | a fazer |
-| P12 | F4 | Prova com variante | T12 | C | a fazer |
-| P13 | F4 | Desafio prático (rubrica por trilha) | T13 | C | a fazer |
-| P14 | F4 | Entrevista sobre o código | T14 | C | a fazer |
-| P15 | F2 | Sinais de integridade | T15 | B | a fazer |
-| P16 | F5 | Finalização e nota final | T16 | C | a fazer |
-| P17 | F6 | Liberação (link + código) e emissão do certificado | T17 | A | a fazer |
-| P18 | F6 | Verificação pública, chaves, revogação | T18 | A | a fazer |
-| P19 | F0 · F1 | Web: base visual e autenticação | T19 | A (T19a) · B (T19b) | a fazer |
-| P20 | F2 | Web: trilhas, painel, aulas, integridade | T20 | B | a fazer |
-| P21 | F4 | Web: prova, prático, entrevista | T21 | C | a fazer |
-| P22 | F5 · F6 | Web: resultado e `/verify` | T22 | C (T22a) · A (T22b) | a fazer |
-| P23 | F6 | E2E: jornada completa + smoke das 3 trilhas | T23 | A | a fazer |
-| P24 | F8 | Deploy final, segurança, docs | T24 | A + todos | a fazer |
-| P25 | F7 | Conteúdo Full Stack Engineer (aulas, desafio, questões) | T25 | C | a fazer |
-| P26 | F7 | Conteúdo AI Engineer | T26 | B | a fazer |
-| P27 | F7 | Conteúdo Data Engineer | T27 | A | a fazer |
+Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
+- **Para começar:** o que precisa estar mergeado antes de abrir a branch.
+- **Para integrar:** o que precisa existir para a task funcionar de verdade, fora dos testes. Até lá, ela trabalha com os contratos e stubs da P01B, as factories (`apps/api/test/factories.ts`), o `AiService` em modo mock e o `page.route` no front.
+
+| # | ID | Item | Tarefa | Dono | Para começar | Para integrar | Status |
+|---|---|---|---|---|---|---|---|
+| 1 | P01 | Monorepo, docker-compose, esqueletos | T1 | A | nada | nada | a fazer |
+| 2 | P01B | Contratos e esqueletos compartilhados | T1B | A | P01 | nada | a fazer |
+| 3 | P07 | Schema, índice parcial, histórico, seed das 3 trilhas | T7 | A | P01B | P25–P27 (seed com o conteúdo real) | a fazer |
+| 4 | P03 | Política de nota fixa (`score.ts`) | T3 | C | P01 | nada | a fazer |
+| 5 | P04 | Código público com verificador | T4 | A | P01 | nada | a fazer |
+| 6 | P06 | Variante por HMAC (T6a), integridade (T6b) | T6 | C (T6a) · B (T6b) | P01B | nada | a fazer |
+| 7 | P05 | Payload canônico e assinatura Ed25519 | T5 | A | P03, P04 (tipos do payload) | nada | a fazer |
+| 8 | P08 | Autenticação | T8 | B | P07 | nada | a fazer |
+| 9 | P19 | Web: base visual (T19a) e autenticação (T19b) | T19 | A (T19a) · B (T19b) | T19a: P01B · T19b: T19a | T19b: P08 | a fazer |
+| 10 | P02 | Deploy do esqueleto | T2 | A | P07, T19a | nada | a fazer |
+| 11 | P09 | Trilhas, matrícula única, desbloqueio | T9 | B | P08 | nada | a fazer |
+| 12 | P10 | Filas, AiService live, geração de questões | T10 | B | P01B (interface do mock) | nada | a fazer |
+| 13 | P11 | Progresso e checagem de entendimento | T11 | B | P09 | P10 (IA live) | a fazer |
+| 14 | P12 | Prova com variante | T12 | C | P03, P06 (T6a), P08 | P11 (aulas concluídas de verdade), questões revisadas (P25–P27) | a fazer |
+| 15 | P13 | Desafio prático (rubrica por trilha) | T13 | C | P03, P08 | P10 (IA live), `desafio.md` + `rubrica.md` (P25–P27) | a fazer |
+| 16 | P15 | Sinais de integridade | T15 | B | P06 (T6b), P08 | nada | a fazer |
+| 17 | P17 | Liberação (link + código) e emissão do certificado | T17 | A | P04, P05, P15 (`integrityLevelFor`) | P16 (quem chama `createRelease`) | a fazer |
+| 18 | P14 | Entrevista sobre o código | T14 | C | P13 (exige o prático `COMPLETED`) | P10 (IA live) | a fazer |
+| 19 | P18 | Verificação pública, chaves, revogação | T18 | A | P17 | nada | a fazer |
+| 20 | P16 | Finalização e nota final | T16 | C | P03, P15 | P12, P13, P14 (as 3 etapas), P11 (acompanhamento), P17 (`createRelease`) | a fazer |
+| 21 | P20 | Web: trilhas, painel, aulas, integridade | T20 | B | T19a | P09, P11, P15 | a fazer |
+| 22 | P21 | Web: prova, prático, entrevista | T21 | C | T19a, P20 (`useIntegrityCapture`) | P12, P13, P14 | a fazer |
+| 23 | P22 | Web: resultado (T22a) e `/verify` + liberação (T22b) | T22 | C (T22a) · A (T22b) | T19a; T22b também P05 (verificação no navegador) | T22a: P16 · T22b: P17, P18 | a fazer |
+| 24 | P25 | Conteúdo Full Stack Engineer (aulas, desafio, questões) | T25 | C | P01B (formato do `content/`) | P10 (`gen:questions`) + revisão humana | a fazer |
+| 25 | P26 | Conteúdo AI Engineer | T26 | B | P01B | P10 + revisão humana | a fazer |
+| 26 | P27 | Conteúdo Data Engineer | T27 | A | P01B | P10 + revisão humana | a fazer |
+| 27 | P23 | E2E: jornada completa + smoke das 3 trilhas | T23 | A | P08–P22 todas mergeadas | P25–P27 (smoke das trilhas) | a fazer |
+| 28 | P24 | Deploy final, segurança, docs | T24 | A + todos | P23, P25–P27 completas (`content:check --require-complete`) | nada | a fazer |
+
+**Caminho crítico** (atraso em qualquer elo atrasa a demo):
+- Avaliação: P01 → P01B → P07 → P08 → P13 → P14 → P16 → P22 (T22a) → P23 → P24.
+- Certificado: P04 + P05 → P17 → P18 → P22 (T22b) → P23.
+- Aprendizagem: P08 → P09 → P11 → P20 → P23.
+
+**Paralelas desde o D1 (só precisam da P01/P01B):** P03, P04, P05, P06, P10, T19a e o esboço de P25–P27.
+
+**Pontos de encontro entre pessoas:**
+- P16 (C) chama `createRelease` da P17 (A). A assinatura já vem como stub na P01B.
+- P12 e P13 (C) usam o `AiService`. A P10 (B) troca o mock pelo live sem mudar a interface.
+- P21 (C) usa o `useIntegrityCapture` da P20 (B).
+- P23 (A) só fecha quando todas as tasks de código entraram.
 
 ## Depois do MVP (por prioridade)
 

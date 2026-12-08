@@ -3,7 +3,7 @@
 Contexto rápido para qualquer pessoa ou agente que entrar no projeto. Leia antes de mexer no código.
 
 ## O que é
-Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-13), com **as 3 trilhas completas** e um time de 3 pessoas (A Danilo, B Matheus, C Nycolas; ver `docs/team.md`). O aluno escolhe **uma** trilha (Full Stack Engineer, AI Engineer ou Data Engineer), estuda, faz a prova, entrega um projeto, defende o próprio código numa entrevista com IA e recebe um certificado assinado que qualquer pessoa verifica em `/verify/:code`.
+Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-13), com **as 3 trilhas completas** e um time de 3 pessoas dividido **por feature**: A Danilo (Fundação, Certificado e Verificação), B Matheus (Conta, Aprendizagem, IA), C Nycolas (Avaliação, Resultado). Ver `docs/team.md`. O aluno escolhe **uma** trilha (Full Stack Engineer, AI Engineer ou Data Engineer), estuda, faz a prova, entrega um projeto, defende o próprio código numa entrevista com IA e recebe um certificado assinado que qualquer pessoa verifica em `/verify/:code`.
 
 **Tese do produto:** "um certificado que se defende sozinho". Cada etapa confere a anterior, e quem copiou o código não consegue explicar as decisões na entrevista.
 
@@ -13,7 +13,7 @@ Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-1
 | `docs/product.md` | problema, trilhas, jornada, pontuação, escopo |
 | `docs/architecture.md` | camadas, sessão, modelo de dados, **invariantes**, componentes, pastas, fluxos |
 | `docs/decisions/NNNN-*.md` | ADRs. Decisão nova ou regra que muda = ADR nova |
-| `docs/team.md` | **quem é dono de qual pasta**, regras de merge e git |
+| `docs/team.md` | **features por pessoa, dono de cada arquivo**, regras anti-conflito e git |
 | `docs/backlog.md` | itens P01–P36, dono e status |
 | `docs/ai-usage.md` | IA no produto e no desenvolvimento |
 | `docs/superpowers/specs/` | brief original + design detalhado (o design **prevalece**) |

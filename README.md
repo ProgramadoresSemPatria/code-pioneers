@@ -12,8 +12,9 @@ Projeto realizado por Danilo Brito, Matheus Silva e Nycolas Alberto.
 |---|---|
 | [`docs/product.md`](docs/product.md) | problema, proposta, trilhas, jornada, pontuação, escopo |
 | [`docs/architecture.md`](docs/architecture.md) | camadas, sessão, modelo de dados, invariantes, componentes, estrutura de pastas, fluxos |
-| [`docs/decisions/`](docs/decisions/) | ADRs 0001–0008 (stack, nota, desafio, IA, integridade, certificado, seed, sessão) |
-| [`docs/backlog.md`](docs/backlog.md) | itens P01–P33 e status |
+| [`docs/decisions/`](docs/decisions/) | ADRs 0001–0009 (stack, nota, desafio, IA, integridade, certificado, seed, sessão, conteúdo das trilhas) |
+| [`docs/team.md`](docs/team.md) | quem é dono de cada pasta, regras de merge e git |
+| [`docs/backlog.md`](docs/backlog.md) | itens P01–P36, dono e status |
 | [`docs/ai-usage.md`](docs/ai-usage.md) | IA no produto e no desenvolvimento |
 | [`CONTEXT.md`](CONTEXT.md) | resumo para quem entra no projeto (pessoas e agentes) |
 | `docs/superpowers/` | design detalhado e plano de implementação (TDD) |
@@ -41,7 +42,9 @@ apps/worker       IA, code review, entrevista, emissão do certificado
 packages/domain   regras puras: nota, código, assinatura, variante, integridade, transições
 packages/db       Prisma — único ponto que fala com o banco
 packages/integrations  GitHub
-challenges/       enunciados e amostras públicas dos desafios
+packages/catalog  lê content/ e challenges/
+content/          aulas e questões das 3 trilhas (reservado)
+challenges/       enunciados, rubricas e amostras públicas dos desafios
 docs/             produto, arquitetura, ADRs, backlog, uso de IA
 ```
 

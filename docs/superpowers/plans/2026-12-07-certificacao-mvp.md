@@ -4,11 +4,11 @@
 
 **Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → **uma das 3 trilhas** (Full Stack, AI Engineer, Data Engineer, todas com conteúdo completo) → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → certificado assinado (PDF + QR + e-mail) → `/verify` público.
 
-**Arquitetura:** monorepo pnpm com **2 apps e 1 pacote**. `apps/web` (Next.js) faz as telas e o `/verify`. `apps/api` (NestJS + Prisma) faz o HTTP, guarda o banco (`prisma/`), o conteúdo (`src/content`) e os **jobs** (`src/jobs`): o mesmo código roda em 2 processos, `pnpm start` (HTTP) e `pnpm start:jobs` (fila BullMQ). `packages/shared` guarda as regras puras e os contratos Zod usados pelos dois apps. A API nunca chama a IA dentro do request: ela grava o estado e enfileira; o processo de jobs chama a IA; o front faz polling. O PDF é gerado na hora (sem storage). Camadas e regras em `docs/architecture.md`; decisões em `docs/decisions/`.
+**Arquitetura:** monorepo pnpm com **2 apps e 1 pacote**. `apps/web` (Next.js) faz as telas e o `/verify`. `apps/api` (NestJS + Prisma) faz o HTTP, guarda o banco (`prisma/`), o conteúdo (`src/content`) e os **jobs** (`src/jobs`): o mesmo código roda em 2 processos, `pnpm start` (HTTP) e `pnpm start:jobs` (fila BullMQ). `packages/shared` guarda as regras puras e os contratos Zod usados pelos dois apps. A API nunca chama a IA dentro do request: ela grava o estado e enfileira; o processo de jobs chama a IA; o front faz polling. O PDF é gerado na hora (sem storage). Camadas e regras em `docs/architecture.md`; decisões em `docs/adr/`.
 
 **Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, Redis 7 + BullMQ, `@anthropic-ai/sdk`, pdf-lib, qrcode, nodemailer (SMTP: Mailpit local / Resend prod), Vitest, Supertest, Playwright + `@axe-core/playwright`.
 
-**Spec:** `docs/superpowers/specs/2026-12-07-certificacao-design.md` (prevalece; resumido em `docs/product.md` e `docs/architecture.md`, decisões em `docs/decisions/0001…0009`) + `docs/superpowers/specs/2026-12-07-spec-original.md` (modelo de dados e endpoints).
+**Spec:** `docs/superpowers/specs/2026-12-07-certificacao-design.md` (prevalece; resumido em `docs/product.md` e `docs/architecture.md`, decisões em `docs/adr/0001…0009`) + `docs/superpowers/specs/2026-12-07-spec-original.md` (modelo de dados e endpoints).
 
 ## Restrições globais
 
@@ -30,7 +30,7 @@
 - Textos da interface em português do Brasil.
 - Camadas (ver `docs/architecture.md`): `packages/shared` é puro (roda no navegador e no Node; nada de `node:*`, banco ou rede); só o Prisma da `apps/api` fala com o banco; os controllers validam a entrada com Zod e autorizam; o processo de jobs faz o IO lento (IA, e-mail); o web **não calcula nota**. Mudanças de status sempre passam por `assertTransition` (de `@cp/shared/transitions`).
 - Código do candidato **nunca é executado** por nenhum serviço nosso: só é lido.
-- Decisão nova ou mudança de regra = nova ADR em `docs/decisions/NNNN-titulo.md`.
+- Decisão nova ou mudança de regra = nova ADR em `docs/adr/NNNN-titulo.md` (Contexto → Decisão → Alternativas → Consequências).
 
 ## Foco de revisão
 

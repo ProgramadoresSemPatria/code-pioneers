@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Estado: **planejado** (2026-12-07). No diagrama de componentes, as linhas tracejadas são o que fica fora do MVP. A coluna "Status" do `backlog.md` diz o que já foi implementado. Decisões em `decisions/`.
+> Estado: **planejado** (2026-12-07). No diagrama de componentes, as linhas tracejadas são o que fica fora do MVP. A coluna "Status" do `backlog.md` diz o que já foi implementado. Decisões em `adr/`.
 
 **Resumo:** 2 apps e 1 pacote.
 
@@ -146,7 +146,7 @@ code-pioneers/
 │   ├── full-stack-engineer/   ai-engineer/   data-engineer/
 │   │   └── trail.json · aulas/*.md · questoes.json · desafio.md · rubrica.md · amostras/
 │
-├── docs/                                 # product · architecture · team · backlog · ai-usage · decisions/ · superpowers/
+├── docs/                                 # product · architecture · team · backlog · ai-usage · adr/ · superpowers/
 ├── docker-compose.yml                    # postgres · redis · mailpit
 ├── .env.example  CONTEXT.md  README.md
 └── pnpm-workspace.yaml  tsconfig.base.json  eslint.config.mjs  vitest.workspace.ts

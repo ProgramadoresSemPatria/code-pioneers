@@ -38,7 +38,7 @@ Depois disso:
 
 | Caminho | Dono |
 |---|---|
-| raiz (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*`, `eslint*`, `docker-compose.yml`, `.env.example`, `.github/`) | A |
+| raiz (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*`, `eslint*`, `docker-compose.yml`, `.env.example`, `.github/`, `README.md`, `CONTEXT.md`, `CLAUDE.md`) | A (regra nova no `CONTEXT.md` → ADR nova junto) |
 | `apps/api/{prisma/**,Dockerfile,scripts/keys-generate.ts,scripts/content-check.ts,test/factories.ts,test/setup.ts}` | A |
 | `apps/api/src/{main.ts,main-jobs.ts,app.module.ts,jobs.module.ts,common/**,content/**,certificates/**,verify/**,admin/**}` | A |
 | `apps/api/src/jobs/{queues.ts,processors/index.ts,processors/certificate-issue.ts,certificate/**}` | A |

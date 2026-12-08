@@ -1,74 +1,146 @@
-# CONTEXT — Code Pioneers
+# CONTEXT — domínio e regras de negócio
 
-Contexto rápido para qualquer pessoa ou agente que entrar no projeto. Leia antes de mexer no código.
+> Para você e para o agente. Aqui está **o que o sistema é e as regras que ele segue**. Comandos, pastas e convenções de código estão em `CLAUDE.md`. O porquê de cada decisão está em `docs/adr/`.
 
-## O que é
-Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-13), com **as 3 trilhas completas** e um time de 3 pessoas dividido **por feature**: A Danilo (Fundação, Certificado e Verificação), B Matheus (Conta, Aprendizagem, IA), C Nycolas (Avaliação, Resultado). Ver `docs/team.md`. O aluno escolhe **uma** trilha (Full Stack Engineer, AI Engineer ou Data Engineer), estuda, faz a prova, entrega um projeto, defende o próprio código numa entrevista com IA e recebe um certificado assinado que qualquer pessoa verifica em `/verify/:code`.
+## 1. O domínio em uma frase
+Uma plataforma que **certifica profissionais de tech** em uma de três trilhas. O certificado **se defende sozinho** porque cada etapa confere a anterior: o aluno entrega código e depois o defende numa entrevista com IA. Quem copiou não consegue explicar as decisões.
 
-**Tese do produto:** "um certificado que se defende sozinho". Cada etapa confere a anterior, e quem copiou o código não consegue explicar as decisões na entrevista.
+## 2. Glossário
 
-## Onde está cada coisa
-| Documento | Para quê |
-|---|---|
-| `docs/product.md` | problema, trilhas, jornada, pontuação, escopo |
-| `docs/architecture.md` | camadas, sessão, modelo de dados, **invariantes**, componentes, pastas, fluxos |
-| `docs/decisions/NNNN-*.md` | ADRs. Decisão nova ou regra que muda = ADR nova |
-| `docs/team.md` | **features por pessoa, dono de cada arquivo**, regras anti-conflito e git |
-| `docs/backlog.md` | itens P01–P36, dono e status |
-| `docs/ai-usage.md` | IA no produto e no desenvolvimento |
-| `docs/superpowers/specs/` | brief original + design detalhado (o design **prevalece**) |
-| `docs/superpowers/plans/2026-12-07-certificacao-mvp.md` | plano TDD: tarefa Tn = item Pnn do backlog |
-| `docs/deploy.md` | URLs e variáveis de produção (sem segredos); criado em P02 |
-
-## Glossário
 | Termo | Significado |
 |---|---|
-| Trilha (`Trail`) | um dos 3 perfis certificados. Slugs: `full-stack-engineer`, `ai-engineer`, `data-engineer` |
-| Matrícula (`Enrollment`) | o vínculo aluno ↔ trilha. Só uma ativa (`IN_PROGRESS`, `ASSESSING`, `CERTIFIED`) por aluno |
-| Módulo / Aula | conteúdo da trilha. "Fundamentos" já vem liberado; "Nível 1" é travado |
-| Checagem de entendimento | o aluno explica a aula com as próprias palavras e a IA dá nível 1–5 + feedback |
-| Avaliação (`Assessment`) | `EXAM` (prova), `PRACTICAL` (desafio), `INTERVIEW` (entrevista). Uma de cada por matrícula |
-| Variante | a prova de cada aluno: 10 de 20 questões + ordem das alternativas, derivadas da seed `HMAC(VARIANT_SECRET, assessmentId)` |
-| Política de nota | pesos, mínimos e limiares fixos em `@cp/shared/score` |
-| Transição | mudança de status permitida por `@cp/shared/transitions` (`assertTransition`) |
-| Sinal de integridade | `paste`, `tab_blur`, `fast_typing`, `inconsistency` (e `similarity`, depois). É sinal, **nunca** reprovação |
-| Código público | `TLFS26-XXXX-XXXX-XXXX`: prefixo `TL` + sigla da trilha + ano; corpo Crockford com dígito verificador |
-| Payload assinado | o JSON canônico do certificado, assinado com Ed25519 |
+| **Trilha** (`Trail`) | um dos 3 perfis certificados: `full-stack-engineer`, `ai-engineer`, `data-engineer` |
+| **Matrícula** (`Enrollment`) | o vínculo aluno ↔ trilha. Só uma ativa (`IN_PROGRESS`, `ASSESSING`, `CERTIFIED`) por aluno |
+| **Módulo / Aula** | o conteúdo da trilha. "Fundamentos" já vem liberado; "Nível 1" começa travado |
+| **Checagem de entendimento** | o aluno explica a aula com as próprias palavras; a IA dá nível 1–5 + feedback |
+| **Avaliação** (`Assessment`) | `EXAM` (prova), `PRACTICAL` (desafio prático), `INTERVIEW` (entrevista). Uma de cada por matrícula |
+| **Variante** | a prova de cada aluno: 10 de 20 questões + ordem das alternativas, derivadas da seed `HMAC(VARIANT_SECRET, assessmentId)` |
+| **Desafio prático** | projeto entregue como repositório público no GitHub, avaliado por rubrica da IA |
+| **Ponto de decisão** | uma escolha do código do aluno que a IA usa como tema de pergunta na entrevista |
+| **Acompanhamento** | nota que vem das aulas concluídas + média das checagens |
+| **Sinal de integridade** | `paste`, `tab_blur`, `fast_typing`, `inconsistency`. É sinal, **nunca** reprovação |
+| **Nível de integridade** | Alta / Média / Baixa, calculado a partir dos sinais e exibido no certificado |
+| **Código público** | `TLFS26-XXXX-XXXX-XXXX`: `TL` + sigla da trilha + ano; corpo Crockford com dígito verificador |
+| **Payload assinado** | o JSON canônico do certificado, assinado com Ed25519 |
+| **Evidências** | o que o `/verify` mostra além de "válido": repositório, habilidades e, com consentimento, trechos da entrevista |
+| **Revogação** | invalidação de um certificado por um admin, com motivo |
 
-## Regras que não podem quebrar
-1. **Uma trilha por aluno**: garantida pelo índice parcial `one_active_enrollment` no Postgres. A API transforma a violação em 409.
-2. **Nota:** prova 20 (mín. 10) · prático 30 (mín. 15) · entrevista 35 (mín. 17,5) · acompanhamento 15 (mín. 7,5). ≥ 70 Aprovado, ≥ 85 Distinção. Abaixo do mínimo em qualquer etapa = reprovado.
-3. **A API nunca chama a IA.** Ela grava o estado e enfileira um job no BullMQ; o processo `jobs` (mesmo código da API) processa; o front faz polling.
-4. **Toda saída da IA é validada por schema Zod.** O conteúdo do aluno vai ao prompt delimitado como dado (`<student_submission>`), nunca como instrução.
-5. **O gabarito nunca vai ao cliente.** Uma avaliação de outro aluno responde 404.
-6. **O certificado é verificável sem confiar no site:** JSON canônico + Ed25519 + chave pública em `/.well-known/cert-keys.json`. A página `/verify` também verifica a assinatura no navegador.
-7. **`/verify` nunca expõe e-mail nem IDs internos.** Trechos da entrevista só aparecem com o consentimento do aluno (`shareEvidence`).
-8. **Status só muda via `assertTransition`** (`@cp/shared/transitions`).
-9. **O código do candidato nunca é executado** por nenhum serviço nosso, só lido.
+## 3. Entidades principais
 
-Lista completa: `docs/architecture.md` §Invariantes.
-
-## Pacotes e responsabilidades
-| Peça | Responsável por | Dono por feature |
+| Entidade | O que guarda | Regras |
 |---|---|---|
-| `packages/shared` | regras **puras** e contratos: nota, código público, JSON canônico/payload, variante, integridade, transições, regras de conteúdo, schemas Zod (DTOs, IA, filas) | A, B ou C conforme o arquivo (`docs/team.md`) |
-| `apps/api` | NestJS + Prisma: HTTP, banco (`prisma/`), conteúdo (`src/content`), assinatura e PDF (`src/certificates`) e **jobs** (`src/jobs`: IA, emissão). Uma imagem, 2 processos: `api` e `jobs` | por pasta de feature |
-| `apps/web` | Next.js: todas as telas e a página pública `/verify`. **Não calcula nota** | por pasta de rota |
-| `content/<trilha>/` | aulas e questões (reservado) + desafio, rubrica e amostras (públicos via API) | FS = C, AI = B, DE = A |
+| `User` | nome, e-mail, hash da senha, papel `STUDENT`/`ADMIN` | e-mail único |
+| `Trail` → `Module` → `Lesson` | catálogo das trilhas (vem de `content/<trilha>/`) | 2 módulos × 3 aulas por trilha |
+| `Enrollment` | aluno, trilha, status, `shareEvidence` | **uma ativa por aluno, garantida no banco** (índice parcial) |
+| `LessonProgress` | segundos assistidos / leitura, `completedAt` | por matrícula |
+| `ComprehensionCheck` | explicação do aluno, `aiLevel` 1–5, feedback, status | exige a aula concluída |
+| `Question` | enunciado, 4 alternativas, gabarito, dificuldade | gerada por IA, **revisada por humano** |
+| `Assessment` | tipo, status, seed, nota, `rubricVersion`, `aiModel` | uma de cada tipo por matrícula |
+| `AssessmentAnswer` | resposta da prova, acerto, tempo | — |
+| `PracticalSubmission` | URL do repositório, commit, review da IA | só repositório público |
+| `InterviewTurn` | turno da IA ou do candidato, rubrica | 5 respostas do candidato |
+| `IntegrityEvent` | tipo, severidade, dados | severidade calculada no servidor |
+| `Certificate` | código público, notas, nível, integridade, assinatura, status | um por matrícula; o PDF é gerado na hora |
+| `SigningKey` | chave **pública** e `keyId` | a privada nunca vai para o banco |
+| `VerificationLog` | cada consulta ao `/verify` | IP só com hash |
 
-Agentes: `backend-engineer` nos arquivos de servidor e `frontend-engineer` nos de tela, cada pessoa só nos arquivos de que é dona. O security-auditor audita cada PR (não corrige). O reviewer fecha cada etapa e corrige só quebras de integração.
+```mermaid
+erDiagram
+  User ||--o{ Enrollment : tem
+  Trail ||--o{ Module : contém
+  Module ||--o{ Lesson : contém
+  Trail ||--o{ Enrollment : recebe
+  Trail ||--o{ Question : banco
+  Enrollment ||--o{ LessonProgress : registra
+  Enrollment ||--o{ ComprehensionCheck : registra
+  Enrollment ||--o{ Assessment : "1 por tipo"
+  Enrollment ||--o{ IntegrityEvent : sinais
+  Enrollment ||--o| Certificate : emite
+  Assessment ||--o{ AssessmentAnswer : prova
+  Assessment ||--o| PracticalSubmission : prático
+  Assessment ||--o{ InterviewTurn : entrevista
+  Certificate ||--o{ VerificationLog : consultas
+  SigningKey ||--o{ Certificate : assina
+```
 
-## Convenções
-- TypeScript strict. Entrada validada com Zod (schemas em `@cp/shared`). Erros no formato `{ error: { code, message } }`.
-- Commits em Conventional Commits (`feat(api): …`), em português.
-- Um branch por dia de trabalho e um PR. **Nunca** push em `main`.
-- Testes: Vitest (unitário), Supertest (API contra o Postgres de teste), Playwright em 1440/768/390 + axe.
-- Prompts em `apps/api/src/jobs/ai/prompts/<tarefa>.v1.md`. Mudou o prompt, sobe a versão (`v2`): o `rubricVersion` fica gravado em cada avaliação.
-- IA: `AI_MODEL` (padrão `claude-opus-5-5`). `AI_MODE=mock` usa fixtures, para testes, E2E e o plano B da demo.
-- Textos da interface em pt-BR.
+## 4. Jornada
 
-## Segredos
-Ficam só em `.env` (local, fora do git) e nos painéis dos provedores. **Agentes não leem nem escrevem `.env`.** O `.env.example` lista as chaves, sem valores reais. A chave privada de assinatura é gerada com `pnpm keys:generate`, que só imprime no terminal, e o humano cola no `.env`/painel.
+```mermaid
+flowchart LR
+  A[Cadastro] --> B[Escolhe 1 trilha]
+  B --> C[Fundamentos<br/>3 aulas + checagens]
+  C --> D[Nível 1<br/>3 aulas + checagens]
+  D --> E[Prova]
+  E --> F[Desafio prático]
+  F --> G[Entrevista]
+  G --> H{Nota}
+  H -- aprovado --> I[Certificado assinado]
+  H -- reprovado --> B
+  I --> J[/verify público/]
+```
 
-## Estado atual
-- 2026-12-07: design, plano e docs (produto, arquitetura, ADRs 0001–0008, backlog) prontos; o código ainda não começou. Três trilhas completas no MVP (ADR 0009). Próximo item: P01 / T1 (A).
+## 5. Regras de negócio
+
+### Matrícula e trilhas
+1. O aluno escolhe **uma** trilha. Uma segunda matrícula ativa é recusada **pelo banco** (409 na API).
+2. Uma matrícula `FAILED` não bloqueia uma nova. Refazer **começa do zero**.
+
+### Aulas
+3. Aula concluída: o vídeo foi assistido em pelo menos 80% (ou o texto foi marcado como lido) **e** há uma checagem de entendimento avaliada.
+4. O "Nível 1" libera quando todas as aulas de "Fundamentos" estão concluídas **e** a média das checagens é ≥ 3.
+5. A prova só abre com **todas** as aulas da trilha concluídas.
+
+### Avaliações
+6. **Prova:** 10 questões da variante do aluno (4 fáceis, 4 médias, 2 difíceis). O gabarito **nunca** vai ao navegador. Enviar duas vezes → recusado.
+7. **Prático:** só depois da prova, com repositório público. A IA avalia 5 critérios (0–5) definidos na `rubrica.md` da trilha.
+8. **Entrevista:** só depois do prático. São 5 perguntas sobre o código entregue, cada resposta avaliada em 3 critérios (0–5). Se a resposta não bate com o código, gera um sinal `inconsistency`.
+9. Uma nota abaixo do mínimo numa etapa **não trava** as seguintes. O resultado sai no final.
+
+### Pontuação
+
+| Etapa | Pontos | Mínimo | Como vira nota |
+|---|---|---|---|
+| Prova | 20 | 10 | acertos / 10 × 20 |
+| Desafio prático | 30 | 15 | soma da rubrica / 25 × 30 |
+| Entrevista | 35 | 17,5 | soma das rubricas / 75 × 35 |
+| Acompanhamento | 15 | 7,5 | 7,5 × aulas concluídas + 7,5 × média das checagens / 5 |
+
+10. Total ≥ 70 = **Aprovado**; ≥ 85 = **Distinção**. Abaixo do mínimo em **qualquer** etapa = **reprovado**, mesmo com total ≥ 70.
+
+### Integridade
+
+| Sinal | Severidade |
+|---|---|
+| `paste` | < 50 caracteres baixa · < 300 média · ≥ 300 alta |
+| `tab_blur` | < 10 s baixa · < 60 s média · ≥ 60 s alta |
+| `fast_typing` (≥ 200 caracteres em < 1 s, sem colar) | média |
+| `inconsistency` | média |
+
+11. Pontos: baixa 1, média 3, alta 5. Soma ≤ 3 = **Alta**; ≤ 12 = **Média**; acima disso, **Baixa**.
+12. A severidade é sempre calculada no servidor. **Nenhum sinal reprova sozinho.**
+
+### Certificado e verificação
+13. É emitido só para quem foi aprovado, um por matrícula. Pedir a emissão de novo não duplica.
+14. O conteúdo assinado é exatamente: `code, holder, trail, level, score{total, exam, practical, interview, tracking}, integrity, issuedAt, keyId`.
+15. `/verify` mostra: válido ou revogado (com motivo), nome, trilha, nível, nota por etapa, integridade, data, repositório + commit, habilidades e, **só com consentimento**, 2 trechos da entrevista.
+16. `/verify` **nunca** mostra e-mail nem IDs internos. Cada consulta é registrada.
+17. Só um admin revoga, e sempre com motivo.
+
+### Acesso
+18. O aluno só vê as próprias matrículas e avaliações. Um recurso de outro aluno responde 404.
+
+## 6. Estados
+
+| Entidade | Transições permitidas |
+|---|---|
+| Matrícula | `IN_PROGRESS → ASSESSING → CERTIFIED → REVOKED` · `ASSESSING → FAILED` |
+| Avaliação | `PENDING → IN_PROGRESS / AWAITING_AI` · `IN_PROGRESS ⇄ AWAITING_AI` · `→ COMPLETED` · `AWAITING_AI → FAILED_AI → AWAITING_AI` (retry) |
+| Checagem | `PENDING → DONE` · `PENDING → FAILED_AI` |
+
+## 7. Trilhas
+
+| Trilha | Fundamentos | Nível 1 | Desafio prático | Foco da entrevista |
+|---|---|---|---|---|
+| **Full Stack Engineer** | HTTP e REST · Autenticação e sessões · Banco relacional | Segurança web (OWASP) · Testes · Escala | API REST com autenticação + tela que consome a API | arquitetura, segurança, escala |
+| **AI Engineer** | LLMs: tokens e custo · Prompting e saída estruturada · Embeddings | RAG · Avaliação e alucinação · Agentes e guardrails | pipeline RAG ou agente com avaliação | chunking, alucinação, custo por token |
+| **Data Engineer** | Modelagem · SQL analítico · Qualidade de dados | ETL/ELT e idempotência · Incrementais e orquestração · Observabilidade | ETL de um CSV sujo para o Postgres | modelagem, idempotência, qualidade |

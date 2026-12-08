@@ -36,7 +36,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 
 ## 3. Restrições
 
-- Monorepo com **pnpm workspaces**: `apps/web`, `apps/api` e `packages/shared` (puro). Prisma, conteúdo, GitHub e os **jobs** ficam dentro da `apps/api` (2 processos: `api` e `jobs`); revisão de 2026-12-07. Camadas e invariantes: `docs/architecture.md`; decisões: `docs/decisions/`.
+- Monorepo com **pnpm workspaces**: `apps/web`, `apps/api` e `packages/shared` (puro). Prisma, conteúdo, GitHub e os **jobs** ficam dentro da `apps/api` (2 processos: `api` e `jobs`); revisão de 2026-12-07. Camadas e invariantes: `docs/architecture.md`; decisões: `docs/adr/`.
 - Front: Next.js (App Router) + TypeScript + Tailwind, visual inspirado na Borderless (escuro, limpo, tipografia forte).
 - API: NestJS + Prisma + PostgreSQL.
 - Filas: Redis + BullMQ para **tudo** que chama a IA ou demora (comprehension, correção do prático, turno da entrevista, emissão do certificado). *Isso substitui a decisão anterior da conversa de usar chamadas síncronas.*

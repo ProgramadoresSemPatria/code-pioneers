@@ -12,7 +12,9 @@
 | `apps/api/` | rotas HTTP (NestJS): sessão, autorização, validação | valida a entrada com Zod; chama domain + db; **nunca chama a IA** |
 | `apps/worker/` | jobs BullMQ: IA, code review, entrevista, emissão (PDF, S3, e-mail) | todo IO lento; saída da IA validada por schema |
 | `apps/web/` | telas (Next.js App Router) e `/verify` público | chama a API; **não calcula nota** (só verifica a assinatura no navegador) |
-| `challenges/<trilha>/` | enunciado do desafio prático e amostras públicas | nada reservado aqui |
+| `packages/catalog/` | lê `content/` e `challenges/` do disco | usado pelo seed, pelo worker (prompts) e pelo web (enunciado) |
+| `content/<trilha>/` | `trail.json`, aulas em markdown, banco de questões | reservado: nunca servido cru; validado por `pnpm content:check` (ADR 0009) |
+| `challenges/<trilha>/` | enunciado, `rubric.md` e amostras públicas do desafio | nada reservado aqui |
 | `packages/db/prisma/seed/` · `*/scripts/` | seed, geração de questões, geração de chaves | utilitários; nunca gravam segredos |
 | `apps/web/e2e/` | Playwright 1440 / 768 / 390 + axe | IA mockada |
 
@@ -150,10 +152,12 @@ code-pioneers/
 │   │       ├── integrity.ts              # severidade e nível
 │   │       ├── transitions.ts            # únicas transições de status permitidas
 │   │       ├── repo.ts                   # parseGithubUrl, selectFiles
-│   │       ├── ai-schemas.ts  dto.ts  queues.ts
+│   │       ├── content.ts                # seções obrigatórias e schemas do conteúdo
+│   │       ├── ai-schemas.ts  queues.ts  dto/{auth,enrollment,assessment,integrity,verify}.ts
 │   │       └── node/                     # @cp/domain/node — só node:crypto, sem rede
 │   │           ├── signing.ts            # Ed25519
 │   │           └── variant-seed.ts       # HMAC(VARIANT_SECRET, assessmentId)
+│   ├── catalog/                          # @cp/catalog — lê content/ e challenges/
 │   ├── integrations/                     # @cp/integrations — IO de rede compartilhado
 │   │   └── src/github.ts                 # GithubClient
 │   └── db/                               # @cp/db — único ponto que fala com o banco
@@ -163,10 +167,12 @@ code-pioneers/
 │           ├── migrations/               # inclui o índice parcial one_active_enrollment
 │           └── seed/                     # 3 trilhas, Full Stack 2×3 aulas, 20 questões, admin
 │
-├── challenges/
-│   └── full-stack-engineer/              # enunciado + amostras públicas (nada reservado)
+├── content/                              # reservado (gabarito): trail.json, lessons/*.md, questions.json
+│   ├── full-stack-engineer/   ai-engineer/   data-engineer/
+├── challenges/                           # público: README.md, rubric.md, samples/
+│   ├── full-stack-engineer/   ai-engineer/   data-engineer/
 ├── docs/
-│   ├── product.md  architecture.md  backlog.md  ai-usage.md  deploy.md
+│   ├── product.md  architecture.md  backlog.md  team.md  ai-usage.md  deploy.md
 │   ├── decisions/                        # ADRs 0001…
 │   └── superpowers/{specs,plans}/        # design e plano de implementação
 ├── docker-compose.yml                    # postgres, redis, minio, mailpit

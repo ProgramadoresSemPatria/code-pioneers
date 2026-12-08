@@ -12,11 +12,13 @@ Uma prova sozinha não prova quase nada: dá para colar ou pedir a resposta a um
 - **Jurados do hackathon:** fazem o papel da empresa na demo.
 
 ## Trilhas (o aluno escolhe **uma**, garantido no banco)
-| Trilha | Desafio prático | Na entrevista, a IA pergunta sobre… | No MVP |
-|---|---|---|---|
-| Full Stack Engineer | API REST com autenticação + tela que consome a API | arquitetura, segurança, escala | completa |
-| AI Engineer | pipeline RAG ou agente com avaliação de respostas | chunking, alucinação, custo por token | só no catálogo |
-| Data Engineer | ETL que limpa um CSV sujo e carrega no Postgres | modelagem, idempotência, qualidade de dados | só no catálogo |
+| Trilha | Desafio prático | Na entrevista, a IA pergunta sobre… |
+|---|---|---|
+| Full Stack Engineer | API REST com autenticação + tela que consome a API | arquitetura, segurança, escala |
+| AI Engineer | pipeline RAG ou agente com avaliação de respostas | chunking, alucinação, custo por token |
+| Data Engineer | ETL que limpa um CSV sujo e carrega no Postgres | modelagem, idempotência, qualidade de dados |
+
+As **três trilhas são completas no MVP**: 2 módulos × 3 aulas, 20 questões revisadas e um desafio próprio cada (ADR 0009, onde estão os títulos dos módulos e das aulas). Toda aula tem Objetivo, Explicação, Exemplo, Armadilhas comuns, a pergunta "Explique com suas palavras" e um Resumo que serve de referência para a IA avaliar a explicação do aluno.
 
 ## Jornada
 `cadastro` → **escolhe 1 trilha** → aulas com checagem de entendimento (IA dá nível 1–5) → libera o módulo seguinte → **prova** com variante única → **desafio prático** (repositório no GitHub + code review da IA) → **entrevista sobre o próprio código** → nota com mínimo por etapa → **certificado assinado** (PDF + QR + e-mail) → **página de verificação com evidências**.
@@ -38,8 +40,8 @@ Colagem, saída da aba, digitação anormal e inconsistência entre a fala e o c
 Válido ou revogado (com motivo), nome, trilha, nível, nota por etapa, integridade, data, repositório + commit, habilidades comprovadas e, com consentimento do aluno, 2 trechos da entrevista. Mostra também "Assinatura verificada no seu navegador" e o número de verificações.
 
 ## Escopo
-- **MVP (demo):** trilha Full Stack com 2 módulos × 3 aulas, prova com variante, desafio prático leve, entrevista em texto, certificado com código + QR + Ed25519 + PDF + e-mail, `/verify` com assinatura.
-- **Depois:** ver `backlog.md` (voz, testes via GitHub Actions, similaridade, Open Badges / LinkedIn, painel de verificações, conteúdo das trilhas AI e Data).
+- **MVP (demo):** as 3 trilhas com 2 módulos × 3 aulas cada, prova com variante, desafio prático leve, entrevista em texto, certificado com código + QR + Ed25519 + PDF + e-mail, `/verify` com assinatura.
+- **Depois:** ver `backlog.md` (voz, testes via GitHub Actions, similaridade, Open Badges / LinkedIn, painel de verificações, mais módulos por trilha).
 
 ## Sucesso na demo
 1. A jornada completa roda ao vivo em menos de 10 minutos (conta de demo pré-avaliada como plano B).

@@ -3,7 +3,7 @@
 Contexto rápido para qualquer pessoa ou agente que entrar no projeto. Leia antes de mexer no código.
 
 ## O que é
-Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-13). O aluno escolhe **uma** trilha (Full Stack Engineer, AI Engineer ou Data Engineer), estuda, faz a prova, entrega um projeto, defende o próprio código numa entrevista com IA e recebe um certificado assinado que qualquer pessoa verifica em `/verify/:code`.
+Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-13), com **as 3 trilhas completas** e um time de 3 pessoas (A Danilo, B Matheus, C Nycolas; ver `docs/team.md`). O aluno escolhe **uma** trilha (Full Stack Engineer, AI Engineer ou Data Engineer), estuda, faz a prova, entrega um projeto, defende o próprio código numa entrevista com IA e recebe um certificado assinado que qualquer pessoa verifica em `/verify/:code`.
 
 **Tese do produto:** "um certificado que se defende sozinho". Cada etapa confere a anterior, e quem copiou o código não consegue explicar as decisões na entrevista.
 
@@ -13,7 +13,8 @@ Plataforma de certificação técnica feita para um hackathon (demo em 2026-12-1
 | `docs/product.md` | problema, trilhas, jornada, pontuação, escopo |
 | `docs/architecture.md` | camadas, sessão, modelo de dados, **invariantes**, componentes, pastas, fluxos |
 | `docs/decisions/NNNN-*.md` | ADRs. Decisão nova ou regra que muda = ADR nova |
-| `docs/backlog.md` | itens P01–P33 e status |
+| `docs/team.md` | **quem é dono de qual pasta**, regras de merge e git |
+| `docs/backlog.md` | itens P01–P36, dono e status |
 | `docs/ai-usage.md` | IA no produto e no desenvolvimento |
 | `docs/superpowers/specs/` | brief original + design detalhado (o design **prevalece**) |
 | `docs/superpowers/plans/2026-12-07-certificacao-mvp.md` | plano TDD: tarefa Tn = item Pnn do backlog |
@@ -53,7 +54,8 @@ Lista completa: `docs/architecture.md` §Invariantes.
 | `packages/domain` | camada de domínio **pura, sem IO**: política de nota, código público, JSON canônico, assinatura e seed HMAC (`/node`), variante, integridade, transições, schemas Zod, DTOs, filas | backend-engineer |
 | `packages/db` | schema Prisma, migrations, seed, funções de transição: **único ponto que fala com o banco** | backend-engineer |
 | `packages/integrations` | `GithubClient` (IO de rede compartilhado) | backend-engineer |
-| `challenges/<trilha>/` | enunciado e amostras públicas do desafio (nada reservado) | backend-engineer |
+| `packages/catalog` | lê o conteúdo do disco | backend-engineer |
+| `content/<trilha>/` + `challenges/<trilha>/` | aulas, questões (reservado) e desafio (público). Dono humano: FS = C, AI = B, DE = A | dono da trilha |
 | `apps/api` | HTTP (NestJS): auth, matrícula, aulas, avaliações, integridade, finalização, verify, admin | backend-engineer |
 | `apps/worker` | jobs (BullMQ): IA, code review, entrevista, emissão do certificado (PDF, S3, e-mail) | backend-engineer |
 | `apps/web` | Next.js: todas as telas e a página pública `/verify`. **Não calcula nota** | frontend-engineer |
@@ -62,7 +64,7 @@ O security-auditor audita cada PR (não corrige). O reviewer fecha cada etapa e 
 
 ## Convenções
 - TypeScript strict. Entrada validada com Zod (schemas em `@cp/domain`). Erros no formato `{ error: { code, message } }`.
-- Commits em Conventional Commits (`feat(api): …`), em português, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commits em Conventional Commits (`feat(api): …`), em português.
 - Um branch por dia de trabalho e um PR. **Nunca** push em `main`.
 - Testes: Vitest (unitário), Supertest (API contra o Postgres de teste), Playwright em 1440/768/390 + axe.
 - Prompts em `apps/worker/src/ai/prompts/<tarefa>.v1.md`. Mudou o prompt, sobe a versão (`v2`): o `rubricVersion` fica gravado em cada avaliação.
@@ -73,4 +75,4 @@ O security-auditor audita cada PR (não corrige). O reviewer fecha cada etapa e 
 Ficam só em `.env` (local, fora do git) e nos painéis dos provedores. **Agentes não leem nem escrevem `.env`.** O `.env.example` lista as chaves, sem valores reais. A chave privada de assinatura é gerada com `pnpm keys:generate`, que só imprime no terminal, e o humano cola no `.env`/painel.
 
 ## Estado atual
-- 2026-12-07: design, plano e docs (produto, arquitetura, ADRs 0001–0008, backlog) prontos; o código ainda não começou. Próximo item: P01 / T1.
+- 2026-12-07: design, plano e docs (produto, arquitetura, ADRs 0001–0008, backlog) prontos; o código ainda não começou. Três trilhas completas no MVP (ADR 0009). Próximo item: P01 / T1 (A).

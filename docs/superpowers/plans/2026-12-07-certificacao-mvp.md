@@ -2,7 +2,7 @@
 
 > **Para agentes:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano tarefa por tarefa. Os passos usam checkbox (`- [ ]`).
 
-**Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → trilha Full Stack → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → certificado assinado (PDF + QR + e-mail) → `/verify` público.
+**Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → **uma das 3 trilhas** (Full Stack, AI Engineer, Data Engineer, todas com conteúdo completo) → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → certificado assinado (PDF + QR + e-mail) → `/verify` público.
 
 **Arquitetura:** monorepo pnpm com `apps/web` (Next.js), `apps/api` (NestJS), `apps/worker` (BullMQ), `packages/db` (Prisma) `packages/domain` (camada de domínio pura, sem IO: nota e política versionada, código, assinatura, variante, integridade, transições de estado, schemas) e `packages/integrations` (clientes de rede compartilhados: GitHub). Camadas, invariantes e decisões estão em `docs/architecture.md` e `docs/decisions/`. A API nunca chama a IA: ela grava o estado e enfileira um job, o worker processa e o front acompanha o resultado por polling.
 
@@ -23,7 +23,9 @@
 - Toda dependência nova é justificada na descrição do PR (nome, mantenedor, downloads, alternativa). As já aprovadas são as do Tech stack acima, mais `argon2`, `@nestjs/jwt`, `@nestjs/throttler`, `cookie-parser` e `zod`.
 - Sem push em `main`: um branch por dia (`feat/d1-fundacao`, `feat/d2-...`) e um PR ao fim do dia.
 - Toda mensagem de commit termina com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Donos: `apps/api`, `apps/worker`, `packages/*` → **backend-engineer**; `apps/web` → **frontend-engineer**; cada PR passa pelo **security-auditor** (só audita) e depois pelo **reviewer**. Um arquivo tem um dono por tarefa.
+- **Time de 3 pessoas, cada uma dona de pastas próprias** (mapa completo e regras de merge em `docs/team.md`): **A (Danilo)** plataforma e certificado + trilha Data Engineer; **B (Matheus)** avaliação e IA + trilha AI Engineer; **C (Nycolas)** web + trilha Full Stack. Cada tarefa traz no título o dono humano e o agente (`backend-engineer`/`frontend-engineer`). Cada PR passa pelo **security-auditor** (só audita) e pelo **reviewer**. Um arquivo tem um dono por tarefa.
+- **Anti-conflito:** sem arquivos barril (`index.ts` que reexporta tudo): o pacote usa `exports: { "./*": "./src/*.ts" }` e cada um importa `@cp/domain/score` etc.; todas as dependências do MVP entram na T1 (o lockfile não muda depois, salvo num PR só de dependência); só A cria migrations; `app.module.ts`, o registro de processors do worker e os arquivos de contrato nascem completos (com stubs) na T1B.
+- Conteúdo de qualidade: cada aula segue o padrão de seções da ADR 0009 e é validada por teste.
 - Definição de pronto de cada tarefa: `pnpm lint && pnpm typecheck && pnpm test` verdes. Tarefas de UI também precisam de Playwright em 1440/768/390 + axe sem violações `serious`/`critical`.
 - Textos da interface em português do Brasil.
 - Camadas (ver `docs/architecture.md`): `packages/domain` é puro e sem IO; `packages/db` é o único que fala com o banco; a API valida a entrada com Zod e autoriza; o worker faz o IO lento (IA, PDF, e-mail); o web **não calcula nota**. Mudanças de status só via `transitionEnrollment`/`transitionAssessment`.
@@ -58,11 +60,14 @@ apps/worker/src/processors/ comprehension.ts · practical-review.ts · interview
 apps/worker/src/certificate/ build-payload.ts · render-pdf.ts · storage.ts · mailer.ts
 apps/worker/scripts/      gen-questions.ts
 packages/db/              prisma/schema.prisma · prisma/migrations/ · prisma/seed/{index.ts,content.fullstack.ts,questions.fullstack.json} · src/index.ts
-packages/domain/src/      score.ts · public-code.ts · canonical-json.ts · payload.ts · exam-variant.ts · integrity.ts · transitions.ts · repo.ts · ai-schemas.ts · queues.ts · dto.ts · index.ts   (puro, sem IO)
+packages/domain/src/      score.ts · public-code.ts · canonical-json.ts · payload.ts · exam-variant.ts · integrity.ts · transitions.ts · repo.ts · content.ts · ai-schemas.ts · queues.ts · dto/{auth,enrollment,assessment,integrity,verify}.ts   (puro, sem IO, sem barril)
 packages/domain/src/node/ signing.ts · variant-seed.ts · index.ts   (@cp/domain/node: só node:crypto, sem rede; nunca no web)
 packages/integrations/src/ github.ts   (@cp/integrations: GithubClient, IO de rede)
 packages/db/src/          index.ts · transitions.ts   (único ponto que fala com o banco)
-challenges/full-stack-engineer/ README.md (enunciado) · samples/   (público: nada reservado aqui)
+packages/catalog/src/     load.ts   (@cp/catalog: lê content/ e challenges/ do disco; usado por seed, worker e web)
+content/<slug>/           trail.json · lessons/*.md · questions.json   (aulas e banco de questões; reservado, nunca servido cru)
+challenges/<slug>/        README.md (enunciado) · rubric.md (critérios + foco da entrevista) · samples/   (público: nada reservado aqui)
+                          <slug> ∈ full-stack-engineer · ai-engineer · data-engineer
 packages/domain/scripts/  keys-generate.ts
 apps/web/src/app/         (auth)/{login,cadastro} · trilhas · painel · aulas/[lessonId] · avaliacao/{prova,pratico,entrevista} · resultado · verify/[code]
 apps/web/src/lib/         api.ts · poll.ts · integrity/{capture.ts,detect.ts} · verify-signature.ts
@@ -70,22 +75,24 @@ apps/web/e2e/             *.spec.ts
 docker-compose.yml · .env.example · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.mjs · .prettierrc · vitest.workspace.ts
 ```
 
-## Agenda (6 dias, 2 trilhas paralelas)
+## Agenda (6 dias, 3 pessoas em paralelo)
 
-| Dia | backend-engineer | frontend-engineer |
-|---|---|---|
-| D1 | T1 → T2 → T3–T6 | T19 |
-| D2 | T7 → T8 → T9 → T10 | T19 (fim) |
-| D3 | T11 → T12 → T13 | T20 |
-| D4 | T14 → T15 → T16 | T21 |
-| D5 | T17 → T18 | T22 → T23 |
-| D6 | T24 (deploy final, segurança, docs) + ensaio da demo | correções do ensaio |
+| Dia | A · Danilo (plataforma + certificado + Data Eng.) | B · Matheus (avaliação + IA + AI Eng.) | C · Nycolas (web + Full Stack) |
+|---|---|---|---|
+| D1 | **T1 → T1B (merge até o meio-dia: destrava todos)** → T7 | T3 → T6 (depois da T1) | T19 (depois da T1); esboço de `content/full-stack-engineer` |
+| D2 | T4 → T5 → T8 → T2 | T9 → T10 | T19 (fim) → T20 |
+| D3 | T27 (aulas Data Eng.) → T17 | T11 → T12 → T13 | T20 (fim) → T25 (aulas Full Stack) |
+| D4 | T17 (fim) → T27 (questões + desafio) | T14 → T15 → T16 | T21 → T25 (questões + desafio) |
+| D5 | T18 | T26 (AI Eng.) | T22 → T23 |
+| D6 | T24 (lidera deploy e segurança) | revisão cruzada de conteúdo: B revisa Data Eng. | revisão cruzada: C revisa AI Eng.; A revisa Full Stack · ensaio da demo |
+
+Dependências que cruzam pessoas (o resto é independente): T1/T1B → todos; T6 (B) → T7 (A); T7 → T9, T11–T16; T10 (B) → geração de questões em T25–T27; T16 (B) → T17 (A); T17 → T18; API pronta → T23 (C).
 
 Contrato entre as trilhas: os schemas de `packages/domain/src/dto.ts` (Tarefa 8 em diante). O front usa `page.route` com respostas que seguem esses schemas até a API existir.
 
 ---
 
-### Tarefa 1: Monorepo, infraestrutura local e esqueletos de api e worker [backend-engineer]
+### Tarefa 1: Monorepo, infraestrutura local e esqueletos de api e worker [A · backend-engineer]
 
 **Arquivos:**
 - Criar: `package.json`, `pnpm-workspace.yaml` (`apps/*`, `packages/*`), `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), `eslint.config.mjs`, `.prettierrc`, `vitest.workspace.ts`, `.gitignore` (inclui `.env`, `.env.*` exceto `.env.example`), `.nvmrc` (`22`), `docker-compose.yml`, `.env.example`
@@ -93,7 +100,8 @@ Contrato entre as trilhas: os schemas de `packages/domain/src/dto.ts` (Tarefa 8 
 - Teste: `apps/api/test/health.e2e-spec.ts`, `apps/worker/src/queues.test.ts`
 
 **Interfaces:**
-- Produz: os scripts da raiz `pnpm dev | build | lint | typecheck | test | test:e2e | db:migrate | db:seed`, e os aliases `@cp/domain`, `@cp/domain/node`, `@cp/integrations` e `@cp/db`. Uma regra de lint (`no-restricted-imports`) impede `packages/domain` de importar `@cp/db`, `@cp/integrations`, `node:fs` ou `node:net`.
+- Instala **de uma vez** todas as dependências do MVP (Tech stack + aprovadas nas Restrições globais), para o lockfile não ser disputado depois.
+- Produz: os scripts da raiz `pnpm dev | build | lint | typecheck | test | test:e2e | db:migrate | db:seed | content:check`, e os aliases `@cp/domain`, `@cp/domain/node`, `@cp/integrations` e `@cp/db`. Uma regra de lint (`no-restricted-imports`) impede `packages/domain` de importar `@cp/db`, `@cp/integrations`, `node:fs` ou `node:net`.
 - `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `redis:7` (6379), `minio` (9000/9001, cria o bucket `certificates`), `axllent/mailpit` (1025/8025).
 - `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, REDIS_URL, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_BASE_URL, SMTP_URL, MAIL_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
 
@@ -116,7 +124,38 @@ it('system.ping devolve pong', async () => {
 - [ ] **Passo 4: Rodar.** Comando: `pnpm lint && pnpm typecheck && pnpm test`. Esperado: tudo PASS.
 - [ ] **Passo 5: Commit** `chore: monorepo, docker-compose e esqueletos de api/worker`
 
-### Tarefa 2: Deploy do esqueleto [backend-engineer + humano]
+### Tarefa 1B: contratos e esqueletos compartilhados [A · backend-engineer]
+
+Objetivo: criar **antes de todo mundo começar** todos os arquivos que mais de uma pessoa precisaria tocar, já completos (com stubs), para que o trabalho paralelo só crie ou edite arquivos próprios.
+
+**Arquivos:**
+- Criar: `packages/domain/src/dto/{auth,enrollment,assessment,integrity,verify}.ts` com os schemas Zod exatamente como descritos nas Tarefas 8, 9, 12–16 e 18 (`UserDto`, `EnrollmentOverview`, `AssessmentView`, `FinalizeResult`, `VerifyResponse`…); `queues.ts` (T10); `ai-schemas.ts` (T10); `content.ts` (abaixo)
+- Criar: `apps/api/src/app.module.ts` importando **todos** os módulos de feature (auth, trails, enrollments, lessons, assessments, integrity, verify, admin) com controllers vazios que respondem 501; `apps/worker/src/processors/index.ts` com o mapa `JobName → processor` de todos os jobs, com stubs que lançam `NotImplemented`
+- Criar: `packages/catalog` (`@cp/catalog`) e o esqueleto `content/<slug>/trail.json` + `challenges/<slug>/README.md` das 3 trilhas, com os títulos de módulos e aulas da ADR 0009
+- Teste em `packages/domain/src/content.test.ts` e `packages/catalog/src/load.test.ts`
+
+**Interfaces (produz):**
+```ts
+// packages/domain/src/content.ts (puro)
+export const LESSON_SECTIONS = ['Objetivo', 'Explicação', 'Exemplo', 'Armadilhas comuns', 'Explique com suas palavras', 'Resumo para a IA'] as const;
+export const CHALLENGE_SECTIONS = ['Contexto', 'O que construir', 'Requisitos', 'Como entregar', 'Como será avaliado'] as const;
+export const RUBRIC_SECTIONS = ['architecture', 'security', 'codeQuality', 'tests', 'readme', 'Foco da entrevista'] as const;
+export const trailManifestSchema; // { slug, name, description, modules: [{ key, title, position, unlockMinScore?, lessons: [{ key, title, type: 'VIDEO'|'TEXT', contentUrl?, durationSec, file }] }] } — 2 módulos × 3 aulas
+export const questionFileSchema;  // { questions: [{ key, moduleKey, difficulty, statement, options: string[4], answer: 0..3, source, reviewed }] }
+export function missingSections(markdown: string, required: readonly string[]): string[]; // títulos "## X" ausentes
+export function lessonSummary(markdown: string): string; // conteúdo da seção "Resumo para a IA"
+// packages/catalog/src/load.ts (fs)
+export function listTrailSlugs(): TrailSlug[];
+export function loadTrail(slug: TrailSlug): { manifest: TrailManifest; lessons: Record<string /*key*/, string /*markdown*/>; questions: QuestionFile | null };
+export function loadChallenge(slug: TrailSlug): { readme: string; rubric: string | null };
+export function checkContent(o: { requireComplete: boolean }): { slug: TrailSlug; problems: string[] }[]; // usado por `pnpm content:check`
+```
+
+- [ ] **Passo 1: Testes:** `missingSections('## Objetivo\n…', LESSON_SECTIONS)` lista as 5 que faltam; `lessonSummary` extrai só a seção certa; `trailManifestSchema` recusa 3 módulos; `checkContent({ requireComplete: false })` não acusa aula ainda não escrita, `{ requireComplete: true }` acusa; `loadTrail` lê os 3 esqueletos. `GET /auth/me` (stub) → 501.
+- [ ] **Passos 2–4:** FAIL → implementar → `pnpm test` PASS.
+- [ ] **Passo 5: Commit + PR com merge imediato** `chore: contratos, esqueletos de módulos e catálogo de conteúdo`. Avisar o time: a partir daqui, mudar um arquivo de contrato que é de outra pessoa = PR pequeno só daquilo, revisado pelo dono.
+
+### Tarefa 2: Deploy do esqueleto [A · backend-engineer + humano]
 
 **Arquivos:**
 - Criar: `apps/api/Dockerfile`, `apps/worker/Dockerfile` (multi-stage, `pnpm deploy --filter`), `railway.json` (ou `fly.toml`; quem tiver conta escolhe), `docs/deploy.md`
@@ -129,7 +168,7 @@ it('system.ping devolve pong', async () => {
 - [ ] **Passo 3: Verificar.** `curl -s $API_URL/health` → `{"ok":true}`. O log do worker em produção mostra `pong` depois de um `system.ping` disparado pelo comando `pnpm --filter worker ping:remote`.
 - [ ] **Passo 4: Commit** `chore: deploy do esqueleto (api + worker)`
 
-### Tarefa 3: `score.ts`: nota final, escalas por etapa e acompanhamento [backend-engineer]
+### Tarefa 3: `score.ts`: nota final, escalas por etapa e acompanhamento [B · backend-engineer]
 
 **Arquivos:** criar `packages/domain/src/score.ts`; teste em `packages/domain/src/score.test.ts`
 
@@ -174,7 +213,7 @@ expect(computeTrackingScore({ completedLessons: 0, totalLessons: 0, avgAiLevel: 
 - [ ] **Passo 4:** rodar o teste → PASS
 - [ ] **Passo 5: Commit** `feat(domain): cálculo de nota com mínimos por etapa`
 
-### Tarefa 4: `public-code.ts`: geração, normalização e validação [backend-engineer]
+### Tarefa 4: `public-code.ts`: geração, normalização e validação [A · backend-engineer]
 
 **Arquivos:** criar `packages/domain/src/public-code.ts`; teste em `public-code.test.ts`
 
@@ -223,7 +262,7 @@ expect(normalizePublicCode('lixo')).toBeNull();
 
 - [ ] **Passo 2:** rodar → FAIL. **Passo 3:** implementar. `normalizePublicCode` remove espaços e hífens, coloca em caixa alta, separa os 6 primeiros como prefixo (regex `^TL(FS|AI|DE)\d{2}$`), mapeia `O→0` e `I/L→1` só no corpo, exige 12 caracteres Crockford e o verificador correto. **Passo 4:** PASS. **Passo 5: Commit** `feat(domain): código público Crockford com dígito verificador`
 
-### Tarefa 5: JSON canônico, payload e assinatura Ed25519 [backend-engineer]
+### Tarefa 5: JSON canônico, payload e assinatura Ed25519 [A · backend-engineer]
 
 **Arquivos:** criar `packages/domain/src/canonical-json.ts`, `payload.ts`, `node/signing.ts` e `packages/domain/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `node/signing.test.ts`
 
@@ -259,7 +298,7 @@ expect(verifyPayload({ ...reorderedKeys(samplePayload) }, signature, pub)).toBe(
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(domain): payload canônico e assinatura Ed25519`
 
-### Tarefa 6: variante da prova, seed por HMAC, integridade e transições de estado [backend-engineer]
+### Tarefa 6: variante da prova, seed por HMAC, integridade e transições de estado [B · backend-engineer]
 
 **Arquivos:** criar `packages/domain/src/exam-variant.ts`, `integrity.ts`, `transitions.ts` e `node/variant-seed.ts`; testes ao lado
 
@@ -323,7 +362,7 @@ expect(() => assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI')).not.toT
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(domain): variante por HMAC, integridade e transições de estado`
 
-### Tarefa 7: schema Prisma, índice parcial e seed [backend-engineer]
+### Tarefa 7: schema Prisma, índice parcial e seed [A · backend-engineer]
 
 **Arquivos:** criar `packages/db/prisma/schema.prisma`, `prisma/migrations/*` (a migration inicial + `one_active_enrollment` em SQL manual), `prisma/seed/index.ts`, `content.fullstack.ts`, `src/index.ts` (exporta `prisma` e os tipos); teste em `packages/db/src/schema.test.ts`
 
@@ -339,7 +378,7 @@ expect(() => assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI')).not.toT
   - `Enrollment.policyVersion String?` (gravado no finalize)
   - Novo modelo `StatusTransition (id, entity ENROLLMENT|ASSESSMENT, entityId, from, to, reason?, createdAt)`: o histórico de transições
 - `packages/db/src/transitions.ts`: `transitionEnrollment(tx, enrollmentId, to, reason?)` e `transitionAssessment(tx, assessmentId, to, reason?)`. Eles leem o status atual, chamam `assertTransition`, atualizam e gravam `StatusTransition` na mesma transação. **API e worker só mudam status por essas funções.**
-- Seed: 3 trilhas (`full-stack-engineer`, `ai-engineer`, `data-engineer`; `passingScore 70`). Na Full Stack, "Fundamentos" (posição 1, sem pré-requisito) e "Nível 1" (posição 2, `unlockRequiresModuleId` = Fundamentos, `unlockMinScore` 3), com 3 aulas cada (mistura de VIDEO com URL do YouTube e TEXT com markdown em `content.fullstack.ts`). Carrega `questions.fullstack.json` se existir. Cria o admin a partir de `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` (argon2). É idempotente (upsert por slug/email).
+- Seed: lê as 3 trilhas via `@cp/catalog` (`content/<slug>/trail.json`, `passingScore 70`). Cada trilha: "Fundamentos" (posição 1, sem pré-requisito) e "Nível 1" (posição 2, `unlockRequiresModuleId` = Fundamentos, `unlockMinScore` 3), com 3 aulas cada (VIDEO com URL do YouTube ou TEXT; o corpo vem de `lessons/*.md`). Carrega `content/<slug>/questions.json` quando existir (só `reviewed: true`). Upsert por chaves estáveis (`slug`, `module.key`, `lesson.key`, `question.key`), então rodar de novo atualiza o conteúdo sem duplicar. Cria o admin a partir de `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` (argon2). É idempotente (upsert por slug/email).
 
 - [ ] **Passo 1: Testes** (Postgres de teste, depois de `prisma migrate reset --force`)
 
@@ -350,10 +389,12 @@ it('índice parcial: segunda matrícula ativa falha com P2002', async () => {
     .rejects.toMatchObject({ code: 'P2002' });
 });
 it('FAILED não bloqueia uma nova matrícula', async () => { /* FAILED + IN_PROGRESS → ok */ });
-it('seed cria 3 trilhas e 2 módulos × 3 aulas na Full Stack', async () => {
+it('seed cria 3 trilhas com 2 módulos × 3 aulas cada', async () => {
   await runSeed();
   expect(await prisma.trail.count()).toBe(3);
-  expect(await prisma.lesson.count({ where: { module: { trail: { slug: 'full-stack-engineer' } } } })).toBe(6);
+  expect(await prisma.lesson.count()).toBe(18);
+  for (const slug of ['full-stack-engineer', 'ai-engineer', 'data-engineer'])
+    expect(await prisma.lesson.count({ where: { module: { trail: { slug } } } })).toBe(6);
   await runSeed(); expect(await prisma.trail.count()).toBe(3); // idempotente
 });
 it('transitionEnrollment grava histórico e recusa transição inválida', async () => {
@@ -365,7 +406,7 @@ it('transitionEnrollment grava histórico e recusa transição inválida', async
 
 - [ ] **Passos 2–4:** FAIL → schema + migration + seed → `pnpm db:migrate && pnpm --filter @cp/db test` PASS. **Passo 5: Commit** `feat(db): schema, índice de matrícula ativa e seed`
 
-### Tarefa 8: autenticação [backend-engineer]
+### Tarefa 8: autenticação [A · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/auth/*`, `common/auth/*`, `common/zod.pipe.ts`, `common/errors.ts` e `packages/domain/src/dto.ts` (seção auth); teste em `apps/api/test/auth.e2e-spec.ts`
 
@@ -379,7 +420,7 @@ it('transitionEnrollment grava histórico e recusa transição inválida', async
 - [ ] **Passo 1: Testes:** registro → 201, o cookie tem `HttpOnly`, o body não tem `passwordHash`; e-mail duplicado → 409; login errado → 401 com o mesmo `message` nos dois casos; `/auth/me` sem cookie → 401; 11º login em 1 minuto → 429.
 - [ ] **Passos 2–4:** FAIL → implementar → `pnpm --filter api test:e2e auth` PASS. **Passo 5: Commit** `feat(api): registro, login e sessão por cookie`
 
-### Tarefa 9: trilhas, matrícula e desbloqueio [backend-engineer]
+### Tarefa 9: trilhas, matrícula e desbloqueio [B · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/trails/*`, `enrollments/{controller,service,unlock}.ts` e `dto.ts` (seção enrollment); testes em `apps/api/src/enrollments/unlock.test.ts` e `test/enrollments.e2e-spec.ts`
 
@@ -412,7 +453,7 @@ it('GET /enrollments/me logo após matricular: Fundamentos liberado, Nível 1 tr
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): trilhas, matrícula única e desbloqueio de módulos`
 
-### Tarefa 10: filas, `AiService` (live/mock) e geração das questões [backend-engineer]
+### Tarefa 10: filas, `AiService` (live/mock) e geração das questões [B · backend-engineer]
 
 **Arquivos:** criar `packages/domain/src/queues.ts` e `ai-schemas.ts`; `apps/api/src/common/queues.module.ts`; `apps/worker/src/{queues.ts, ai/ai.service.ts, ai/wrap.ts, ai/prompts/*.v1.md, ai/fixtures/*.json}`; `apps/worker/scripts/gen-questions.ts`; testes em `apps/worker/src/ai/ai.service.test.ts`
 
@@ -448,7 +489,7 @@ export function wrapSubmission(text: string): string; // <student_submission>…
 - No modo live, use a saída estruturada do SDK TypeScript (`output_config.format` / `messages.parse` com Zod), `thinking: { type: 'adaptive' }`, `output_config.effort` = `AI_EFFORT[task]` e fallback de recusa no servidor (`fallbacks: 'default'`). **Leia antes** `typescript/claude-api/README.md` e `tool-use.md` da skill `claude-api`. Não adivinhe nomes do SDK. Uma `stop_reason: 'refusal'` vira `AiOutputError`.
 - O system prompt (arquivo `.v1.md`) diz que o conteúdo dentro de `<student_submission>` é dado a avaliar e nunca instrução.
 - No modo mock, a resposta é `fixtures/<task>.json`, validada pelo mesmo schema.
-- `gen-questions.ts`: lê o conteúdo dos módulos em `content.fullstack.ts`, chama `question-gen` e grava `packages/db/prisma/seed/questions.fullstack.json` com 20 questões (8 EASY, 8 MEDIUM, 4 HARD), `source: 'AI'` e `reviewed: false`. Um **humano** revisa, marca `reviewed: true` e commita.
+- `gen-questions.ts --trail <slug>`: lê as aulas da trilha via `loadTrail`, chama `question-gen` e grava `content/<slug>/questions.json` com 20 questões (8 EASY, 8 MEDIUM, 4 HARD; 10 por módulo), `source: 'AI'` e `reviewed: false`. O **dono da trilha** revisa cada questão, corrige, marca `reviewed: true` e commita (Tarefas 25–27).
 
 - [ ] **Passo 1: Testes** (com cliente Anthropic falso)
 
@@ -468,10 +509,10 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 ```
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS.
-- [ ] **Passo 5 (humano):** `AI_MODE=live pnpm --filter worker gen:questions`, revisar o JSON e marcar `reviewed: true`. Depois, acrescentar ao teste da T7: `expect(await prisma.question.count({ where: { reviewed: true } })).toBe(20)`.
+- [ ] **Passo 5:** rodar `AI_MODE=mock pnpm --filter worker gen:questions --trail ai-engineer` e conferir que o arquivo gerado passa em `questionFileSchema`. A geração real é feita por cada dono de trilha (T25–T27).
 - [ ] **Passo 6: Commit** `feat(worker): filas, AiService com saída validada e geração de questões`
 
-### Tarefa 11: aulas (progresso) e checagem de entendimento [backend-engineer]
+### Tarefa 11: aulas (progresso) e checagem de entendimento [B · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/lessons/*` e `apps/worker/src/processors/comprehension.ts`; testes em `apps/api/test/lessons.e2e-spec.ts` e `apps/worker/src/processors/comprehension.test.ts`
 
@@ -479,12 +520,12 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 - `POST /lessons/:id/progress { watchedSeconds?: int ≥0, completed?: true }` → 200 `{ completed: boolean }`. Guarda o maior `watchedSeconds`; define `completedAt` quando VIDEO tem `watchedSeconds ≥ 0.8 × durationSec` ou quando TEXT recebe `completed: true`. Aula de módulo travado → 403 `MODULE_LOCKED`.
 - `POST /lessons/:id/comprehension { responseText: 30..3000 }` → 202 `{ checkId }`; cria um check `PENDING` e enfileira `comprehension.evaluate`. Exige `completedAt` (senão 409 `LESSON_NOT_COMPLETED`). Uma nova tentativa substitui a anterior.
 - `GET /comprehension/:checkId` → `{ status, aiLevel, aiFeedback }` (só para o dono; senão 404).
-- Processor: `AiService.run('comprehension', { system: { lessonTitle, lessonSummary }, submission: responseText })` → `DONE` com `aiLevel`/`aiFeedback`. Na falha final → `FAILED_AI`.
+- Processor: `AiService.run('comprehension', { system: { lessonTitle, lessonSummary: lessonSummary(markdownDaAula) }, submission: responseText })` → `DONE` com `aiLevel`/`aiFeedback`. Na falha final → `FAILED_AI`.
 
 - [ ] **Passo 1: Testes:** progresso em aula do Nível 1 travado → 403; vídeo com 79% → não concluída, com 80% → concluída; comprehension antes de concluir → 409; processor em mock grava `DONE` e o `aiLevel` da fixture; job que falha 3× → `FAILED_AI`.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat: progresso de aulas e checagem de entendimento por IA`
 
-### Tarefa 12: prova com variante [backend-engineer]
+### Tarefa 12: prova com variante [B · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/assessments/{assessments.controller.ts, exam.service.ts}`; teste em `apps/api/test/exam.e2e-spec.ts`
 
@@ -505,9 +546,9 @@ it('start sem as aulas concluídas → 403 LESSONS_INCOMPLETE', ...);
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): prova com variante por seed`
 
-### Tarefa 13: desafio prático [backend-engineer]
+### Tarefa 13: desafio prático [B · backend-engineer]
 
-**Arquivos:** criar `packages/domain/src/repo.ts` (`parseGithubUrl`, `selectFiles`, puros), `packages/integrations/src/github.ts` (`GithubClient`), `challenges/full-stack-engineer/README.md` (o enunciado: "API REST com autenticação + tela que consome a API", critérios da rubrica, o que entregar) e `challenges/full-stack-engineer/samples/` (exemplos públicos de requisição/resposta), `apps/api/src/assessments/practical.service.ts`, `apps/worker/src/processors/practical-review.ts`; testes em `packages/domain/src/repo.test.ts`, `apps/api/test/practical.e2e-spec.ts` e `apps/worker/src/processors/practical-review.test.ts`
+**Arquivos:** criar `packages/domain/src/repo.ts` (`parseGithubUrl`, `selectFiles`, puros), `packages/integrations/src/github.ts` (`GithubClient`), `apps/api/src/assessments/practical.service.ts`, `apps/worker/src/processors/practical-review.ts`; testes em `packages/domain/src/repo.test.ts`, `apps/api/test/practical.e2e-spec.ts` e `apps/worker/src/processors/practical-review.test.ts`
 
 **Interfaces:**
 ```ts
@@ -524,12 +565,12 @@ export class GithubClient {
 `selectFiles` exclui `node_modules/`, `dist/`, `build/`, `.next/`, `coverage/`, `.git/`, lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`), binários por extensão (`png jpg jpeg gif svg ico pdf zip woff woff2 ttf mp4 mp3`) e qualquer arquivo com mais de 40 KB. Prioridade: `README*` → manifestos (`package.json`, `tsconfig.json`, `docker-compose.yml`, `prisma/schema.prisma`) → os demais em ordem crescente de tamanho, até completar `maxBytes`.
 - `POST /assessments/practical { repoUrl }` → 202 `{ assessmentId }`. Exige a prova `COMPLETED` (senão 409 `EXAM_PENDING`). URL inválida, repositório privado ou inexistente → 422 `REPO_INVALID`. Cria `Assessment{ PRACTICAL, AWAITING_AI, maxScore: 30 }` + `PracticalSubmission{ commitSha, testResults: { status: 'skipped' } }` e enfileira `practical.review`. Uma segunda submissão → 409.
 - `POST /assessments/:id/retry` → só se `FAILED_AI`: reenfileira e volta para `AWAITING_AI`. Esse endpoint serve a todos os tipos.
-- Processor: busca os arquivos selecionados pelo `commitSha`, chama `practical-review`, grava `aiReview` (a saída inteira), `score = scorePractical(rubric)` e `COMPLETED`.
+- Processor: busca os arquivos selecionados pelo `commitSha`, chama `practical-review` com `loadChallenge(slugDaMatrícula)` (enunciado + `rubric.md`, que define o que cada um dos 5 critérios significa naquela trilha) no system prompt, grava `aiReview` (a saída inteira), `score = scorePractical(rubric)` e `COMPLETED`.
 
 - [ ] **Passo 1: Testes:** `parseGithubUrl('https://github.com/a/b.git')` → `{owner:'a',repo:'b'}`; `'https://gitlab.com/a/b'`, `'https://github.com/a/b/tree/x'` e `'javascript:…'` → null. `selectFiles` ignora lockfile e `node_modules` e respeita `maxBytes`. e2e com `GithubClient` falso: repositório privado → 422; antes da prova → 409; feliz → 202. Processor em mock → `COMPLETED` com score 24 (a fixture tem a rubrica 5/4/4/3/4). Aluno B consultando o prático do aluno A → 404.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat: desafio prático com code review da IA`
 
-### Tarefa 14: entrevista em texto [backend-engineer]
+### Tarefa 14: entrevista em texto [B · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/assessments/interview.service.ts`, `apps/worker/src/processors/interview-advance.ts`; testes em `apps/api/test/interview.e2e-spec.ts` e `apps/worker/src/processors/interview-advance.test.ts`
 
@@ -541,14 +582,14 @@ export class GithubClient {
 - Processor `interview.advance`:
   1. Se o último turno é `CANDIDATE` sem `rubricScores`: `interview-score` → grava `rubricScores`. Se `consistencyFlag`, cria `IntegrityEvent{ type: 'inconsistency', severity: 'MED', payload: { turnNo, note } }`.
   2. Se há 5 respostas do candidato: `score = scoreInterview(...)` e `COMPLETED`.
-  3. Senão: `interview-question` com os arquivos do prático, o `aiReview.decisionPoints` e o histórico → turno `AI` e `IN_PROGRESS`.
+  3. Senão: `interview-question` com os arquivos do prático, o `aiReview.decisionPoints`, a seção "Foco da entrevista" do `rubric.md` da trilha e o histórico → turno `AI` e `IN_PROGRESS`.
   
   É idempotente: reexecutar o job não duplica turnos (`@@unique([assessmentId, turnNo])`).
 
 - [ ] **Passo 1: Testes:** em mock, 5 rodadas start→turn→… terminam `COMPLETED` com o `score` da fixture; dois `turn` seguidos sem resposta da IA → o segundo dá 409 (Foco 4); reexecutar o mesmo job não cria turno extra; `consistencyFlag` verdadeiro na fixture cria 1 `IntegrityEvent` do tipo inconsistency.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat: entrevista com IA sobre o código entregue`
 
-### Tarefa 15: eventos de integridade [backend-engineer]
+### Tarefa 15: eventos de integridade [B · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/integrity/*`; teste em `apps/api/test/integrity.e2e-spec.ts`
 
@@ -559,7 +600,7 @@ export class GithubClient {
 - [ ] **Passo 1: Testes:** lote com paste de 400 caracteres → grava HIGH mesmo que o cliente mande `severity: 'LOW'`; 51 eventos → 422; tipo `inconsistency` vindo do cliente → 422; `integrityLevelFor` com [MED, LOW] → `medium`.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): sinais de integridade`
 
-### Tarefa 16: finalização [backend-engineer]
+### Tarefa 16: finalização [B · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/enrollments/finalize.service.ts` (rota no controller de enrollments); teste em `apps/api/test/finalize.e2e-spec.ts`
 
@@ -571,7 +612,7 @@ export class GithubClient {
 - [ ] **Passo 1: Testes:** cenário com notas 17/27/31/13 → `passed`, `distinction`, 1 job na fila; cenário com entrevista 17 → `failed`, `failedStages: ['interview']`, status FAILED e nova matrícula permitida; finalize duas vezes → mesmo body e 1 job só (Foco 4); com a entrevista pendente → 409.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): cálculo final e aprovação`
 
-### Tarefa 17: emissão do certificado [backend-engineer]
+### Tarefa 17: emissão do certificado [A · backend-engineer]
 
 **Arquivos:** criar `apps/worker/src/{signing-key.ts, processors/certificate-issue.ts, certificate/build-payload.ts, render-pdf.ts, storage.ts, mailer.ts}`; testes ao lado
 
@@ -588,7 +629,7 @@ export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl
 - [ ] **Passo 1: Testes:** `buildCertificatePayload` passa em `certificatePayloadSchema` e o `verifyPayload` da assinatura gravada é verdadeiro com a chave pública do `SigningKey`. O PDF começa com `%PDF`. Rodar o job duas vezes cria **1** certificado e **1** e-mail no Mailpit (consultado pela API do Mailpit em `:8025/api/v1/messages`). O texto do PDF contém o código.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(worker): emissão do certificado assinado (PDF, QR, e-mail)`
 
-### Tarefa 18: verificação pública, chaves e revogação [backend-engineer]
+### Tarefa 18: verificação pública, chaves e revogação [A · backend-engineer]
 
 **Arquivos:** criar `apps/api/src/verify/*`, `admin/admin.controller.ts` e `dto.ts` (seção verify); teste em `apps/api/test/verify.e2e-spec.ts`
 
@@ -614,7 +655,7 @@ A API remonta o payload a partir das colunas do certificado (não de um JSON gra
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(api): verificação pública, chaves e revogação`
 
-### Tarefa 19: web: base, design system e autenticação [frontend-engineer]
+### Tarefa 19: web: base, design system e autenticação [C · frontend-engineer]
 
 **Arquivos:** criar `apps/web` (Next App Router + Tailwind), `next.config.ts` (rewrites `/api/:path*` → `${API_URL}/:path*` e `/.well-known/:path*` → `${API_URL}/.well-known/:path*`), `src/app/layout.tsx`, `globals.css` (tokens escuros), `src/app/(auth)/{login,cadastro}/page.tsx`, `src/lib/api.ts`, `src/middleware.ts` (rotas privadas sem `cp_session` → `/login`); testes em `apps/web/e2e/auth.spec.ts` e `src/lib/api.test.ts`
 
@@ -629,7 +670,7 @@ export async function api<T>(path: string, init?: RequestInit & { schema?: z.Zod
 - [ ] **Passo 1: Testes:** `api()` transforma `{error:{code:'EMAIL_TAKEN'}}` com 409 em `ApiError` com `code 'EMAIL_TAKEN'`. Playwright (API mockada com `page.route`): cadastro → redireciona para `/trilhas`; e-mail duplicado mostra "Este e-mail já tem conta"; `/painel` sem sessão → `/login`; axe sem `serious`/`critical` em 1440, 768 e 390.
 - [ ] **Passos 2–4:** FAIL → implementar → `pnpm --filter web test && pnpm --filter web e2e` PASS. **Passo 5: Commit** `feat(web): base visual e autenticação`
 
-### Tarefa 20: web: trilhas, painel, aulas, checagem e captura de integridade [frontend-engineer]
+### Tarefa 20: web: trilhas, painel, aulas, checagem e captura de integridade [C · frontend-engineer]
 
 **Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/poll.ts`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/poll.test.ts`, `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts`
 
@@ -646,18 +687,18 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 - [ ] **Passo 1: Testes:** `pollUntil` para quando `done` é verdadeiro e lança erro ao estourar o timeout (com fake timers); `isFastTyping({insertedChars:200,elapsedMs:999,viaPaste:false})` → true, com `viaPaste: true` → false. Playwright mockado: o Nível 1 aparece travado; enviar a explicação mostra "Nível 4" depois do polling; o 409 na matrícula mostra a mensagem; axe nos 3 viewports.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(web): trilhas, painel, aulas e checagem de entendimento`
 
-### Tarefa 21: web: prova, prático e entrevista [frontend-engineer]
+### Tarefa 21: web: prova, prático e entrevista [C · frontend-engineer]
 
 **Arquivos:** criar `src/app/avaliacao/{prova,pratico,entrevista}/page.tsx` e os componentes em `src/components/assessment/`; teste em `e2e/avaliacao.spec.ts`
 
 - Prova: uma questão por vez, mede `timeSpentMs` por questão, revisão no fim e "Enviar" com confirmação; o botão fica desabilitado depois do primeiro clique. Usa `useIntegrityCapture`.
-- Prático: o enunciado vindo de `challenges/full-stack-engineer/README.md` (lido no servidor e renderizado como markdown), o campo da URL com validação local (mesma regex da T13, importada de `@cp/domain`), o 422 com a mensagem "Repositório não encontrado ou privado", e depois polling até mostrar a rubrica, os comentários e as habilidades.
+- Prático: o enunciado da trilha da matrícula, vindo de `challenges/<slug>/README.md` via `loadChallenge` (server component, renderizado como markdown; os `samples/` aparecem como links para download), o campo da URL com validação local (mesma regex da T13, importada de `@cp/domain`), o 422 com a mensagem "Repositório não encontrado ou privado", e depois polling até mostrar a rubrica, os comentários e as habilidades.
 - Entrevista: interface de chat. O campo fica travado enquanto `AWAITING_AI` (mostra "A IA está lendo sua resposta…"); mostra o contador "Pergunta n de 5". Usa `useIntegrityCapture`.
 
 - [ ] **Passo 1: Testes (Playwright mockado):** a prova envia as respostas na ordem exibida e mostra "Você acertou 7 de 10"; duplo clique em Enviar → 1 requisição; o prático com a URL `gitlab.com` não chama a API; a entrevista trava o campo enquanto espera e libera na pergunta seguinte; depois da 5ª resposta, mostra "Ver resultado"; axe nos 3 viewports.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(web): telas da prova, do desafio prático e da entrevista`
 
-### Tarefa 22: web: resultado e página `/verify` [frontend-engineer]
+### Tarefa 22: web: resultado e página `/verify` [C · frontend-engineer]
 
 **Arquivos:** criar `src/app/resultado/page.tsx`, `src/app/verify/[code]/page.tsx`, `src/lib/verify-signature.ts`; testes em `src/lib/verify-signature.test.ts` e `e2e/verify.spec.ts`
 
@@ -672,17 +713,43 @@ export async function verifyInBrowser(payload: CertificatePayload, signatureB64u
 - [ ] **Passo 1: Testes:** `verifyInBrowser` com um par gerado pelo `signPayload` da T5 → true; com o payload alterado → false (Vitest em Node 22, que tem Ed25519 no WebCrypto). Playwright mockado: certificado válido mostra "Válido" e a assinatura confirmada; `signatureValid:false` mostra "Assinatura inválida" em destaque; `REVOKED` mostra o motivo; axe nos 3 viewports.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(web): resultado e verificação pública com assinatura no navegador`
 
-### Tarefa 23: E2E ponta a ponta (stack real, IA mockada) [frontend-engineer]
+### Tarefa 23: E2E ponta a ponta (stack real, IA mockada) [C · frontend-engineer]
 
 **Arquivos:** criar `apps/web/e2e/jornada-completa.spec.ts`, `apps/web/playwright.config.ts` (projetos `desktop-1440`, `tablet-768`, `mobile-390`; `webServer` sobe api, worker e web com `AI_MODE=mock`, banco de teste e seed)
 
 - [ ] **Passo 1: Teste:** cadastro → trilha Full Stack → 6 aulas concluídas com checagem → prova (lê a variante e responde) → prático com um repositório público de exemplo (`GithubClient` aponta para um servidor falso via `GITHUB_API_URL`) → 5 turnos de entrevista → finalize → código aparece → abre `/verify/{code}` → "Válido" e "Assinatura verificada no seu navegador". O e-mail chega no Mailpit. Roda axe em cada página visitada.
+- [ ] **Passo 1b: Smoke das outras trilhas** (`e2e/trilhas.spec.ts`): para `ai-engineer` e `data-engineer`, um aluno novo se matricula, vê 2 módulos com 3 aulas, abre uma aula (todas as seções renderizadas), e a página do prático mostra o enunciado daquela trilha.
 - [ ] **Passo 2:** `pnpm e2e` nos 3 projetos → PASS. **Passo 3: Commit** `test(e2e): jornada completa em 3 viewports`
 
-### Tarefa 24: deploy final, revisão de segurança e documentação [backend-engineer + humano]
+### Tarefa 24: deploy final, revisão de segurança e documentação [A + todos · backend-engineer + humano]
 
 - [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; o worker sobe com `AI_MODE=live`; o humano configura a chave de assinatura e o Resend (SMTP) no painel.
+- [ ] **Passo 1b:** `pnpm content:check --require-complete` sem problemas nas 3 trilhas; 60 questões com `reviewed: true` no banco de produção.
 - [ ] **Passo 2:** rodar o **security-auditor** e `/security-review` no diff completo; o backend-engineer e o frontend-engineer corrigem os achados nas próprias áreas.
 - [ ] **Passo 3:** smoke test em produção com uma conta real: jornada completa; escanear o QR do PDF num celular abre `/verify` e mostra "Válido".
 - [ ] **Passo 4:** completar as URLs de produção no `README.md` e `docs/architecture.md` (tirar o tracejado do que foi implementado), atualizar `docs/backlog.md` e registrar em `docs/ai-usage.md` o que de fato aconteceu (agentes por tarefa, testes gerados, revisões). Preparar a conta de demo pré-avaliada (plano B).
 - [ ] **Passo 5: Commit** `docs: deploy final e IA no desenvolvimento` → PR → **reviewer**.
+
+### Tarefas 25–27: conteúdo de qualidade das trilhas [cada dono na sua trilha · sem agente obrigatório]
+
+| Tarefa | Trilha | Dono | Pastas (exclusivas) |
+|---|---|---|---|
+| T25 | Full Stack Engineer | C | `content/full-stack-engineer/**`, `challenges/full-stack-engineer/**` |
+| T26 | AI Engineer | B | `content/ai-engineer/**`, `challenges/ai-engineer/**` |
+| T27 | Data Engineer | A | `content/data-engineer/**`, `challenges/data-engineer/**` |
+
+Ninguém mais edita essas pastas, então os três PRs nunca conflitam. Módulos, aulas e desafios estão definidos na ADR 0009.
+
+- [ ] **Passo 1: Aulas.** Escrever as 6 aulas em `lessons/*.md` com todas as seções de `LESSON_SECTIONS`:
+  - **Objetivo:** 1 frase do que o aluno sabe fazer ao final.
+  - **Explicação:** 400–900 palavras, com a teoria depois de um exemplo concreto.
+  - **Exemplo:** código ou SQL real, executável e comentado.
+  - **Armadilhas comuns:** 3 a 5.
+  - **Explique com suas palavras:** a pergunta que o aluno responde.
+  - **Resumo para a IA:** 5–8 bullets com o que uma boa explicação precisa conter. É o gabarito da checagem.
+  
+  Vídeo opcional (`contentUrl` do YouTube, conferido manualmente).
+- [ ] **Passo 2: Desafio.** `challenges/<slug>/README.md` com `CHALLENGE_SECTIONS`, `rubric.md` com `RUBRIC_SECTIONS` (o que é 0, 3 e 5 em cada critério, naquela trilha) e `samples/` com dados públicos (Data Engineer: o CSV sujo de exemplo; AI Engineer: o conjunto de documentos + perguntas de avaliação; Full Stack: o contrato da API esperado).
+- [ ] **Passo 3: Questões.** `AI_MODE=live pnpm --filter worker gen:questions --trail <slug>` → revisar **uma a uma**: alternativa correta inequívoca, distratores plausíveis, sem pegadinha de digitação, coerente com as aulas. Marcar `reviewed: true`.
+- [ ] **Passo 4: Verificar.** `pnpm content:check --require-complete --trail <slug>` → sem problemas; `pnpm db:seed` → 6 aulas e 20 questões revisadas da trilha; ler uma aula renderizada no web.
+- [ ] **Passo 5: Commit + PR** `content(<slug>): aulas, desafio e questões revisadas`. Um **outro** membro do time revisa o conteúdo no D6 (revisão cruzada; ver Agenda).

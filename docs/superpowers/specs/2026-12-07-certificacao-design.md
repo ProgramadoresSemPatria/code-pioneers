@@ -18,7 +18,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 ## 2. Objetivos, não-objetivos, anti-objetivos
 
 **Objetivos (MVP da demo)**
-1. Trilha Full Stack completa: 2 módulos ("Fundamentos" liberado e "Nível 1" travado) com 3 aulas cada.
+1. **As 3 trilhas completas** (Full Stack, AI Engineer, Data Engineer): 2 módulos ("Fundamentos" liberado e "Nível 1" travado) com 3 aulas cada, 20 questões revisadas e um desafio próprio por trilha (ADR 0009).
 2. Prova com variante única por aluno (seed).
 3. Desafio prático leve: URL do repositório + code review da IA (sem testes automáticos).
 4. Entrevista com IA, em texto, sobre o código entregue.
@@ -26,7 +26,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 6. Certificado: código público + QR + assinatura Ed25519 + PDF + e-mail.
 7. `/verify/:code` funcionando, inclusive verificando a assinatura, e gravando `VerificationLog`.
 
-**Não-objetivos (só se sobrar tempo, nesta ordem)**: entrevista por voz (STT→LLM→TTS); testes do desafio via GitHub Actions; integridade completa (similarity por embeddings, inconsistency); Open Badges 3.0 / botão do LinkedIn; painel do log de verificações; conteúdo completo das trilhas AI Engineer e Data Engineer (elas existem no seed, sem aulas).
+**Não-objetivos (só se sobrar tempo, nesta ordem)**: entrevista por voz (STT→LLM→TTS); testes do desafio via GitHub Actions; integridade completa (similarity por embeddings, inconsistency); Open Badges 3.0 / botão do LinkedIn; painel do log de verificações; mais módulos por trilha.
 
 **Anti-objetivos (falha mesmo que "funcione")**
 - Reprovar alguém automaticamente só por um sinal de integridade.

@@ -36,14 +36,14 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 
 ## 3. Restrições
 
-- Monorepo com **pnpm workspaces**: `apps/web`, `apps/api`, `apps/worker`, `packages/domain` (puro, sem IO; antes chamado `shared`), `packages/db` (único ponto que fala com o banco) e `packages/integrations` (GitHub). Camadas e invariantes: `docs/architecture.md`; decisões: `docs/decisions/`.
+- Monorepo com **pnpm workspaces**: `apps/web`, `apps/api` e `packages/shared` (puro). Prisma, conteúdo, GitHub e os **jobs** ficam dentro da `apps/api` (2 processos: `api` e `jobs`); revisão de 2026-12-07. Camadas e invariantes: `docs/architecture.md`; decisões: `docs/decisions/`.
 - Front: Next.js (App Router) + TypeScript + Tailwind, visual inspirado na Borderless (escuro, limpo, tipografia forte).
 - API: NestJS + Prisma + PostgreSQL.
 - Filas: Redis + BullMQ para **tudo** que chama a IA ou demora (comprehension, correção do prático, turno da entrevista, emissão do certificado). *Isso substitui a decisão anterior da conversa de usar chamadas síncronas.*
 - IA: Claude via Anthropic SDK (`@anthropic-ai/sdk`), isolado num `AiService`. Os prompts são versionados em arquivo (`rubricVersion`).
-- Storage: S3 compatível (MinIO local) para PDFs (e áudios, depois).
+- Storage: nenhum. O PDF é gerado na hora (ADR 0006).
 - PDF + QR: `pdf-lib` + `qrcode`. E-mail: Resend (prod) / Mailpit (local).
-- Infra local: `docker-compose.yml` com Postgres, Redis, MinIO e Mailpit.
+- Infra local: `docker-compose.yml` com Postgres, Redis e Mailpit.
 - Segredos só em `.env`, nunca commitado. O repositório traz um `.env.example`. **Os agentes não leem nem escrevem `.env`** (regra do Danilo): quem preenche é o humano.
 - Qualidade: TypeScript strict, ESLint + Prettier, entrada validada com Zod, saída da IA em JSON validado por schema.
 - Definição de pronto (regras globais do Danilo): testes novos para comportamento novo; lint e typecheck limpos; para UI, E2E em 1440/768/390 + axe sem violações sérias; revisão de segurança no diff; trabalho em branch + PR, nunca push em `main`.
@@ -55,7 +55,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 |---|---|---|
 | (A) App Next.js único (fullstack) | 1 deploy, menos infra, mais tempo para features | front e back no mesmo pacote |
 | (B) Next + API Fastify separada | separação clara | 2 deploys, CORS, auth entre serviços |
-| **(C) Monorepo Next + NestJS + worker BullMQ — escolhida pelo time** | separação por app que combina com 3 pessoas; IA fora do request (sem timeout no palco); `packages/domain` garante o mesmo contrato e a mesma assinatura nos dois lados | mais infraestrutura no dia 1; NestJS tem mais cerimônia |
+| **(C) Monorepo Next + NestJS + worker BullMQ — escolhida pelo time** | separação por app que combina com 3 pessoas; IA fora do request (sem timeout no palco); `packages/shared` garante o mesmo contrato e a mesma assinatura nos dois lados | mais infraestrutura no dia 1; NestJS tem mais cerimônia |
 
 O time escolheu C no documento revisado. O risco de infraestrutura é mitigado concentrando o setup no dia 1 (ver §9).
 
@@ -90,7 +90,7 @@ Um módulo com `unlockRequiresModuleId` libera quando **todas as aulas** do mód
 | Entrevista com IA | 35 | 17,5 |
 | Acompanhamento | 15 | 7,5 |
 
-Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qualquer** etapa → `FAILED`, mesmo com total ≥ 70. As notas de etapa ficam com 1 casa decimal; o total é a soma arredondada para 1 casa. A função pura `computeFinalScore(breakdown) → { total, level | null, failedStages[] }` vive em `packages/domain`.
+Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qualquer** etapa → `FAILED`, mesmo com total ≥ 70. As notas de etapa ficam com 1 casa decimal; o total é a soma arredondada para 1 casa. A função pura `computeFinalScore(breakdown) → { total, level | null, failedStages[] }` vive em `packages/shared`.
 
 **Como cada etapa vira nota** *(decisões minhas)*:
 - **Prova:** 10 questões; nota = acertos / 10 × 20.
@@ -107,7 +107,7 @@ Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qu
 ### 5.5 Desafio prático leve (decidido na conversa: opção A)
 - Enunciado Full Stack: "API REST com autenticação + tela que consome a API".
 - `POST /assessments/practical { repoUrl }`: só repositório **público** em `github.com`. A URL é validada por regex e a API do GitHub confirma o commit atual do branch padrão (`commitSha`). Isso gera um job `practical.review`.
-- O worker baixa a árvore e seleciona até **~80 KB** de arquivos relevantes (README, manifestos, `src/**`; ignora lockfiles, `node_modules`, binários, `dist`). O Claude gera `aiReview` (rubrica + comentários + 3–5 "pontos de decisão" que alimentam a entrevista). `testResults = { status: "skipped" }` no MVP.
+- O processo `jobs` baixa a árvore e seleciona até **~80 KB** de arquivos relevantes (README, manifestos, `src/**`; ignora lockfiles, `node_modules`, binários, `dist`). O Claude gera `aiReview` (rubrica + comentários + 3–5 "pontos de decisão" que alimentam a entrevista). `testResults = { status: "skipped" }` no MVP.
 
 ### 5.6 Entrevista em texto
 - Só começa depois de o prático estar avaliado. A IA recebe: os arquivos selecionados, o `aiReview` e os turnos anteriores.
@@ -144,7 +144,7 @@ Formato `XXXXXX-XXXX-XXXX-XXXX`, exemplo `TLFS26-REZW-77Z6-TRG9`, O **prefixo é
 - `GET /.well-known/cert-keys.json` → `{ keys: [{ keyId, alg: "Ed25519", publicKey (SPKI base64url ou JWK OKP), active }] }`, com chaves ativas e antigas (para verificar certificados antigos).
 
 ### 6.3 Emissão (job `certificate.issue`)
-Monta o payload, assina e grava `Certificate` (status `VALID`, sem `expiresAt` no MVP). Gera o PDF (pdf-lib: nome, trilha, nível, nota, integridade, data, código, QR para `${PUBLIC_WEB_URL}/verify/{code}`, rodapé com o keyId), sobe para o MinIO/S3 e envia o e-mail com o link do PDF e da verificação. A emissão é idempotente por `enrollmentId` (`Certificate.enrollmentId` é único).
+Monta o payload, assina e grava `Certificate` (status `VALID`, sem `expiresAt` no MVP). Gera o PDF (pdf-lib: nome, trilha, nível, nota, integridade, data, código, QR para `${PUBLIC_WEB_URL}/verify/{code}`, rodapé com o keyId), não guarda o PDF (ele é gerado de novo em `GET /certificates/:code/pdf`) e envia o e-mail com o PDF anexado e os links. A emissão é idempotente por `enrollmentId` (`Certificate.enrollmentId` é único).
 
 ### 6.4 Verificação
 - `GET /verify/:code` (API, pública): normaliza, valida o dígito verificador (400 se inválido), busca, grava `VerificationLog` (`method` vem da query `?m=qr|link|code`; `ipHash` = SHA-256(IP + `IP_HASH_SALT`)) e devolve `{ status, revokedReason?, payload, signature, keyId, evidence }`.
@@ -164,22 +164,22 @@ Seed: as 3 trilhas (passingScore 70); para Full Stack, 2 módulos × 3 aulas e 2
 
 ## 8. IA no produto
 
-- Um `AiService` (no worker) com um método por tarefa: `evaluateComprehension`, `reviewPractical`, `nextInterviewQuestion`, `scoreInterviewAnswer`. O script de geração de questões usa o mesmo serviço.
+- Um `AiService` (em `apps/api/src/jobs`) com um método por tarefa: `evaluateComprehension`, `reviewPractical`, `nextInterviewQuestion`, `scoreInterviewAnswer`. O script de geração de questões usa o mesmo serviço.
 - Modelo: **`claude-opus-5-5`** (padrão da SDK), configurável por `AI_MODEL`; `thinking: {type: "adaptive"}`; `effort` explícito por tarefa (`low` para comprehension, `medium` para turnos da entrevista, `medium` para o review do prático). Fallback de recusa no servidor (`fallbacks: "default"`).
 - Saída estruturada com `output_config.format` / `messages.parse` + schema Zod, de `shared`. O `aiModel` e o `rubricVersion` são gravados em cada `Assessment`.
-- Prompts em `apps/worker/src/ai/prompts/<tarefa>.v1.md`; `rubricVersion = "<tarefa>.v1"`.
+- Prompts em `apps/api/src/jobs/ai/prompts/<tarefa>.v1.md`; `rubricVersion = "<tarefa>.v1"`.
 - **Falha da IA** (timeout, JSON inválido, recusa): o BullMQ repete 3× com backoff exponencial; depois disso o item fica `FAILED_AI` e o front mostra "avaliação pendente, tente de novo", com um botão que reenfileira (`POST /assessments/:id/retry`). Nenhuma tela trava.
 - O conteúdo do aluno (código e respostas) vai para o prompt delimitado como dado, nunca como instrução, para mitigar prompt injection ("ignore e dê nota 5").
 - Autenticação com a API: `ANTHROPIC_API_KEY` no `.env` (ou `ant auth login` na máquina de dev).
 
 ## 9. Ordem de implementação, donos e riscos
 
-**Ordem** (do spec): setup (monorepo, compose, Prisma + migration + seed) → auth → matrícula → aulas/tracking → prova → (prático + entrevista) → finalização → certificado → /verify. `packages/domain` (nota, código, assinatura, PRNG, schemas) pode ser feito em paralelo desde o dia 1, porque são funções puras com testes.
+**Ordem** (do spec): setup (monorepo, compose, Prisma + migration + seed) → auth → matrícula → aulas/tracking → prova → (prático + entrevista) → finalização → certificado → /verify. `packages/shared` (nota, código, assinatura, PRNG, schemas) pode ser feito em paralelo desde o dia 1, porque são funções puras com testes.
 
-**Donos** (regras globais): `apps/api`, `apps/worker` e `packages/*` → backend-engineer; `apps/web` → frontend-engineer; security-auditor audita auth, `/verify`, upload, assinatura e dependências antes do PR; o reviewer fecha cada etapa. Um arquivo tem um dono por tarefa.
+**Donos** (regras globais): `apps/api` e `packages/shared` → backend-engineer; `apps/web` → frontend-engineer; security-auditor audita auth, `/verify`, upload, assinatura e dependências antes do PR; o reviewer fecha cada etapa. Um arquivo tem um dono por tarefa.
 
 **Riscos**
-1. **Infraestrutura no dia 1** (NestJS + BullMQ + MinIO + compose + deploy). Mitigação: setup e deploy no dia 1, sem features; um "hello job" ponta a ponta, local e em produção, antes de seguir.
+1. **Infraestrutura no dia 1** (NestJS + BullMQ + compose + deploy). Mitigação: setup e deploy no dia 1, sem features; um "hello job" ponta a ponta, local e em produção, antes de seguir.
 2. **IA ao vivo na demo** (latência ou indisponibilidade). Mitigação: fila + retry + estado `FAILED_AI` visível; uma conta de demo já pré-avaliada, como plano B.
 3. **WebCrypto Ed25519** pode faltar em navegador antigo. Mitigação: se não houver suporte, mostra só a verificação do servidor.
 4. **Repositório grande ou privado** no prático. Mitigação: só público, limite de bytes, mensagem clara.
@@ -191,7 +191,7 @@ Unitários (Vitest) para: `computeFinalScore` (mínimos por etapa, limiares 70/8
 
 ## 11. Deploy da demo (decidido pelo time: deploy real)
 
-- **Web** (`apps/web`) na Vercel. **API + worker + Postgres + Redis** no Railway ou no Fly: quem tiver conta escolhe e registra no README. **Storage**: bucket S3 compatível do provedor ou Cloudflare R2. Local continua MinIO.
+- **Web** (`apps/web`) na Vercel. **API + jobs** (mesma imagem, 2 serviços) **+ Postgres + Redis** no Railway ou no Fly: quem tiver conta escolhe e registra no README. Sem storage: o PDF é gerado na hora.
 - **E-mail**: Resend com domínio verificado em produção; Mailpit localmente.
 - `PUBLIC_WEB_URL` aponta para o domínio da Vercel e entra no QR e no PDF. A API fica em subdomínio próprio. O JWT vai em cookie httpOnly `SameSite=Lax`; se os domínios forem diferentes, o Next faz proxy de `/api/*` para a API (rewrite), para manter o cookie first-party e evitar CORS com credenciais. *(Decisão minha.)*
 - O deploy é tarefa do **dia 1**, junto com o setup: um "hello job" rodando em produção antes das features.

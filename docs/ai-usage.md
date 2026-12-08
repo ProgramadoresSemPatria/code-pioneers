@@ -4,9 +4,9 @@ Requisito do hackathon: IA **dentro do produto** e **no desenvolvimento**.
 
 ## 1. IA dentro do produto
 
-Todas as chamadas rodam no worker (ADR 0004), com `AI_MODEL` (padrão `claude-opus-5-5`), adaptive thinking e saída estruturada validada por Zod. Cada avaliação grava `aiModel` e `rubricVersion`.
+Todas as chamadas rodam no processo `jobs` (ADR 0004), com `AI_MODEL` (padrão `claude-opus-5-5`), adaptive thinking e saída estruturada validada por Zod. Cada avaliação grava `aiModel` e `rubricVersion`.
 
-| Tarefa | Prompt | Effort | Saída (schema em `packages/domain/src/ai-schemas.ts`) | Onde aparece |
+| Tarefa | Prompt | Effort | Saída (schema em `packages/shared/src/ai-schemas/`) | Onde aparece |
 |---|---|---|---|---|
 | Checagem de entendimento | `comprehension.v1` | low | `{ level 1–5, feedback }` | aula |
 | Code review do desafio | `practical-review.v1` | high | `{ rubric (5 × 0–5), comments, skills, decisionPoints }` | resultado do prático, `/verify` (habilidades) |
@@ -27,4 +27,4 @@ Todas as chamadas rodam no worker (ADR 0004), com `AI_MODEL` (padrão `claude-op
 | Implementação | agentes por área: `backend-engineer` (api, worker, packages) e `frontend-engineer` (web) | commits com `Co-Authored-By` |
 | Testes | testes gerados a partir das regras do spec e revisados por humanos | `*.test.ts`, `*.e2e-spec.ts`, `e2e/` |
 | Revisão | `security-auditor` + `/security-review` em cada PR; `reviewer` de integração | PRs |
-| Conteúdo | questões da prova geradas por IA e revisadas por humano | `packages/db/prisma/seed/questions.fullstack.json` (`reviewed: true`) |
+| Conteúdo | questões da prova geradas por IA e revisadas por humano | `content/<trilha>/questoes.json` (`reviewed: true`) |

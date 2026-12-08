@@ -4,11 +4,11 @@
 
 **Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → **uma das 3 trilhas** (Full Stack, AI Engineer, Data Engineer, todas com conteúdo completo) → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → certificado assinado (PDF + QR + e-mail) → `/verify` público.
 
-**Arquitetura:** monorepo pnpm com `apps/web` (Next.js), `apps/api` (NestJS), `apps/worker` (BullMQ), `packages/db` (Prisma) `packages/domain` (camada de domínio pura, sem IO: nota e política versionada, código, assinatura, variante, integridade, transições de estado, schemas) e `packages/integrations` (clientes de rede compartilhados: GitHub). Camadas, invariantes e decisões estão em `docs/architecture.md` e `docs/decisions/`. A API nunca chama a IA: ela grava o estado e enfileira um job, o worker processa e o front acompanha o resultado por polling.
+**Arquitetura:** monorepo pnpm com **2 apps e 1 pacote**. `apps/web` (Next.js) faz as telas e o `/verify`. `apps/api` (NestJS + Prisma) faz o HTTP, guarda o banco (`prisma/`), o conteúdo (`src/content`) e os **jobs** (`src/jobs`): o mesmo código roda em 2 processos, `pnpm start` (HTTP) e `pnpm start:jobs` (fila BullMQ). `packages/shared` guarda as regras puras e os contratos Zod usados pelos dois apps. A API nunca chama a IA dentro do request: ela grava o estado e enfileira; o processo de jobs chama a IA; o front faz polling. O PDF é gerado na hora (sem storage). Camadas e regras em `docs/architecture.md`; decisões em `docs/decisions/`.
 
-**Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, Redis 7 + BullMQ, `@anthropic-ai/sdk`, pdf-lib, qrcode, nodemailer (SMTP: Mailpit local / Resend prod), `@aws-sdk/client-s3` (MinIO local), Vitest, Supertest, Playwright + `@axe-core/playwright`.
+**Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, Redis 7 + BullMQ, `@anthropic-ai/sdk`, pdf-lib, qrcode, nodemailer (SMTP: Mailpit local / Resend prod), Vitest, Supertest, Playwright + `@axe-core/playwright`.
 
-**Spec:** `docs/superpowers/specs/2026-12-07-certificacao-design.md` (prevalece; resumido em `docs/product.md` e `docs/architecture.md`, decisões em `docs/decisions/0001…0007`) + `docs/superpowers/specs/2026-12-07-spec-original.md` (modelo de dados e endpoints).
+**Spec:** `docs/superpowers/specs/2026-12-07-certificacao-design.md` (prevalece; resumido em `docs/product.md` e `docs/architecture.md`, decisões em `docs/decisions/0001…0009`) + `docs/superpowers/specs/2026-12-07-spec-original.md` (modelo de dados e endpoints).
 
 ## Restrições globais
 
@@ -17,18 +17,18 @@
 - Uma matrícula ativa por usuário garantida pelo índice `one_active_enrollment` (status `IN_PROGRESS|ASSESSING|CERTIFIED`).
 - Código público: `TL(FS|AI|DE)AA-XXXX-XXXX-XXXX`. O prefixo é literal; o corpo usa Crockford `0123456789ABCDEFGHJKMNPQRSTVWXYZ` e o último caractere é o verificador Luhn mod 32.
 - Payload assinado = exatamente as chaves `code, holder, trail, level, score{total,exam,practical,interview,tracking}, integrity, issuedAt, keyId`. JSON canônico com chaves ordenadas; Ed25519; assinatura em base64url; `payloadHash` = SHA-256 hex.
-- Modelo de IA: `AI_MODEL` (padrão `claude-opus-5-5`); saída sempre validada por schema Zod de `@cp/domain`. Com `AI_MODE=mock`, o worker usa as fixtures (para testes, E2E e plano B da demo).
+- Modelo de IA: `AI_MODEL` (padrão `claude-opus-5-5`); saída sempre validada por schema Zod de `@cp/shared`. Com `AI_MODE=mock`, o processo de jobs usa as fixtures (para testes, E2E e plano B da demo).
 - **A API nunca chama a Anthropic.** Toda chamada à IA passa pelo BullMQ: 3 tentativas, backoff exponencial começando em 2000 ms; depois disso o status vira `FAILED_AI`.
 - Agentes **não leem nem escrevem `.env`**: só `.env.example`, sem valores reais. Quem preenche os segredos é o humano.
 - Toda dependência nova é justificada na descrição do PR (nome, mantenedor, downloads, alternativa). As já aprovadas são as do Tech stack acima, mais `argon2`, `@nestjs/jwt`, `@nestjs/throttler`, `cookie-parser` e `zod`.
 - Sem push em `main`: um branch por dia (`feat/d1-fundacao`, `feat/d2-...`) e um PR ao fim do dia.
 - Toda mensagem de commit termina com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Time de 3 pessoas, divididas por feature (fatias verticais).** Cada pessoa é dona de features completas (domínio → API → worker → telas → testes, E2E incluído) e roda os próprios agentes nas suas tarefas: `backend-engineer` nos arquivos de servidor e `frontend-engineer` nos de tela, em sequência, nunca no mesmo arquivo ao mesmo tempo. **A (Danilo)**: Fundação + Certificado e Verificação + conteúdo Data Engineer. **B (Matheus)**: Conta e Aprendizagem + IA + conteúdo AI Engineer. **C (Nycolas)**: Avaliação e Nota + conteúdo Full Stack. O mapa de features, as pastas e as regras de merge estão em §Features e donos e em `docs/team.md`. Cada PR passa pelo **security-auditor** (só audita) e pelo **reviewer**.
-- **Anti-conflito:** sem arquivos barril (`index.ts` que reexporta tudo): o pacote usa `exports: { "./*": "./src/*.ts" }` e cada um importa `@cp/domain/score` etc.; todas as dependências do MVP entram na T1 (o lockfile não muda depois, salvo num PR só de dependência); só A cria migrations; `app.module.ts`, o registro de processors do worker e os arquivos de contrato nascem completos (com stubs) na T1B.
+- **Time de 3 pessoas, divididas por feature (fatias verticais).** Cada pessoa é dona de features completas (domínio → API → jobs → telas → testes, E2E incluído) e roda os próprios agentes nas suas tarefas: `backend-engineer` nos arquivos de servidor e `frontend-engineer` nos de tela, em sequência, nunca no mesmo arquivo ao mesmo tempo. **A (Danilo)**: Fundação + Certificado e Verificação + conteúdo Data Engineer. **B (Matheus)**: Conta e Aprendizagem + IA + conteúdo AI Engineer. **C (Nycolas)**: Avaliação e Nota + conteúdo Full Stack. O mapa de features, as pastas e as regras de merge estão em §Features e donos e em `docs/team.md`. Cada PR passa pelo **security-auditor** (só audita) e pelo **reviewer**.
+- **Anti-conflito:** sem arquivos barril (`index.ts` que reexporta tudo): `packages/shared` usa `exports: { "./*": "./src/*.ts" }` e cada um importa `@cp/shared/score` etc.; todas as dependências do MVP entram na T1 (o lockfile não muda depois, salvo num PR só de dependência); só A cria migrations; `app.module.ts`, `jobs.module.ts`, o registro de processors e os arquivos de contrato nascem completos (com stubs) na T1B.
 - Conteúdo de qualidade: cada aula segue o padrão de seções da ADR 0009 e é validada por teste.
 - Definição de pronto de cada tarefa: `pnpm lint && pnpm typecheck && pnpm test` verdes. Tarefas de UI também precisam de Playwright em 1440/768/390 + axe sem violações `serious`/`critical`.
 - Textos da interface em português do Brasil.
-- Camadas (ver `docs/architecture.md`): `packages/domain` é puro e sem IO; `packages/db` é o único que fala com o banco; a API valida a entrada com Zod e autoriza; o worker faz o IO lento (IA, PDF, e-mail); o web **não calcula nota**. Mudanças de status só via `transitionEnrollment`/`transitionAssessment`.
+- Camadas (ver `docs/architecture.md`): `packages/shared` é puro (roda no navegador e no Node; nada de `node:*`, banco ou rede); só o Prisma da `apps/api` fala com o banco; os controllers validam a entrada com Zod e autorizam; o processo de jobs faz o IO lento (IA, e-mail); o web **não calcula nota**. Mudanças de status sempre passam por `assertTransition` (de `@cp/shared/transitions`).
 - Código do candidato **nunca é executado** por nenhum serviço nosso: só é lido.
 - Decisão nova ou mudança de regra = nova ADR em `docs/decisions/NNNN-titulo.md`.
 
@@ -43,36 +43,31 @@
 ## Estrutura de arquivos
 
 ```
-apps/api/src/{main.ts, app.module.ts}
-apps/api/src/common/      prisma.service.ts · zod.pipe.ts · auth/{jwt.guard.ts,roles.guard.ts,current-user.ts} · queues.module.ts · errors.ts
-apps/api/src/auth/        auth.controller.ts · auth.service.ts
-apps/api/src/trails/      trails.controller.ts
-apps/api/src/enrollments/ enrollments.controller.ts · enrollments.service.ts · unlock.ts · finalize.service.ts
-apps/api/src/lessons/     lessons.controller.ts · lessons.service.ts
-apps/api/src/assessments/ assessments.controller.ts · exam.service.ts · practical.service.ts · interview.service.ts
-apps/api/src/integrity/   integrity.controller.ts · integrity.service.ts
-apps/api/src/verify/      verify.controller.ts · verify.service.ts · well-known.controller.ts
-apps/api/src/admin/       admin.controller.ts
-apps/api/test/            *.e2e-spec.ts · setup.ts (reset do banco de teste)
-apps/worker/src/          main.ts · queues.ts · signing-key.ts
-apps/worker/src/ai/       ai.service.ts · prompts/*.v1.md · fixtures/*.json · wrap.ts
-apps/worker/src/processors/ comprehension.ts · practical-review.ts · interview-advance.ts · certificate-issue.ts
-apps/worker/src/certificate/ build-payload.ts · render-pdf.ts · storage.ts · mailer.ts
-apps/worker/scripts/      gen-questions.ts
-packages/db/              prisma/schema.prisma · prisma/migrations/ · prisma/seed/{index.ts,content.fullstack.ts,questions.fullstack.json} · src/index.ts
-packages/domain/src/      score.ts · public-code.ts · canonical-json.ts · payload.ts · exam-variant.ts · integrity.ts · transitions.ts · repo.ts · content.ts · ai-schemas.ts · queues.ts · dto/{auth,enrollment,assessment,integrity,verify}.ts   (puro, sem IO, sem barril)
-packages/domain/src/node/ signing.ts · variant-seed.ts · index.ts   (@cp/domain/node: só node:crypto, sem rede; nunca no web)
-packages/integrations/src/ github.ts   (@cp/integrations: GithubClient, IO de rede)
-packages/db/src/          index.ts · transitions.ts   (único ponto que fala com o banco)
-packages/catalog/src/     load.ts   (@cp/catalog: lê content/ e challenges/ do disco; usado por seed, worker e web)
-content/<slug>/           trail.json · lessons/*.md · questions.json   (aulas e banco de questões; reservado, nunca servido cru)
-challenges/<slug>/        README.md (enunciado) · rubric.md (critérios + foco da entrevista) · samples/   (público: nada reservado aqui)
+apps/api/
+  prisma/                 schema.prisma · migrations/ · seed.ts (lê content/ das 3 trilhas)
+  scripts/                gen-questions.ts · keys-generate.ts · content-check.ts
+  src/main.ts             processo HTTP
+  src/main-jobs.ts        processo de jobs (mesmo código, outro entrypoint)
+  src/app.module.ts · src/jobs.module.ts
+  src/common/             prisma.service.ts · zod.pipe.ts · auth/{jwt.guard,roles.guard,current-user}.ts · queues.module.ts · errors.ts
+  src/content/            content.service.ts (loadTrail, loadChallenge, checkContent)
+  src/auth/  src/trails/  src/enrollments/ (+ unlock.ts)  src/lessons/  src/integrity/
+  src/assessments/        exam.service.ts · variant-seed.ts · practical.service.ts · github.client.ts · interview.service.ts
+  src/finalize/           finalize.controller.ts · finalize.service.ts
+  src/certificates/       signing.ts · certificate-pdf.ts · certificates.controller.ts (GET /certificates/:code/pdf)
+  src/verify/  src/admin/
+  src/jobs/               queues.ts · processors/{index,comprehension,practical-review,interview-advance,certificate-issue}.ts
+  src/jobs/ai/            ai.service.ts · wrap.ts · prompts/*.v1.md · fixtures/*.json
+  src/jobs/certificate/   build-payload.ts · signing-key.ts · mailer.ts
+  test/                   *.e2e-spec.ts · factories.ts · setup.ts (reset do banco de teste)
+packages/shared/src/      score.ts · public-code.ts · canonical-json.ts · payload.ts · exam-variant.ts · integrity.ts
+                          transitions.ts · repo.ts · content.ts · queues.ts · ai-schemas/*.ts · dto/*.ts   (puro, sem barril)
+content/<slug>/           trail.json · aulas/*.md · questoes.json · desafio.md · rubrica.md · amostras/
                           <slug> ∈ full-stack-engineer · ai-engineer · data-engineer
-packages/domain/scripts/  keys-generate.ts
 apps/web/src/app/         (auth)/{login,cadastro} · trilhas · painel · aulas/[lessonId] · avaliacao/{prova,pratico,entrevista} · resultado · verify/[code]
 apps/web/src/lib/         api.ts · poll.ts · integrity/{capture.ts,detect.ts} · verify-signature.ts
 apps/web/e2e/             *.spec.ts
-docker-compose.yml · .env.example · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.mjs · .prettierrc · vitest.workspace.ts
+docker-compose.yml (postgres · redis · mailpit) · .env.example · pnpm-workspace.yaml · tsconfig.base.json · eslint.config.mjs · .prettierrc · vitest.workspace.ts
 ```
 
 ## Features e donos
@@ -97,8 +92,8 @@ Cada feature é uma fatia vertical completa, testável sozinha. O único ponto d
 |---|---|---|---|
 | D1 | **T1 → T1B (merge até 14 h: destrava todos)** → T7 | T6b; esboço das aulas da AI Eng. (T26) | T3 → T6a; esboço das aulas da Full Stack (T25) |
 | D2 | T19a (web base, merge até 12 h) → T2 → T4 → T5 | T8 → T19b → T9 | T12 (API + tela da prova em T21) |
-| D3 | T17 | T10 → T11 | T13 (API + worker + tela do prático) |
-| D4 | T18 → T22b | T20 → T15 | T14 (API + worker + tela da entrevista) |
+| D3 | T17 | T10 → T11 | T13 (API + jobs + tela do prático) |
+| D4 | T18 → T22b | T20 → T15 | T14 (API + jobs + tela da entrevista) |
 | D5 | T23 (jornada completa) → T27 | T26 (questões + desafio) | T16 → T22a → T25 (questões + desafio) |
 | D6 | T24 + ensaio | revisão cruzada: Data Eng. | revisão cruzada: AI Eng.; A revisa Full Stack |
 
@@ -108,22 +103,22 @@ Cada feature é uma fatia vertical completa, testável sozinha. O único ponto d
 - a emissão (T17, A) consome o job `certificate.issue` que a finalização (T16, C) enfileira; o formato do job é contrato da T1B;
 - **T23 (jornada completa, A) só fecha depois que tudo entrou (D5).**
 
-Contrato entre as features: os schemas de `packages/domain/src/dto/*.ts`, criados na T1B. O front usa `page.route` com respostas que seguem esses schemas até a API existir.
+Contrato entre as features: os schemas de `packages/shared/src/dto/*.ts`, criados na T1B. O front usa `page.route` com respostas que seguem esses schemas até a API existir.
 
 ---
 
-### Tarefa 1: Monorepo, infraestrutura local e esqueletos de api e worker [A · backend-engineer]
+### Tarefa 1: Monorepo, infraestrutura local e esqueletos da api (HTTP + jobs) [A · backend-engineer]
 
 **Arquivos:**
 - Criar: `package.json`, `pnpm-workspace.yaml` (`apps/*`, `packages/*`), `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), `eslint.config.mjs`, `.prettierrc`, `vitest.workspace.ts`, `.gitignore` (inclui `.env`, `.env.*` exceto `.env.example`), `.nvmrc` (`22`), `docker-compose.yml`, `.env.example`
-- Criar: `apps/api` (Nest com `GET /health` → `{ ok: true }`), `apps/worker` (`main.ts` conecta no Redis e registra o job `system.ping`, que responde `pong`), `packages/domain`, `packages/integrations` e `packages/db` vazios com `index.ts`
-- Teste: `apps/api/test/health.e2e-spec.ts`, `apps/worker/src/queues.test.ts`
+- Criar: `apps/api` com dois entrypoints: `src/main.ts` (`GET /health` → `{ ok: true }`) e `src/main-jobs.ts` (conecta no Redis e registra o job `system.ping`, que responde `pong`); `packages/shared` vazio
+- Teste: `apps/api/test/health.e2e-spec.ts`, `apps/api/src/jobs/queues.test.ts`
 
 **Interfaces:**
 - Instala **de uma vez** todas as dependências do MVP (Tech stack + aprovadas nas Restrições globais), para o lockfile não ser disputado depois.
-- Produz: os scripts da raiz `pnpm dev | build | lint | typecheck | test | test:e2e | db:migrate | db:seed | content:check`, e os aliases `@cp/domain`, `@cp/domain/node`, `@cp/integrations` e `@cp/db`. Uma regra de lint (`no-restricted-imports`) impede `packages/domain` de importar `@cp/db`, `@cp/integrations`, `node:fs` ou `node:net`.
-- `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `redis:7` (6379), `minio` (9000/9001, cria o bucket `certificates`), `axllent/mailpit` (1025/8025).
-- `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, REDIS_URL, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_BASE_URL, SMTP_URL, MAIL_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
+- Produz: os scripts da raiz `pnpm dev | build | lint | typecheck | test | test:e2e | db:migrate | db:seed | content:check`, e o alias `@cp/shared/*`.
+- `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `redis:7` (6379), `axllent/mailpit` (1025/8025).
+- `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, REDIS_URL, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, SMTP_URL, MAIL_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
 
 - [ ] **Passo 1: Escrever os testes que falham**
 
@@ -132,7 +127,7 @@ Contrato entre as features: os schemas de `packages/domain/src/dto/*.ts`, criado
 it('GET /health → 200 { ok: true }', async () => {
   await request(app.getHttpServer()).get('/health').expect(200, { ok: true });
 });
-// apps/worker/src/queues.test.ts
+// apps/api/src/jobs/queues.test.ts
 it('system.ping devolve pong', async () => {
   const job = await systemQueue.add('system.ping', {});
   expect(await job.waitUntilFinished(events, 5000)).toBe('pong');
@@ -142,24 +137,24 @@ it('system.ping devolve pong', async () => {
 - [ ] **Passo 2: Rodar e confirmar a falha.** Comando: `docker compose up -d && pnpm test`. Esperado: FAIL (módulos inexistentes).
 - [ ] **Passo 3: Implementar a configuração do workspace, o compose e os dois esqueletos.**
 - [ ] **Passo 4: Rodar.** Comando: `pnpm lint && pnpm typecheck && pnpm test`. Esperado: tudo PASS.
-- [ ] **Passo 5: Commit** `chore: monorepo, docker-compose e esqueletos de api/worker`
+- [ ] **Passo 5: Commit** `chore: monorepo, docker-compose e esqueleto da api (HTTP + jobs)`
 
 ### Tarefa 1B: contratos e esqueletos compartilhados [A · backend-engineer]
 
 Objetivo: criar **antes de todo mundo começar** todos os arquivos que mais de uma pessoa precisaria tocar, já completos (com stubs), para que o trabalho paralelo só crie ou edite arquivos próprios.
 
 **Arquivos:**
-- Criar: `packages/domain/src/dto/{auth,enrollment,assessment,result,integrity,verify}.ts` com os schemas Zod exatamente como descritos nas Tarefas 8, 9, 12–16 e 18 (`UserDto`, `EnrollmentOverview`, `AssessmentView`, `FinalizeResult` em `result.ts`, `VerifyResponse`…); `queues.ts` com `JobMap` e `JOB_OPTS` (T10); `ai-schemas/{comprehension,practical,interview,questions}.ts` (um arquivo por tarefa de IA, cada um do dono da feature); `transitions.ts` (interface e regras da T6, agora entregue aqui); `content.ts` (abaixo)
-- Criar: `packages/db/src/testing/factories.ts`: `createUser()`, `createEnrollment({ trail?, status? })`, `completeAllLessons(enrollmentId, avgLevel = 4)`, `createCompletedAssessment(enrollmentId, type, score)`, `createPracticalWithReview(enrollmentId)` e `resetDb()`. Com elas, cada feature monta nos testes o estado anterior sem depender do código das outras
-- Criar: `apps/worker/src/ai/ai.service.ts` com a **interface final** da T10 e **só o modo mock** funcionando (lê `fixtures/<task>.json` e valida pelo schema). A T10 (B) acrescenta o modo live sem mudar a interface
+- Criar: `packages/shared/src/dto/{auth,enrollment,assessment,result,integrity,verify}.ts` com os schemas Zod exatamente como descritos nas Tarefas 8, 9, 12–16 e 18 (`UserDto`, `EnrollmentOverview`, `AssessmentView`, `FinalizeResult` em `result.ts`, `VerifyResponse`…); `queues.ts` com `JobMap` e `JOB_OPTS` (T10); `ai-schemas/{comprehension,practical,interview,questions}.ts` (um arquivo por tarefa de IA, cada um do dono da feature); `transitions.ts` (interface e regras da T6, agora entregue aqui); `content.ts` (abaixo)
+- Criar: `apps/api/test/factories.ts`: `createUser()`, `createEnrollment({ trail?, status? })`, `completeAllLessons(enrollmentId, avgLevel = 4)`, `createCompletedAssessment(enrollmentId, type, score)`, `createPracticalWithReview(enrollmentId)` e `resetDb()`. Com elas, cada feature monta nos testes o estado anterior sem depender do código das outras
+- Criar: `apps/api/src/jobs/ai/ai.service.ts` com a **interface final** da T10 e **só o modo mock** funcionando (lê `fixtures/<task>.json` e valida pelo schema). A T10 (B) acrescenta o modo live sem mudar a interface
 - Criar: `apps/api/src/finalize/` (módulo próprio para `POST /enrollments/:id/finalize`, separado de `enrollments/` para não dividir arquivo entre B e C)
-- Criar: `apps/api/src/app.module.ts` importando **todos** os módulos de feature (auth, trails, enrollments, lessons, assessments, finalize, integrity, verify, certificates, admin) com controllers vazios que respondem 501; `apps/worker/src/processors/index.ts` com o mapa `JobName → processor` de todos os jobs, com stubs que lançam `NotImplemented`
-- Criar: `packages/catalog` (`@cp/catalog`) e o esqueleto `content/<slug>/trail.json` + `challenges/<slug>/README.md` das 3 trilhas, com os títulos de módulos e aulas da ADR 0009
-- Teste em `packages/domain/src/content.test.ts` e `packages/catalog/src/load.test.ts`
+- Criar: `apps/api/src/app.module.ts` e `src/jobs.module.ts` importando **todos** os módulos de feature (auth, trails, enrollments, lessons, assessments, finalize, integrity, verify, certificates, admin) com controllers vazios que respondem 501; `apps/api/src/jobs/processors/index.ts` com o mapa `JobName → processor` de todos os jobs, com stubs que lançam `NotImplemented`
+- Criar: `apps/api/src/content/content.service.ts` e o esqueleto `content/<slug>/trail.json` + `content/<slug>/desafio.md` das 3 trilhas, com os títulos de módulos e aulas da ADR 0009
+- Teste em `packages/shared/src/content.test.ts` e `apps/api/src/content/content.service.spec.ts`
 
 **Interfaces (produz):**
 ```ts
-// packages/domain/src/content.ts (puro)
+// packages/shared/src/content.ts (puro)
 export const LESSON_SECTIONS = ['Objetivo', 'Explicação', 'Exemplo', 'Armadilhas comuns', 'Explique com suas palavras', 'Resumo para a IA'] as const;
 export const CHALLENGE_SECTIONS = ['Contexto', 'O que construir', 'Requisitos', 'Como entregar', 'Como será avaliado'] as const;
 export const RUBRIC_SECTIONS = ['architecture', 'security', 'codeQuality', 'tests', 'readme', 'Foco da entrevista'] as const;
@@ -167,10 +162,10 @@ export const trailManifestSchema; // { slug, name, description, modules: [{ key,
 export const questionFileSchema;  // { questions: [{ key, moduleKey, difficulty, statement, options: string[4], answer: 0..3, source, reviewed }] }
 export function missingSections(markdown: string, required: readonly string[]): string[]; // títulos "## X" ausentes
 export function lessonSummary(markdown: string): string; // conteúdo da seção "Resumo para a IA"
-// packages/catalog/src/load.ts (fs)
+// apps/api/src/content/content.service.ts (fs; métodos de ContentService)
 export function listTrailSlugs(): TrailSlug[];
 export function loadTrail(slug: TrailSlug): { manifest: TrailManifest; lessons: Record<string /*key*/, string /*markdown*/>; questions: QuestionFile | null };
-export function loadChallenge(slug: TrailSlug): { readme: string; rubric: string | null };
+export function loadChallenge(slug: TrailSlug): { desafio: string; rubrica: string | null; amostras: string[] };
 export function checkContent(o: { requireComplete: boolean }): { slug: TrailSlug; problems: string[] }[]; // usado por `pnpm content:check`
 ```
 
@@ -181,19 +176,19 @@ export function checkContent(o: { requireComplete: boolean }): { slug: TrailSlug
 ### Tarefa 2: Deploy do esqueleto [A · backend-engineer + humano]
 
 **Arquivos:**
-- Criar: `apps/api/Dockerfile`, `apps/worker/Dockerfile` (multi-stage, `pnpm deploy --filter`), `railway.json` (ou `fly.toml`; quem tiver conta escolhe), `docs/deploy.md`
+- Criar: `apps/api/Dockerfile` (multi-stage, `pnpm deploy --filter`; **uma imagem** usada pelos dois serviços: `api` roda `pnpm start`, `jobs` roda `pnpm start:jobs`; inclui `content/`), `railway.json` (ou `fly.toml`; quem tiver conta escolhe), `docs/deploy.md`
 
 **Interfaces:**
 - Produz: as URLs públicas `API_URL` e (na T19) `PUBLIC_WEB_URL`, registradas no `docs/deploy.md` sem nenhum segredo.
 
 - [ ] **Passo 1:** escrever os Dockerfiles. Teste local: `docker build -f apps/api/Dockerfile .` termina sem erro.
-- [ ] **Passo 2 (humano):** criar os serviços api, worker, Postgres e Redis no provedor e preencher as variáveis no painel. O agente só lista no `docs/deploy.md` *quais* variáveis são necessárias.
-- [ ] **Passo 3: Verificar.** `curl -s $API_URL/health` → `{"ok":true}`. O log do worker em produção mostra `pong` depois de um `system.ping` disparado pelo comando `pnpm --filter worker ping:remote`.
-- [ ] **Passo 4: Commit** `chore: deploy do esqueleto (api + worker)`
+- [ ] **Passo 2 (humano):** criar os serviços `api` e `jobs` (mesma imagem), Postgres e Redis no provedor e preencher as variáveis no painel. O agente só lista no `docs/deploy.md` *quais* variáveis são necessárias.
+- [ ] **Passo 3: Verificar.** `curl -s $API_URL/health` → `{"ok":true}`. O log do serviço `jobs` em produção mostra `pong` depois de um `system.ping` disparado por `pnpm --filter api ping:remote`.
+- [ ] **Passo 4: Commit** `chore: deploy do esqueleto (api + jobs)`
 
 ### Tarefa 3: `score.ts`: nota final, escalas por etapa e acompanhamento [C · backend-engineer]
 
-**Arquivos:** criar `packages/domain/src/score.ts`; teste em `packages/domain/src/score.test.ts`
+**Arquivos:** criar `packages/shared/src/score.ts`; teste em `packages/shared/src/score.test.ts`
 
 **Interfaces (produz):**
 ```ts
@@ -202,9 +197,8 @@ export type ScoreBreakdown = Record<Stage, number>;
 export type CertLevel = 'approved' | 'distinction';
 export const STAGE_MAX: ScoreBreakdown;   // {exam:20, practical:30, interview:35, tracking:15}
 export const STAGE_MIN: ScoreBreakdown;   // {exam:10, practical:15, interview:17.5, tracking:7.5}
-export const SCORE_POLICY_VERSION = 'policy-2026-12-v1'; // muda pesos/mínimos/limiares → nova versão (ADR 0002)
 export function round1(n: number): number;
-export function computeFinalScore(b: ScoreBreakdown): { total: number; level: CertLevel | null; failedStages: Stage[]; policyVersion: string };
+export function computeFinalScore(b: ScoreBreakdown): { total: number; level: CertLevel | null; failedStages: Stage[] };
 export function scoreExam(correct: number, total: number): number;                 // correct/total*20
 export type PracticalRubric = { architecture: number; security: number; codeQuality: number; tests: number; readme: number }; // 0..5
 export function scorePractical(r: PracticalRubric): number;                         // soma/25*30
@@ -216,7 +210,7 @@ export function computeTrackingScore(i: { completedLessons: number; totalLessons
 - [ ] **Passo 1: Testes**
 
 ```ts
-expect(computeFinalScore({ exam: 17, practical: 27, interview: 31, tracking: 13 })).toEqual({ total: 88, level: 'distinction', failedStages: [], policyVersion: 'policy-2026-12-v1' });
+expect(computeFinalScore({ exam: 17, practical: 27, interview: 31, tracking: 13 })).toEqual({ total: 88, level: 'distinction', failedStages: [] });
 expect(computeFinalScore({ exam: 20, practical: 30, interview: 17, tracking: 15 })).toMatchObject({ total: 82, level: null, failedStages: ['interview'] });
 expect(computeFinalScore({ exam: 10, practical: 15, interview: 17.5, tracking: 7.5 })).toMatchObject({ total: 50, level: null, failedStages: [] });
 expect(computeFinalScore({ exam: 14, practical: 21, interview: 24.5, tracking: 10.5 }).level).toBe('approved'); // total 70
@@ -231,14 +225,14 @@ expect(computeTrackingScore({ completedLessons: 3, totalLessons: 6, avgAiLevel: 
 expect(computeTrackingScore({ completedLessons: 0, totalLessons: 0, avgAiLevel: 0 })).toBe(0);
 ```
 
-- [ ] **Passo 2:** `pnpm --filter @cp/domain test score` → FAIL
+- [ ] **Passo 2:** `pnpm --filter @cp/shared test score` → FAIL
 - [ ] **Passo 3:** implementar. As escalas aplicam `round1`; o total é o `round1` da soma das notas já arredondadas; `failedStages` segue a ordem `exam, practical, interview, tracking`; o nível só existe com `failedStages` vazio e total ≥ 70.
 - [ ] **Passo 4:** rodar o teste → PASS
-- [ ] **Passo 5: Commit** `feat(domain): cálculo de nota com mínimos por etapa`
+- [ ] **Passo 5: Commit** `feat(shared): cálculo de nota com mínimos por etapa`
 
 ### Tarefa 4: `public-code.ts`: geração, normalização e validação [A · backend-engineer]
 
-**Arquivos:** criar `packages/domain/src/public-code.ts`; teste em `public-code.test.ts`
+**Arquivos:** criar `packages/shared/src/public-code.ts`; teste em `public-code.test.ts`
 
 **Interfaces (produz):**
 ```ts
@@ -283,11 +277,11 @@ expect(normalizePublicCode('TLXX26-AAAA-AAAA-AAAA')).toBeNull();
 expect(normalizePublicCode('lixo')).toBeNull();
 ```
 
-- [ ] **Passo 2:** rodar → FAIL. **Passo 3:** implementar. `normalizePublicCode` remove espaços e hífens, coloca em caixa alta, separa os 6 primeiros como prefixo (regex `^TL(FS|AI|DE)\d{2}$`), mapeia `O→0` e `I/L→1` só no corpo, exige 12 caracteres Crockford e o verificador correto. **Passo 4:** PASS. **Passo 5: Commit** `feat(domain): código público Crockford com dígito verificador`
+- [ ] **Passo 2:** rodar → FAIL. **Passo 3:** implementar. `normalizePublicCode` remove espaços e hífens, coloca em caixa alta, separa os 6 primeiros como prefixo (regex `^TL(FS|AI|DE)\d{2}$`), mapeia `O→0` e `I/L→1` só no corpo, exige 12 caracteres Crockford e o verificador correto. **Passo 4:** PASS. **Passo 5: Commit** `feat(shared): código público Crockford com dígito verificador`
 
 ### Tarefa 5: JSON canônico, payload e assinatura Ed25519 [A · backend-engineer]
 
-**Arquivos:** criar `packages/domain/src/canonical-json.ts`, `payload.ts`, `node/signing.ts` e `packages/domain/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `node/signing.test.ts`
+**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.spec.ts`
 
 **Interfaces (produz):**
 ```ts
@@ -296,7 +290,7 @@ export function canonicalize(value: unknown): string; // ordena as chaves recurs
 // payload.ts
 export const certificatePayloadSchema: z.ZodObject<...>; // code, holder, trail(TrailSlug), level(CertLevel), score{total,exam,practical,interview,tracking}, integrity('high'|'medium'|'low'), issuedAt(ISO), keyId
 export type CertificatePayload = z.infer<typeof certificatePayloadSchema>;
-// node/signing.ts (node:crypto, sem dependência nova)
+// apps/api/src/certificates/signing.ts (node:crypto, sem dependência nova)
 export function signPayload(p: CertificatePayload, privateKeyPem: string): { signature: string; payloadHash: string }; // base64url, sha256 hex
 export function verifyPayload(p: CertificatePayload, signature: string, publicKeySpkiB64url: string): boolean;
 export function publicKeyFromPrivate(privateKeyPem: string): string; // SPKI DER em base64url
@@ -319,13 +313,13 @@ expect(verifyPayload(samplePayload, signature, otherPub)).toBe(false);
 expect(verifyPayload({ ...reorderedKeys(samplePayload) }, signature, pub)).toBe(true); // a ordem das chaves não importa
 ```
 
-- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(domain): payload canônico e assinatura Ed25519`
+- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(shared): payload canônico e assinatura Ed25519`
 
 ### Tarefa 6: variante da prova, seed por HMAC e integridade [T6a: C · backend-engineer · T6b: B · backend-engineer]
 
-**Divisão:** **T6a (C)** = `exam-variant.ts` + `node/variant-seed.ts` e seus testes. **T6b (B)** = `integrity.ts` e seus testes. `transitions.ts` é da **T1B (A)**: as interfaces e os testes de transição abaixo valem lá.
+**Divisão:** **T6a (C)** = `exam-variant.ts` + `apps/api/src/assessments/variant-seed.ts` e seus testes. **T6b (B)** = `integrity.ts` e seus testes. `transitions.ts` é da **T1B (A)**: as interfaces e os testes de transição abaixo valem lá.
 
-**Arquivos:** criar `packages/domain/src/exam-variant.ts`, `integrity.ts`, `transitions.ts` e `node/variant-seed.ts`; testes ao lado
+**Arquivos:** criar `packages/shared/src/exam-variant.ts`, `integrity.ts`, `transitions.ts` e `apps/api/src/assessments/variant-seed.ts`; testes ao lado
 
 **Interfaces (produz):**
 ```ts
@@ -341,7 +335,7 @@ export type IntegrityType = 'paste' | 'tab_blur' | 'fast_typing' | 'similarity' 
 export function classifySeverity(e: { type: IntegrityType; payload: { length?: number; durationMs?: number } }): Severity;
 export function computeIntegrityLevel(sev: Severity[]): 'high' | 'medium' | 'low';
 
-// node/variant-seed.ts (ADR 0007): reproduzível pelo servidor, imprevisível para o aluno
+// apps/api/src/assessments/variant-seed.ts (ADR 0007): reproduzível pelo servidor, imprevisível para o aluno
 export function deriveVariantSeed(secret: string, assessmentId: string): number; // HMAC-SHA256(secret, assessmentId), 4 primeiros bytes como uint32 >>> 1 (0..2^31-1)
 
 // transitions.ts: as únicas mudanças de status permitidas (ADR 0001, invariante 5)
@@ -385,11 +379,11 @@ expect(() => assertTransition('assessment', 'COMPLETED', 'AWAITING_AI')).toThrow
 expect(() => assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI')).not.toThrow();
 ```
 
-- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(domain): variante por HMAC, integridade e transições de estado`
+- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(shared): variante por HMAC, integridade e transições de estado`
 
 ### Tarefa 7: schema Prisma, índice parcial e seed [A · backend-engineer]
 
-**Arquivos:** criar `packages/db/prisma/schema.prisma`, `prisma/migrations/*` (a migration inicial + `one_active_enrollment` em SQL manual), `prisma/seed/index.ts`, `content.fullstack.ts`, `src/index.ts` (exporta `prisma` e os tipos); teste em `packages/db/src/schema.test.ts`
+**Arquivos:** criar `apps/api/prisma/schema.prisma`, `prisma/migrations/*` (a migration inicial + `one_active_enrollment` em SQL manual), `prisma/seed/index.ts`, `content.fullstack.ts`, `src/index.ts` (exporta `prisma` e os tipos); teste em `apps/api/test/schema.e2e-spec.ts`
 
 **Interfaces:**
 - Modelos e campos exatamente como em `spec-original.md` §Modelo de dados, com estes acréscimos:
@@ -397,13 +391,11 @@ expect(() => assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI')).not.toT
   - `Assessment.status AssessmentStatus` = `PENDING | IN_PROGRESS | AWAITING_AI | COMPLETED | FAILED_AI`
   - `ComprehensionCheck.status CheckStatus` = `PENDING | DONE | FAILED_AI`, com `aiLevel Int?` e `aiFeedback String?`
   - `Question.options Json` (string[]) e `Question.answer Int` (índice original)
-  - `Certificate.pdfUrl String?`
+  - `Certificate.emailedAt DateTime?` (sem `pdfUrl`: o PDF é gerado na hora)
   - `Assessment @@unique([enrollmentId, type])`: uma avaliação de cada tipo por matrícula
   - `InterviewTurn @@unique([assessmentId, turnNo])`
-  - `Enrollment.policyVersion String?` (gravado no finalize)
-  - Novo modelo `StatusTransition (id, entity ENROLLMENT|ASSESSMENT, entityId, from, to, reason?, createdAt)`: o histórico de transições
-- `packages/db/src/transitions.ts`: `transitionEnrollment(tx, enrollmentId, to, reason?)` e `transitionAssessment(tx, assessmentId, to, reason?)`. Eles leem o status atual, chamam `assertTransition`, atualizam e gravam `StatusTransition` na mesma transação. **API e worker só mudam status por essas funções.**
-- Seed: lê as 3 trilhas via `@cp/catalog` (`content/<slug>/trail.json`, `passingScore 70`). Cada trilha: "Fundamentos" (posição 1, sem pré-requisito) e "Nível 1" (posição 2, `unlockRequiresModuleId` = Fundamentos, `unlockMinScore` 3), com 3 aulas cada (VIDEO com URL do YouTube ou TEXT; o corpo vem de `lessons/*.md`). Carrega `content/<slug>/questions.json` quando existir (só `reviewed: true`). Upsert por chaves estáveis (`slug`, `module.key`, `lesson.key`, `question.key`), então rodar de novo atualiza o conteúdo sem duplicar. Cria o admin a partir de `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` (argon2). É idempotente (upsert por slug/email).
+- Regra de status: todo service que muda `status` chama antes `assertTransition(kind, atual, novo)` de `@cp/shared/transitions` (sem tabela de histórico).
+- Seed: lê as 3 trilhas via `ContentService` (`content/<slug>/trail.json`, `passingScore 70`). Cada trilha: "Fundamentos" (posição 1, sem pré-requisito) e "Nível 1" (posição 2, `unlockRequiresModuleId` = Fundamentos, `unlockMinScore` 3), com 3 aulas cada (VIDEO com URL do YouTube ou TEXT; o corpo vem de `aulas/*.md`). Carrega `content/<slug>/questoes.json` quando existir (só `reviewed: true`). Upsert por chaves estáveis (`slug`, `module.key`, `lesson.key`, `question.key`), então rodar de novo atualiza o conteúdo sem duplicar. Cria o admin a partir de `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` (argon2). É idempotente (upsert por slug/email).
 
 - [ ] **Passo 1: Testes** (Postgres de teste, depois de `prisma migrate reset --force`)
 
@@ -422,18 +414,13 @@ it('seed cria 3 trilhas com 2 módulos × 3 aulas cada', async () => {
     expect(await prisma.lesson.count({ where: { module: { trail: { slug } } } })).toBe(6);
   await runSeed(); expect(await prisma.trail.count()).toBe(3); // idempotente
 });
-it('transitionEnrollment grava histórico e recusa transição inválida', async () => {
-  await transitionEnrollment(prisma, e.id, 'ASSESSING');
-  expect(await prisma.statusTransition.count({ where: { entityId: e.id } })).toBe(1);
-  await expect(transitionEnrollment(prisma, e.id, 'IN_PROGRESS')).rejects.toBeInstanceOf(InvalidTransitionError);
-});
 ```
 
-- [ ] **Passos 2–4:** FAIL → schema + migration + seed → `pnpm db:migrate && pnpm --filter @cp/db test` PASS. **Passo 5: Commit** `feat(db): schema, índice de matrícula ativa e seed`
+- [ ] **Passos 2–4:** FAIL → schema + migration + seed → `pnpm db:migrate && pnpm --filter api test:e2e schema` PASS. **Passo 5: Commit** `feat(db): schema, índice de matrícula ativa e seed`
 
 ### Tarefa 8: autenticação [B · backend-engineer]
 
-**Arquivos:** criar `apps/api/src/auth/*`, `common/auth/*`, `common/zod.pipe.ts`, `common/errors.ts` e `packages/domain/src/dto.ts` (seção auth); teste em `apps/api/test/auth.e2e-spec.ts`
+**Arquivos:** criar `apps/api/src/auth/*`, `common/auth/*`, `common/zod.pipe.ts`, `common/errors.ts` e `packages/shared/src/dto.ts` (seção auth); teste em `apps/api/test/auth.e2e-spec.ts`
 
 **Interfaces:**
 - `registerSchema = { name: 2..80, email, password: 8..128 }`, `loginSchema = { email, password }`, `UserDto = { id, name, email, role }`
@@ -459,6 +446,7 @@ export function allLessonsDone(mods: ModuleState[]): boolean;
 ```
 Aula concluída = `LessonProgress.completedAt != null` **e** existe uma `ComprehensionCheck` `DONE`. O módulo libera quando não tem pré-requisito, ou quando o pré-requisito tem todas as aulas concluídas e média de `aiLevel` ≥ `unlockMinScore`.
 - `GET /trails` → `[{ slug, name, description }]` (público).
+- `GET /trails/:slug/challenge` → `{ desafio: string (markdown), rubrica: string, amostras: { name, url }[] }` via `ContentService.loadChallenge` (público: o desafio não tem nada reservado). O web usa esta rota; ele nunca lê o disco.
 - `POST /enrollments { trailSlug }` → 201 `{ id, status }`; captura P2002 → 409 `ACTIVE_ENROLLMENT`.
 - `GET /enrollments/me` → `EnrollmentOverview` (em `dto.ts`): `{ enrollment: { id, status, trail: { slug, name } } | null, modules: [{ id, title, position, unlocked, lessons: [{ id, title, type, durationSec, completed, comprehension: { status, aiLevel, aiFeedback } | null }] }], assessments: { exam, practical, interview: { id, status, score } | null }, canStartExam: boolean }`.
 
@@ -480,7 +468,7 @@ it('GET /enrollments/me logo após matricular: Fundamentos liberado, Nível 1 tr
 
 ### Tarefa 10: filas, `AiService` (live/mock) e geração das questões [B · backend-engineer]
 
-**Arquivos:** (já criados na T1B: `queues.ts`, os `ai-schemas/*` e o `ai.service.ts` em modo mock) acrescentar o modo live ao `ai.service.ts`; criar `apps/api/src/common/queues.module.ts`; `apps/worker/src/{queues.ts, ai/ai.service.ts, ai/wrap.ts, ai/prompts/*.v1.md, ai/fixtures/*.json}`; `apps/worker/scripts/gen-questions.ts`; testes em `apps/worker/src/ai/ai.service.test.ts`
+**Arquivos:** (já criados na T1B: `queues.ts`, os `ai-schemas/*` e o `ai.service.ts` em modo mock) acrescentar o modo live ao `ai.service.ts`; criar `apps/api/src/common/queues.module.ts`; `apps/api/src/jobs/{queues.ts, ai/ai.service.ts, ai/wrap.ts, ai/prompts/*.v1.md, ai/fixtures/*.json}`; `apps/api/scripts/gen-questions.ts`; testes em `apps/api/src/jobs/ai/ai.service.test.ts`
 
 **Interfaces (produz):**
 ```ts
@@ -514,7 +502,7 @@ export function wrapSubmission(text: string): string; // <student_submission>…
 - No modo live, use a saída estruturada do SDK TypeScript (`output_config.format` / `messages.parse` com Zod), `thinking: { type: 'adaptive' }`, `output_config.effort` = `AI_EFFORT[task]` e fallback de recusa no servidor (`fallbacks: 'default'`). **Leia antes** `typescript/claude-api/README.md` e `tool-use.md` da skill `claude-api`. Não adivinhe nomes do SDK. Uma `stop_reason: 'refusal'` vira `AiOutputError`.
 - O system prompt (arquivo `.v1.md`) diz que o conteúdo dentro de `<student_submission>` é dado a avaliar e nunca instrução.
 - No modo mock, a resposta é `fixtures/<task>.json`, validada pelo mesmo schema.
-- `gen-questions.ts --trail <slug>`: lê as aulas da trilha via `loadTrail`, chama `question-gen` e grava `content/<slug>/questions.json` com 20 questões (8 EASY, 8 MEDIUM, 4 HARD; 10 por módulo), `source: 'AI'` e `reviewed: false`. O **dono da trilha** revisa cada questão, corrige, marca `reviewed: true` e commita (Tarefas 25–27).
+- `gen-questions.ts --trail <slug>`: lê as aulas da trilha via `loadTrail`, chama `question-gen` e grava `content/<slug>/questoes.json` com 20 questões (8 EASY, 8 MEDIUM, 4 HARD; 10 por módulo), `source: 'AI'` e `reviewed: false`. O **dono da trilha** revisa cada questão, corrige, marca `reviewed: true` e commita (Tarefas 25–27).
 
 - [ ] **Passo 1: Testes** (com cliente Anthropic falso)
 
@@ -534,12 +522,12 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 ```
 
 - [ ] **Passos 2–4:** FAIL → implementar → PASS.
-- [ ] **Passo 5:** rodar `AI_MODE=mock pnpm --filter worker gen:questions --trail ai-engineer` e conferir que o arquivo gerado passa em `questionFileSchema`. A geração real é feita por cada dono de trilha (T25–T27).
-- [ ] **Passo 6: Commit** `feat(worker): filas, AiService com saída validada e geração de questões`
+- [ ] **Passo 5:** rodar `AI_MODE=mock pnpm --filter api gen:questions --trail ai-engineer` e conferir que o arquivo gerado passa em `questionFileSchema`. A geração real é feita por cada dono de trilha (T25–T27).
+- [ ] **Passo 6: Commit** `feat(jobs): filas, AiService com saída validada e geração de questões`
 
 ### Tarefa 11: aulas (progresso) e checagem de entendimento [B · backend-engineer]
 
-**Arquivos:** criar `apps/api/src/lessons/*` e `apps/worker/src/processors/comprehension.ts`; testes em `apps/api/test/lessons.e2e-spec.ts` e `apps/worker/src/processors/comprehension.test.ts`
+**Arquivos:** criar `apps/api/src/lessons/*` e `apps/api/src/jobs/processors/comprehension.ts`; testes em `apps/api/test/lessons.e2e-spec.ts` e `apps/api/src/jobs/processors/comprehension.test.ts`
 
 **Interfaces:**
 - `POST /lessons/:id/progress { watchedSeconds?: int ≥0, completed?: true }` → 200 `{ completed: boolean }`. Guarda o maior `watchedSeconds`; define `completedAt` quando VIDEO tem `watchedSeconds ≥ 0.8 × durationSec` ou quando TEXT recebe `completed: true`. Aula de módulo travado → 403 `MODULE_LOCKED`.
@@ -555,7 +543,7 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 **Arquivos:** criar `apps/api/src/assessments/{assessments.controller.ts, exam.service.ts}`; teste em `apps/api/test/exam.e2e-spec.ts`
 
 **Interfaces:**
-- `POST /assessments/exam/start` → 200 `{ assessmentId, questions: [{ questionId, statement, options: string[] }] }`, com as opções já na ordem da variante. Exige `allLessonsDone` (senão 403 `LESSONS_INCOMPLETE`). Cria `Assessment{ type: EXAM, status: IN_PROGRESS, seed: deriveVariantSeed(VARIANT_SECRET, id), maxScore: 20, rubricVersion: 'exam.v1', aiModel: 'none' }`. O `id` é gerado com `randomUUID()` antes do insert; a seed fica gravada para auditoria e nunca vai ao cliente. A matrícula vai para `ASSESSING` via `transitionEnrollment`. Se já existe IN_PROGRESS, devolve a mesma prova (mesma seed); se está COMPLETED → 409 `ALREADY_SUBMITTED`.
+- `POST /assessments/exam/start` → 200 `{ assessmentId, questions: [{ questionId, statement, options: string[] }] }`, com as opções já na ordem da variante. Exige `allLessonsDone` (senão 403 `LESSONS_INCOMPLETE`). Cria `Assessment{ type: EXAM, status: IN_PROGRESS, seed: deriveVariantSeed(VARIANT_SECRET, id), maxScore: 20, rubricVersion: 'exam.v1', aiModel: 'none' }`. O `id` é gerado com `randomUUID()` antes do insert; a seed fica gravada para auditoria e nunca vai ao cliente. A matrícula vai para `ASSESSING` (validado por `assertTransition`). Se já existe IN_PROGRESS, devolve a mesma prova (mesma seed); se está COMPLETED → 409 `ALREADY_SUBMITTED`.
 - `POST /assessments/:id/submit { answers: [{ questionId, optionIndex, timeSpentMs }] }` → 200 `{ score, correct, total: 10 }`. Recalcula a variante pela seed, converte o índice exibido para o original (`optionOrder[optionIndex]`), grava `AssessmentAnswer`, `score = scoreExam` e `COMPLETED`. Uma questão fora da variante → 422.
 - `GET /assessments/:id` → `AssessmentView` (`dto.ts`): `{ id, type, status, score, maxScore, review?, turns? }`. Só para o dono; senão **404**.
 
@@ -573,7 +561,7 @@ it('start sem as aulas concluídas → 403 LESSONS_INCOMPLETE', ...);
 
 ### Tarefa 13: desafio prático [C · backend-engineer]
 
-**Arquivos:** criar `packages/domain/src/repo.ts` (`parseGithubUrl`, `selectFiles`, puros), `packages/integrations/src/github.ts` (`GithubClient`), `apps/api/src/assessments/practical.service.ts`, `apps/worker/src/processors/practical-review.ts`; testes em `packages/domain/src/repo.test.ts`, `apps/api/test/practical.e2e-spec.ts` e `apps/worker/src/processors/practical-review.test.ts`
+**Arquivos:** criar `packages/shared/src/repo.ts` (`parseGithubUrl`, `selectFiles`, puros), `apps/api/src/assessments/github.client.ts` (`GithubClient`), `apps/api/src/assessments/practical.service.ts`, `apps/api/src/jobs/processors/practical-review.ts`; testes em `packages/shared/src/repo.test.ts`, `apps/api/test/practical.e2e-spec.ts` e `apps/api/src/jobs/processors/practical-review.test.ts`
 
 **Interfaces:**
 ```ts
@@ -590,24 +578,24 @@ export class GithubClient {
 `selectFiles` exclui `node_modules/`, `dist/`, `build/`, `.next/`, `coverage/`, `.git/`, lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`), binários por extensão (`png jpg jpeg gif svg ico pdf zip woff woff2 ttf mp4 mp3`) e qualquer arquivo com mais de 40 KB. Prioridade: `README*` → manifestos (`package.json`, `tsconfig.json`, `docker-compose.yml`, `prisma/schema.prisma`) → os demais em ordem crescente de tamanho, até completar `maxBytes`.
 - `POST /assessments/practical { repoUrl }` → 202 `{ assessmentId }`. Exige a prova `COMPLETED` (senão 409 `EXAM_PENDING`). URL inválida, repositório privado ou inexistente → 422 `REPO_INVALID`. Cria `Assessment{ PRACTICAL, AWAITING_AI, maxScore: 30 }` + `PracticalSubmission{ commitSha, testResults: { status: 'skipped' } }` e enfileira `practical.review`. Uma segunda submissão → 409.
 - `POST /assessments/:id/retry` → só se `FAILED_AI`: reenfileira e volta para `AWAITING_AI`. Esse endpoint serve a todos os tipos.
-- Processor: busca os arquivos selecionados pelo `commitSha`, chama `practical-review` com `loadChallenge(slugDaMatrícula)` (enunciado + `rubric.md`, que define o que cada um dos 5 critérios significa naquela trilha) no system prompt, grava `aiReview` (a saída inteira), `score = scorePractical(rubric)` e `COMPLETED`.
+- Processor: busca os arquivos selecionados pelo `commitSha`, chama `practical-review` com `loadChallenge(slugDaMatrícula)` (enunciado + `rubrica.md`, que define o que cada um dos 5 critérios significa naquela trilha) no system prompt, grava `aiReview` (a saída inteira), `score = scorePractical(rubric)` e `COMPLETED`.
 
 - [ ] **Passo 1: Testes:** `parseGithubUrl('https://github.com/a/b.git')` → `{owner:'a',repo:'b'}`; `'https://gitlab.com/a/b'`, `'https://github.com/a/b/tree/x'` e `'javascript:…'` → null. `selectFiles` ignora lockfile e `node_modules` e respeita `maxBytes`. e2e com `GithubClient` falso: repositório privado → 422; antes da prova → 409; feliz → 202. Processor em mock → `COMPLETED` com score 24 (a fixture tem a rubrica 5/4/4/3/4). Aluno B consultando o prático do aluno A → 404.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat: desafio prático com code review da IA`
 
 ### Tarefa 14: entrevista em texto [C · backend-engineer]
 
-**Arquivos:** criar `apps/api/src/assessments/interview.service.ts`, `apps/worker/src/processors/interview-advance.ts`; testes em `apps/api/test/interview.e2e-spec.ts` e `apps/worker/src/processors/interview-advance.test.ts`
+**Arquivos:** criar `apps/api/src/assessments/interview.service.ts`, `apps/api/src/jobs/processors/interview-advance.ts`; testes em `apps/api/test/interview.e2e-spec.ts` e `apps/api/src/jobs/processors/interview-advance.test.ts`
 
 **Interfaces:**
-- `INTERVIEW_TURNS = 5` (em `domain/queues.ts`).
+- `INTERVIEW_TURNS = 5` (em `shared/queues.ts`).
 - `POST /assessments/interview/start` → 202 `{ assessmentId }`. Exige o prático `COMPLETED` (senão 409 `PRACTICAL_PENDING`). Cria `Assessment{ INTERVIEW, AWAITING_AI, maxScore: 35 }` e enfileira `interview.advance`. Se já existe, devolve o mesmo.
 - `POST /assessments/interview/:id/turn { text: 1..4000 }` → 202. Só é aceito com `status = IN_PROGRESS` e com o último turno vindo da IA; caso contrário → 409 `NOT_YOUR_TURN`. Grava o turno `CANDIDATE`, muda para `AWAITING_AI` e enfileira.
 - `GET /assessments/:id` (entrevista) inclui `turns: [{ turnNo, speaker, text }]`, sem `rubricScores`.
 - Processor `interview.advance`:
   1. Se o último turno é `CANDIDATE` sem `rubricScores`: `interview-score` → grava `rubricScores`. Se `consistencyFlag`, cria `IntegrityEvent{ type: 'inconsistency', severity: 'MED', payload: { turnNo, note } }`.
   2. Se há 5 respostas do candidato: `score = scoreInterview(...)` e `COMPLETED`.
-  3. Senão: `interview-question` com os arquivos do prático, o `aiReview.decisionPoints`, a seção "Foco da entrevista" do `rubric.md` da trilha e o histórico → turno `AI` e `IN_PROGRESS`.
+  3. Senão: `interview-question` com os arquivos do prático, o `aiReview.decisionPoints`, a seção "Foco da entrevista" do `rubrica.md` da trilha e o histórico → turno `AI` e `IN_PROGRESS`.
   
   É idempotente: reexecutar o job não duplica turnos (`@@unique([assessmentId, turnNo])`).
 
@@ -631,7 +619,7 @@ export class GithubClient {
 
 **Interfaces:**
 - `POST /enrollments/:id/finalize { shareEvidence: boolean }` → 200 `FinalizeResult = { result: 'passed' | 'failed', total, level: CertLevel | null, breakdown: ScoreBreakdown, failedStages: Stage[] }`. Só para o dono (senão 404). As 3 avaliações precisam estar `COMPLETED` (senão 409 `ASSESSMENTS_PENDING`).
-- Numa transação (status via `transitionEnrollment`, gravando `policyVersion`): `tracking = computeTrackingScore(...)` (média de `aiLevel` só entre os checks `DONE`), `computeFinalScore`, `shareEvidence`, status `CERTIFIED` ou `FAILED` e `finishedAt`. Se passou, enfileira `certificate.issue` com `jobId: cert-${enrollmentId}`.
+- Numa transação (status validado por `assertTransition`): `tracking = computeTrackingScore(...)` (média de `aiLevel` só entre os checks `DONE`), `computeFinalScore`, `shareEvidence`, status `CERTIFIED` ou `FAILED` e `finishedAt`. Se passou, enfileira `certificate.issue` com `jobId: cert-${enrollmentId}`.
 - É idempotente: se a matrícula já está `CERTIFIED` ou `FAILED`, devolve o mesmo resultado recalculado e não enfileira de novo.
 
 - [ ] **Passo 1: Testes:** cenário com notas 17/27/31/13 → `passed`, `distinction`, 1 job na fila; cenário com entrevista 17 → `failed`, `failedStages: ['interview']`, status FAILED e nova matrícula permitida; finalize duas vezes → mesmo body e 1 job só (Foco 4); com a entrevista pendente → 409.
@@ -639,20 +627,19 @@ export class GithubClient {
 
 ### Tarefa 17: emissão do certificado [A · backend-engineer]
 
-**Arquivos:** criar `apps/worker/src/{signing-key.ts, processors/certificate-issue.ts, certificate/build-payload.ts, render-pdf.ts, storage.ts, mailer.ts}`; testes ao lado
+**Arquivos:** criar `apps/api/src/jobs/{signing-key.ts, processors/certificate-issue.ts, certificate/build-payload.ts, render-pdf.ts, storage.ts, mailer.ts}`; testes ao lado
 
 **Interfaces:**
 ```ts
-export async function ensureSigningKey(prisma, privateKeyPem: string, keyId: string): Promise<void>; // upsert SigningKey ativo com publicKeyFromPrivate; roda no boot do worker
+export async function ensureSigningKey(prisma, privateKeyPem: string, keyId: string): Promise<void>; // upsert SigningKey ativo com publicKeyFromPrivate; roda no boot do processo de jobs
 export function buildCertificatePayload(i: { code: string; holder: string; trail: TrailSlug; level: CertLevel; breakdown: ScoreBreakdown; total: number; integrity: 'high'|'medium'|'low'; issuedAt: Date; keyId: string }): CertificatePayload;
-export async function renderCertificatePdf(i: { payload: CertificatePayload; trailName: string; verifyUrl: string }): Promise<Uint8Array>; // pdf-lib + PNG do QR (qrcode)
-export class Storage { putPdf(key: string, bytes: Uint8Array): Promise<string /* URL pública */> }  // @aws-sdk/client-s3
-export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl: string; pdfUrl: string }): Promise<void> } // nodemailer via SMTP_URL
+export async function renderCertificatePdf(i: { payload: CertificatePayload; trailName: string; verifyUrl: string }): Promise<Uint8Array>; // pdf-lib + PNG do QR (qrcode); determinístico (creationDate = issuedAt). Fica em apps/api/src/certificates/certificate-pdf.ts
+export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl: string; pdfUrl: string; pdf: Uint8Array }): Promise<void> } // nodemailer via SMTP_URL; PDF anexado + link
 ```
-- Processor: carrega a matrícula. Se já existe `Certificate`, retoma do que falta (PDF ou e-mail). Senão gera o código (`codePrefix` + `generatePublicCode(crypto.randomBytes)`, com nova tentativa em colisão), monta o payload, `signPayload` e cria o `Certificate{ status: VALID, … }`. Depois: PDF → `putPdf('certificates/{code}.pdf')` → `pdfUrl` → e-mail. `verifyUrl = ${PUBLIC_WEB_URL}/verify/{code}?m=qr` no QR e `?m=link` no e-mail.
+- Processor: carrega a matrícula. Se já existe `Certificate` com `emailedAt`, não faz nada; sem `emailedAt`, só reenvia o e-mail. Senão gera o código (`codePrefix` + `generatePublicCode(crypto.randomBytes)`, com nova tentativa em colisão), monta o payload, `signPayload` e cria o `Certificate{ status: VALID, … }`. Depois: renderiza o PDF em memória → e-mail com o PDF anexado e o link `${PUBLIC_WEB_URL}/api/certificates/{code}/pdf` → grava `emailedAt`. **O PDF não é guardado**: a rota da T18 gera de novo a cada download. `verifyUrl = ${PUBLIC_WEB_URL}/verify/{code}?m=qr` no QR e `?m=link` no e-mail.
 
-- [ ] **Passo 1: Testes:** `buildCertificatePayload` passa em `certificatePayloadSchema` e o `verifyPayload` da assinatura gravada é verdadeiro com a chave pública do `SigningKey`. O PDF começa com `%PDF`. Rodar o job duas vezes cria **1** certificado e **1** e-mail no Mailpit (consultado pela API do Mailpit em `:8025/api/v1/messages`). O texto do PDF contém o código.
-- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(worker): emissão do certificado assinado (PDF, QR, e-mail)`
+- [ ] **Passo 1: Testes:** `buildCertificatePayload` passa em `certificatePayloadSchema` e o `verifyPayload` da assinatura gravada é verdadeiro com a chave pública do `SigningKey`. O PDF começa com `%PDF`. Rodar o job duas vezes cria **1** certificado e **1** e-mail no Mailpit (consultado pela API do Mailpit em `:8025/api/v1/messages`). O texto do PDF contém o código e o PDF vai anexado. Duas renderizações da mesma entrada geram bytes iguais.
+- [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(jobs): emissão do certificado assinado (PDF, QR, e-mail)`
 
 ### Tarefa 18: verificação pública, chaves e revogação [A · backend-engineer]
 
@@ -661,6 +648,7 @@ export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl
 **Interfaces:**
 - `GET /verify/:code?m=qr|link|code` (público, throttle 60/min por IP). `normalizePublicCode` → null → 400 `INVALID_CODE`; inexistente → 404 `NOT_FOUND`. Grava um `VerificationLog{ method (padrão CODE), ipHash = sha256(ip + IP_HASH_SALT), userAgent }`. Responde `VerifyResponse = { status: 'VALID' | 'REVOKED', revokedReason: string | null, payload: CertificatePayload, signature, keyId, signatureValid: boolean, evidence: { repoUrl, commitSha, skills: string[], interviewExcerpts: { question, answer }[] }, verificationsCount: number }`. Os `interviewExcerpts` só vêm com `shareEvidence` (são 2: as perguntas com a maior soma de rubrica). **Nunca inclui e-mail nem IDs internos.**
 - `GET /.well-known/cert-keys.json` → `{ keys: [{ keyId, alg: 'Ed25519', publicKey, active }] }`.
+- `GET /certificates/:code/pdf` (público, throttle 20/min por IP) → `application/pdf` gerado na hora com `renderCertificatePdf`; revogado → PDF com a faixa "REVOGADO".
 - `POST /admin/certificates/:code/revoke { reason: 5..300 }` (ADMIN) → 200; o certificado fica `REVOKED` e a matrícula também.
 
 - [ ] **Passo 1: Testes**
@@ -674,6 +662,7 @@ it('payload adulterado no banco → signatureValid false (Foco 3)', async () => 
 it('a resposta não contém e-mail nem id interno (Foco 5)', () => { expect(JSON.stringify(body)).not.toMatch(/@|enrollmentId|"id"/); });
 it('cada consulta grava um VerificationLog com method QR quando m=qr', ...);
 it('revogação por ADMIN → status REVOKED com motivo; STUDENT → 403', ...);
+it('GET /certificates/:code/pdf → 200 application/pdf começando com %PDF; inexistente → 404', ...);
 it('código com verificador errado → 400 INVALID_CODE', ...);
 ```
 A API remonta o payload a partir das colunas do certificado (não de um JSON gravado), então a adulteração aparece na verificação.
@@ -719,7 +708,7 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 **Arquivos:** criar `src/app/avaliacao/{prova,pratico,entrevista}/page.tsx` e os componentes em `src/components/assessment/`; teste em `e2e/avaliacao.spec.ts`
 
 - Prova: uma questão por vez, mede `timeSpentMs` por questão, revisão no fim e "Enviar" com confirmação; o botão fica desabilitado depois do primeiro clique. Usa `useIntegrityCapture`.
-- Prático: o enunciado da trilha da matrícula, vindo de `challenges/<slug>/README.md` via `loadChallenge` (server component, renderizado como markdown; os `samples/` aparecem como links para download), o campo da URL com validação local (mesma regex da T13, importada de `@cp/domain`), o 422 com a mensagem "Repositório não encontrado ou privado", e depois polling até mostrar a rubrica, os comentários e as habilidades.
+- Prático: o enunciado da trilha da matrícula, vindo de `GET /trails/:slug/challenge` (renderizado como markdown; as amostras aparecem como links para download), o campo da URL com validação local (mesma regex da T13, importada de `@cp/shared`), o 422 com a mensagem "Repositório não encontrado ou privado", e depois polling até mostrar a rubrica, os comentários e as habilidades.
 - Entrevista: interface de chat. O campo fica travado enquanto `AWAITING_AI` (mostra "A IA está lendo sua resposta…"); mostra o contador "Pergunta n de 5". Usa `useIntegrityCapture`.
 
 - [ ] **Passo 1: Testes (Playwright mockado):** a prova envia as respostas na ordem exibida e mostra "Você acertou 7 de 10"; duplo clique em Enviar → 1 requisição; o prático com a URL `gitlab.com` não chama a API; a entrevista trava o campo enquanto espera e libera na pergunta seguinte; depois da 5ª resposta, mostra "Ver resultado"; axe nos 3 viewports.
@@ -744,7 +733,7 @@ export async function verifyInBrowser(payload: CertificatePayload, signatureB64u
 
 ### Tarefa 23: E2E ponta a ponta (stack real, IA mockada) [A · frontend-engineer]
 
-**Arquivos:** criar `apps/web/e2e/jornada-completa.spec.ts`, `apps/web/playwright.config.ts` (projetos `desktop-1440`, `tablet-768`, `mobile-390`; `webServer` sobe api, worker e web com `AI_MODE=mock`, banco de teste e seed)
+**Arquivos:** criar `apps/web/e2e/jornada-completa.spec.ts`, `apps/web/playwright.config.ts` (projetos `desktop-1440`, `tablet-768`, `mobile-390`; `webServer` sobe api, jobs e web com `AI_MODE=mock`, banco de teste e seed)
 
 - [ ] **Passo 1: Teste:** cadastro → trilha Full Stack → 6 aulas concluídas com checagem → prova (lê a variante e responde) → prático com um repositório público de exemplo (`GithubClient` aponta para um servidor falso via `GITHUB_API_URL`) → 5 turnos de entrevista → finalize → código aparece → abre `/verify/{code}` → "Válido" e "Assinatura verificada no seu navegador". O e-mail chega no Mailpit. Roda axe em cada página visitada.
 - [ ] **Passo 1b: Smoke das outras trilhas** (`e2e/trilhas.spec.ts`): para `ai-engineer` e `data-engineer`, um aluno novo se matricula, vê 2 módulos com 3 aulas, abre uma aula (todas as seções renderizadas), e a página do prático mostra o enunciado daquela trilha.
@@ -752,7 +741,7 @@ export async function verifyInBrowser(payload: CertificatePayload, signatureB64u
 
 ### Tarefa 24: deploy final, revisão de segurança e documentação [A + todos · backend-engineer + humano]
 
-- [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; o worker sobe com `AI_MODE=live`; o humano configura a chave de assinatura e o Resend (SMTP) no painel.
+- [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; o processo de jobs sobe com `AI_MODE=live`; o humano configura a chave de assinatura e o Resend (SMTP) no painel.
 - [ ] **Passo 1b:** `pnpm content:check --require-complete` sem problemas nas 3 trilhas; 60 questões com `reviewed: true` no banco de produção.
 - [ ] **Passo 2:** rodar o **security-auditor** e `/security-review` no diff completo; o backend-engineer e o frontend-engineer corrigem os achados nas próprias áreas.
 - [ ] **Passo 3:** smoke test em produção com uma conta real: jornada completa; escanear o QR do PDF num celular abre `/verify` e mostra "Válido".
@@ -763,13 +752,13 @@ export async function verifyInBrowser(payload: CertificatePayload, signatureB64u
 
 | Tarefa | Trilha | Dono | Pastas (exclusivas) |
 |---|---|---|---|
-| T25 | Full Stack Engineer | C | `content/full-stack-engineer/**`, `challenges/full-stack-engineer/**` |
-| T26 | AI Engineer | B | `content/ai-engineer/**`, `challenges/ai-engineer/**` |
-| T27 | Data Engineer | A | `content/data-engineer/**`, `challenges/data-engineer/**` |
+| T25 | Full Stack Engineer | C | `content/full-stack-engineer/**` |
+| T26 | AI Engineer | B | `content/ai-engineer/**` |
+| T27 | Data Engineer | A | `content/data-engineer/**` |
 
 Ninguém mais edita essas pastas, então os três PRs nunca conflitam. Módulos, aulas e desafios estão definidos na ADR 0009.
 
-- [ ] **Passo 1: Aulas.** Escrever as 6 aulas em `lessons/*.md` com todas as seções de `LESSON_SECTIONS`:
+- [ ] **Passo 1: Aulas.** Escrever as 6 aulas em `aulas/*.md` com todas as seções de `LESSON_SECTIONS`:
   - **Objetivo:** 1 frase do que o aluno sabe fazer ao final.
   - **Explicação:** 400–900 palavras, com a teoria depois de um exemplo concreto.
   - **Exemplo:** código ou SQL real, executável e comentado.
@@ -778,7 +767,7 @@ Ninguém mais edita essas pastas, então os três PRs nunca conflitam. Módulos,
   - **Resumo para a IA:** 5–8 bullets com o que uma boa explicação precisa conter. É o gabarito da checagem.
   
   Vídeo opcional (`contentUrl` do YouTube, conferido manualmente).
-- [ ] **Passo 2: Desafio.** `challenges/<slug>/README.md` com `CHALLENGE_SECTIONS`, `rubric.md` com `RUBRIC_SECTIONS` (o que é 0, 3 e 5 em cada critério, naquela trilha) e `samples/` com dados públicos (Data Engineer: o CSV sujo de exemplo; AI Engineer: o conjunto de documentos + perguntas de avaliação; Full Stack: o contrato da API esperado).
-- [ ] **Passo 3: Questões.** `AI_MODE=live pnpm --filter worker gen:questions --trail <slug>` → revisar **uma a uma**: alternativa correta inequívoca, distratores plausíveis, sem pegadinha de digitação, coerente com as aulas. Marcar `reviewed: true`.
+- [ ] **Passo 2: Desafio.** `content/<slug>/desafio.md` com `CHALLENGE_SECTIONS`, `rubrica.md` com `RUBRIC_SECTIONS` (o que é 0, 3 e 5 em cada critério, naquela trilha) e `amostras/` com dados públicos (Data Engineer: o CSV sujo de exemplo; AI Engineer: o conjunto de documentos + perguntas de avaliação; Full Stack: o contrato da API esperado).
+- [ ] **Passo 3: Questões.** `AI_MODE=live pnpm --filter api gen:questions --trail <slug>` → revisar **uma a uma**: alternativa correta inequívoca, distratores plausíveis, sem pegadinha de digitação, coerente com as aulas. Marcar `reviewed: true`.
 - [ ] **Passo 4: Verificar.** `pnpm content:check --require-complete --trail <slug>` → sem problemas; `pnpm db:seed` → 6 aulas e 20 questões revisadas da trilha; ler uma aula renderizada no web.
 - [ ] **Passo 5: Commit + PR** `content(<slug>): aulas, desafio e questões revisadas`. Um **outro** membro do time revisa o conteúdo no D6 (revisão cruzada; ver Agenda).

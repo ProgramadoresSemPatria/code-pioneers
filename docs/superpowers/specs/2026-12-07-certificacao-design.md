@@ -55,7 +55,7 @@ Público da demo: os jurados do hackathon, no papel de "empresa que recebe um ce
 |---|---|---|
 | (A) App Next.js único (fullstack) | 1 deploy, menos infra, mais tempo para features | front e back no mesmo pacote |
 | (B) Next + API Fastify separada | separação clara | 2 deploys, CORS, auth entre serviços |
-| **(C) Monorepo Next + NestJS + worker BullMQ — escolhida pelo time** | separação por app que combina com 3 pessoas; IA fora do request (sem timeout no palco); `packages/shared` garante o mesmo contrato e a mesma assinatura nos dois lados | mais infraestrutura no dia 1; NestJS tem mais cerimônia |
+| **(C) Monorepo Next + NestJS + worker BullMQ — escolhida pelo time** | separação por app que combina com 3 pessoas; IA fora do request (sem timeout no palco); `packages/domain` garante o mesmo contrato e a mesma assinatura nos dois lados | mais infraestrutura no dia 1; NestJS tem mais cerimônia |
 
 O time escolheu C no documento revisado. O risco de infraestrutura é mitigado concentrando o setup no dia 1 (ver §9).
 
@@ -90,7 +90,7 @@ Um módulo com `unlockRequiresModuleId` libera quando **todas as aulas** do mód
 | Entrevista com IA | 35 | 17,5 |
 | Acompanhamento | 15 | 7,5 |
 
-Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qualquer** etapa → `FAILED`, mesmo com total ≥ 70. As notas de etapa ficam com 1 casa decimal; o total é a soma arredondada para 1 casa. A função pura `computeFinalScore(breakdown) → { total, level | null, failedStages[] }` vive em `packages/shared`.
+Total ≥ 70 → `APPROVED`; ≥ 85 → `DISTINCTION`. Abaixo do mínimo em **qualquer** etapa → `FAILED`, mesmo com total ≥ 70. As notas de etapa ficam com 1 casa decimal; o total é a soma arredondada para 1 casa. A função pura `computeFinalScore(breakdown) → { total, level | null, failedStages[] }` vive em `packages/domain`.
 
 **Como cada etapa vira nota** *(decisões minhas)*:
 - **Prova:** 10 questões; nota = acertos / 10 × 20.
@@ -174,9 +174,9 @@ Seed: as 3 trilhas (passingScore 70); para Full Stack, 2 módulos × 3 aulas e 2
 
 ## 9. Ordem de implementação, donos e riscos
 
-**Ordem** (do spec): setup (monorepo, compose, Prisma + migration + seed) → auth → matrícula → aulas/tracking → prova → (prático + entrevista) → finalização → certificado → /verify. `packages/shared` (nota, código, assinatura, PRNG, schemas) pode ser feito em paralelo desde o dia 1, porque são funções puras com testes.
+**Ordem** (do spec): setup (monorepo, compose, Prisma + migration + seed) → auth → matrícula → aulas/tracking → prova → (prático + entrevista) → finalização → certificado → /verify. `packages/domain` (nota, código, assinatura, PRNG, schemas) pode ser feito em paralelo desde o dia 1, porque são funções puras com testes.
 
-**Donos** (regras globais): `apps/api`, `apps/worker` e `packages/shared` → backend-engineer; `apps/web` → frontend-engineer; security-auditor audita auth, `/verify`, upload, assinatura e dependências antes do PR; o reviewer fecha cada etapa. Um arquivo tem um dono por tarefa.
+**Donos** (regras globais): `apps/api`, `apps/worker` e `packages/*` → backend-engineer; `apps/web` → frontend-engineer; security-auditor audita auth, `/verify`, upload, assinatura e dependências antes do PR; o reviewer fecha cada etapa. Um arquivo tem um dono por tarefa.
 
 **Riscos**
 1. **Infraestrutura no dia 1** (NestJS + BullMQ + MinIO + compose + deploy). Mitigação: setup e deploy no dia 1, sem features; um "hello job" ponta a ponta, local e em produção, antes de seguir.

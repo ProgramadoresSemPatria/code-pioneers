@@ -2,7 +2,7 @@
   "name": "code-pioneers",
   "private": true,
   "packageManager": "pnpm@12.4.1",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",

@@ -58,7 +58,7 @@ Depois disso:
 | `content/full-stack-engineer/**` | C |
 | `docs/**` | quem muda a decisão (uma ADR nova não conflita) |
 
-Os testes ficam ao lado do código e têm o mesmo dono. Os `apps/api/test/<feature>.e2e-spec.ts` são do dono da feature.
+Os testes ficam ao lado do código e têm o mesmo dono. **Exceção:** os testes de `packages/shared` ficam em `packages/shared/test/`, espelhando `src/` (ADR 0011); o dono do arquivo testado é o dono do teste. Os `apps/api/test/<feature>.e2e-spec.ts` são do dono da feature.
 
 ## Regras anti-conflito
 

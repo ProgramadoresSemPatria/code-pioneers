@@ -1,8 +1,11 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { loadDevEnv } from './common/load-dev-env';
 import { JobsModule } from './jobs/jobs.module';
 import { createSystemWorker } from './jobs/queues';
+
+loadDevEnv();
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.createApplicationContext(JobsModule);

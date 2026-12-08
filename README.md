@@ -94,6 +94,7 @@ pnpm dev                        # web :3000 · api :4000 · jobs
 ```
 
 - Sem chave da Anthropic? Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo.
+- Copie `.env.example` para `.env` (`cp .env.example .env`) e rode `pnpm dev`: a api e os jobs carregam o `.env` da raiz sozinhos em dev (variável já definida no shell tem prioridade; em produção nada é carregado). O processo de jobs recusa subir sem `AI_MODE` (`live` ou `mock`).
 - Testes: `pnpm test` · `pnpm test:e2e` · `pnpm e2e`.
 
 ## Rodando localmente

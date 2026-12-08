@@ -1,0 +1,4 @@
+{
+  "question": "Por que você escolheu essa abordagem para tratar falhas na camada de persistência?",
+  "refersTo": "src/db/repository.ts"
+}

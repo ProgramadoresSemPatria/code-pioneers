@@ -1,0 +1,64 @@
+{
+  "slug": "data-engineer",
+  "name": "Data Engineer",
+  "description": "Modelagem, SQL analítico, qualidade de dados, ETL/ELT e observabilidade.",
+  "modules": [
+    {
+      "key": "fundamentos",
+      "title": "Fundamentos",
+      "position": 1,
+      "lessons": [
+        {
+          "key": "fund-1",
+          "title": "Modelagem relacional e dimensional",
+          "type": "TEXT",
+          "durationSec": 600,
+          "file": "aulas/fund-1.md"
+        },
+        {
+          "key": "fund-2",
+          "title": "SQL analítico",
+          "type": "TEXT",
+          "durationSec": 720,
+          "file": "aulas/fund-2.md"
+        },
+        {
+          "key": "fund-3",
+          "title": "Qualidade de dados",
+          "type": "TEXT",
+          "durationSec": 840,
+          "file": "aulas/fund-3.md"
+        }
+      ]
+    },
+    {
+      "key": "nivel-1",
+      "title": "Nível 1",
+      "position": 2,
+      "unlockMinScore": 3,
+      "lessons": [
+        {
+          "key": "n1-1",
+          "title": "ETL/ELT e idempotência",
+          "type": "TEXT",
+          "durationSec": 780,
+          "file": "aulas/n1-1.md"
+        },
+        {
+          "key": "n1-2",
+          "title": "Cargas incrementais e orquestração",
+          "type": "TEXT",
+          "durationSec": 900,
+          "file": "aulas/n1-2.md"
+        },
+        {
+          "key": "n1-3",
+          "title": "Observabilidade e contratos de dados",
+          "type": "TEXT",
+          "durationSec": 1020,
+          "file": "aulas/n1-3.md"
+        }
+      ]
+    }
+  ]
+}

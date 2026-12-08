@@ -1,0 +1,64 @@
+{
+  "slug": "full-stack-engineer",
+  "name": "Full Stack Engineer",
+  "description": "API REST, autenticação, banco relacional, segurança, testes e escala.",
+  "modules": [
+    {
+      "key": "fundamentos",
+      "title": "Fundamentos",
+      "position": 1,
+      "lessons": [
+        {
+          "key": "fund-1",
+          "title": "HTTP e REST na prática",
+          "type": "TEXT",
+          "durationSec": 600,
+          "file": "aulas/fund-1.md"
+        },
+        {
+          "key": "fund-2",
+          "title": "Autenticação e sessões",
+          "type": "TEXT",
+          "durationSec": 720,
+          "file": "aulas/fund-2.md"
+        },
+        {
+          "key": "fund-3",
+          "title": "Banco relacional e modelagem",
+          "type": "TEXT",
+          "durationSec": 840,
+          "file": "aulas/fund-3.md"
+        }
+      ]
+    },
+    {
+      "key": "nivel-1",
+      "title": "Nível 1",
+      "position": 2,
+      "unlockMinScore": 3,
+      "lessons": [
+        {
+          "key": "n1-1",
+          "title": "Segurança web essencial (OWASP)",
+          "type": "TEXT",
+          "durationSec": 780,
+          "file": "aulas/n1-1.md"
+        },
+        {
+          "key": "n1-2",
+          "title": "Testes e qualidade",
+          "type": "TEXT",
+          "durationSec": 900,
+          "file": "aulas/n1-2.md"
+        },
+        {
+          "key": "n1-3",
+          "title": "Escala: índices, cache e filas",
+          "type": "TEXT",
+          "durationSec": 1020,
+          "file": "aulas/n1-3.md"
+        }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "rewriteRelativeImportExtensions": true,
     "noEmit": true,
     "paths": { "@cp/shared/*": ["./packages/shared/src/*"] }
   }

@@ -1,0 +1,161 @@
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { CHALLENGE_SECTIONS, LESSON_SECTIONS } from '@cp/shared/content';
+import type { TrailSlug } from '@cp/shared/public-code';
+import { ContentService } from './content.service';
+
+const SLUGS: TrailSlug[] = ['full-stack-engineer', 'ai-engineer', 'data-engineer'];
+
+describe('ContentService (conteúdo real do repositório)', () => {
+  const service = new ContentService();
+
+  it('listTrailSlugs lista as 3 trilhas', () => {
+    expect(service.listTrailSlugs().sort()).toEqual([...SLUGS].sort());
+  });
+
+  it('loadTrail lê os 3 esqueletos (2 módulos × 3 aulas, sem aulas escritas)', () => {
+    for (const slug of SLUGS) {
+      const t = service.loadTrail(slug);
+      expect(t.manifest.slug).toBe(slug);
+      expect(t.manifest.modules).toHaveLength(2);
+      expect(t.manifest.modules.flatMap((m) => m.lessons)).toHaveLength(6);
+      expect(t.manifest.modules[1]!.unlockMinScore).toBe(3);
+      expect(t.lessons).toEqual({});
+      expect(t.questions).toBeNull();
+    }
+  });
+
+  it('loadChallenge lê o desafio com as 5 seções', () => {
+    for (const slug of SLUGS) {
+      const c = service.loadChallenge(slug);
+      for (const s of CHALLENGE_SECTIONS) expect(c.desafio).toContain(`## ${s}`);
+      expect(c.rubrica).toBeNull();
+      expect(c.amostras).toEqual([]);
+    }
+  });
+
+  it('checkContent({ requireComplete: false }) não acusa aula ainda não escrita', () => {
+    const r = service.checkContent({ requireComplete: false });
+    expect(r.map((x) => x.slug).sort()).toEqual([...SLUGS].sort());
+    for (const x of r) expect(x.problems).toEqual([]);
+  });
+
+  it('checkContent({ requireComplete: true }) acusa aulas, questões e rubrica', () => {
+    const r = service.checkContent({ requireComplete: true });
+    for (const x of r) {
+      expect(x.problems.filter((p) => p.includes('aulas/')).length).toBe(6);
+      expect(x.problems.some((p) => p.includes('questoes.json'))).toBe(true);
+      expect(x.problems.some((p) => p.includes('rubrica.md'))).toBe(true);
+    }
+  });
+
+  it('checkContent filtra por trilha', () => {
+    const r = service.checkContent({ requireComplete: true, trail: 'ai-engineer' });
+    expect(r.map((x) => x.slug)).toEqual(['ai-engineer']);
+  });
+
+  it('recusa slug que tenta sair da raiz content/', () => {
+    expect(() => service.loadTrail('../..' as TrailSlug)).toThrow();
+    expect(() => service.loadChallenge('../../etc' as TrailSlug)).toThrow();
+  });
+});
+
+describe('ContentService (raiz temporária)', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  const lessons = (p: string) => [1, 2, 3].map((i) => ({
+    key: `${p}-${i}`,
+    title: `Aula ${p}${i}`,
+    type: 'TEXT',
+    durationSec: 600,
+    file: `aulas/${p}-${i}.md`,
+  }));
+  const manifest = (file?: string) => {
+    const m = {
+      slug: 'data-engineer',
+      name: 'Data',
+      description: 'd',
+      modules: [
+        { key: 'fundamentos', title: 'F', position: 1, lessons: lessons('fund') },
+        { key: 'nivel-1', title: 'N', position: 2, unlockMinScore: 3, lessons: lessons('n1') },
+      ],
+    };
+    if (file) m.modules[0]!.lessons[0]!.file = file;
+    return m;
+  };
+
+  function setup(opts: { files?: Record<string, string>; manifestFile?: string; desafio?: string }) {
+    const root = mkdtempSync(join(tmpdir(), 'cp-content-'));
+    dirs.push(root);
+    const dir = join(root, 'data-engineer');
+    mkdirSync(join(dir, 'aulas'), { recursive: true });
+    writeFileSync(join(dir, 'trail.json'), JSON.stringify(manifest(opts.manifestFile)));
+    writeFileSync(
+      join(dir, 'desafio.md'),
+      opts.desafio ?? CHALLENGE_SECTIONS.map((s) => `## ${s}\nx`).join('\n'),
+    );
+    for (const [name, body] of Object.entries(opts.files ?? {})) writeFileSync(join(dir, name), body);
+    return new ContentService(root);
+  }
+
+  it('lê a aula escrita e acusa seções faltando mesmo sem requireComplete', () => {
+    const s = setup({ files: { 'aulas/fund-1.md': '## Objetivo\nso isso' } });
+    expect(s.loadTrail('data-engineer').lessons['fund-1']).toContain('Objetivo');
+    const [r] = s.checkContent({ requireComplete: false });
+    expect(r!.problems).toHaveLength(1);
+    expect(r!.problems[0]).toContain('Explicação');
+  });
+
+  it('aula completa não gera problema', () => {
+    const full = LESSON_SECTIONS.map((x) => `## ${x}\nx`).join('\n');
+    const s = setup({ files: { 'aulas/fund-1.md': full } });
+    expect(s.checkContent({ requireComplete: false })[0]!.problems).toEqual([]);
+  });
+
+  it('desafio sem seções gera problema; trail.json inválido também', () => {
+    const s = setup({ desafio: '## Contexto\nx' });
+    const [r] = s.checkContent({ requireComplete: false });
+    expect(r!.problems.some((p) => p.includes('desafio.md'))).toBe(true);
+    const bad = setup({});
+    writeFileSync(join(dirs.at(-1)!, 'data-engineer', 'trail.json'), '{"slug":"data-engineer"}');
+    expect(bad.checkContent({ requireComplete: false })[0]!.problems[0]).toContain('trail.json');
+  });
+
+  it('recusa symlink de aula para fora da raiz e o checkContent acusa', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'cp-outside-'));
+    dirs.push(outside);
+    writeFileSync(join(outside, 'segredo.md'), '## Objetivo\nsegredo');
+    const s = setup({});
+    symlinkSync(join(outside, 'segredo.md'), join(dirs.at(-1)!, 'data-engineer', 'aulas', 'fund-1.md'));
+    expect(() => s.loadTrail('data-engineer')).toThrow(/fora da raiz/);
+    const [r] = s.checkContent({ requireComplete: false });
+    expect(r!.problems.some((p) => p.includes('symlink') || p.includes('fora da raiz'))).toBe(true);
+  });
+
+  it('recusa pasta da trilha que é symlink para fora da raiz', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'cp-outside-'));
+    dirs.push(outside);
+    const root = mkdtempSync(join(tmpdir(), 'cp-content-'));
+    dirs.push(root);
+    symlinkSync(outside, join(root, 'data-engineer'));
+    const s = new ContentService(root);
+    expect(() => s.loadChallenge('data-engineer')).toThrow(/fora da raiz/);
+  });
+
+  it('loadTrail recusa manifest.slug diferente da pasta', () => {
+    const s = setup({});
+    const p = join(dirs[0]!, 'data-engineer', 'trail.json');
+    writeFileSync(p, JSON.stringify({ ...manifest(), slug: 'ai-engineer' }));
+    expect(() => s.loadTrail('data-engineer')).toThrow(/slug/);
+  });
+
+  it('recusa caminho de aula fora de content/ mesmo que o manifesto escape', () => {
+    const s = setup({ manifestFile: '../../fora.md' });
+    expect(() => s.loadTrail('data-engineer')).toThrow();
+  });
+});

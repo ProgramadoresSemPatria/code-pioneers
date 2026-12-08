@@ -1,5 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  test: { name: 'shared', environment: 'node', passWithNoTests: true },
+  test: {
+    name: 'shared',
+    environment: 'node',
+    include: ['test/**/*.test.ts'],
+    passWithNoTests: true,
+  },
 });

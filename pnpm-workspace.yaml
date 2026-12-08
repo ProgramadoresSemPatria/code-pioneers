@@ -1,0 +1,21 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm bloqueia scripts de build por padrão; só estes pacotes podem rodar.
+allowBuilds:
+  '@prisma/engines': true
+  '@swc/core': true
+  argon2: true
+  esbuild: true
+  prisma: true
+  # opcional do BullMQ (acelera msgpack); sem ele cai para JS puro
+  msgpackr-extract: false
+
+# Quarentena de 1 dia para versões recém-publicadas (sem exceções).
+minimumReleaseAge: 1440
+
+# GHSA-7589-6fvf-x4pw (effect, via prisma) e minimatch: forçam versões corrigidas.
+overrides:
+  effect: '^3.22.6'
+  minimatch: '^11.0.10'

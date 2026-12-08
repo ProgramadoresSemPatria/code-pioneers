@@ -96,6 +96,19 @@ pnpm dev                        # web :3000 · api :4000 · jobs
 - Sem chave da Anthropic? Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo.
 - Testes: `pnpm test` · `pnpm test:e2e` · `pnpm e2e`.
 
+## Rodando localmente
+
+```bash
+POSTGRES_PORT=5435 docker compose up -d   # Postgres + Redis (omita POSTGRES_PORT se a 5432 estiver livre)
+pnpm install
+pnpm test                                  # unitários (a fila precisa do Redis em localhost:6379)
+pnpm test:e2e                              # testes da API
+```
+
+- `POSTGRES_PORT` e `REDIS_PORT` só mudam a porta publicada no host pelo `docker-compose.yml` (padrões 5432 e 6379). Se mudar a do Postgres, ajuste a porta em `DATABASE_URL` no seu `.env`.
+- Os testes não dependem do `.env`: usam `REDIS_URL` se existir e, senão, `redis://localhost:6379`.
+- Node 22 (`.nvmrc`). O Prisma avisa em versões de Node fora de 20.19+/22.12+/24+.
+
 ## Screenshots
 
 _Adicionadas na entrega._

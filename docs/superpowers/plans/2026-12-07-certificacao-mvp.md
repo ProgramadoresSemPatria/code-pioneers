@@ -4,9 +4,9 @@
 
 **Objetivo:** entregar, em 6 dias, o MVP navegável ponta a ponta: registro → **uma das 3 trilhas** (Full Stack, AI Engineer, Data Engineer, todas com conteúdo completo) → aulas com checagem por IA → prova com variante → desafio prático com review da IA → entrevista sobre o próprio código → nota → certificado assinado (PDF + QR + e-mail) → `/verify` público.
 
-**Arquitetura:** monorepo pnpm com `apps/web` (Next.js), `apps/api` (NestJS), `apps/worker` (BullMQ), `packages/db` (Prisma) `packages/domain` (camada de domínio pura, sem IO: nota e política versionada, código, assinatura, variante, integridade, transições de estado, schemas) e `packages/integrations` (clientes de rede compartilhados: GitHub). Camadas, invariantes e decisões estão em `docs/architecture.md` e `docs/decisions/`. A API nunca chama a IA: ela grava o estado e enfileira um job, o worker processa e o front acompanha o resultado por polling.
+**Arquitetura:** monorepo pnpm com `apps/web` (Next.js), `apps/api` (NestJS), `apps/worker` (fila pg-boss sobre o próprio Postgres), `packages/db` (Prisma) `packages/domain` (camada de domínio pura, sem IO: nota e política versionada, código, assinatura, variante, integridade, transições de estado, schemas) e `packages/integrations` (clientes de rede compartilhados: GitHub). Camadas, invariantes e decisões estão em `docs/architecture.md` e `docs/decisions/`. A API nunca chama a IA: ela grava o estado e enfileira um job, o worker processa e o front acompanha o resultado por polling.
 
-**Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, Redis 7 + BullMQ, `@anthropic-ai/sdk`, pdf-lib, qrcode, nodemailer (SMTP: Mailpit local / Resend prod), `@aws-sdk/client-s3` (MinIO local), Vitest, Supertest, Playwright + `@axe-core/playwright`.
+**Tech stack:** Node 22 LTS, pnpm 9, TypeScript strict, Next.js (App Router) + Tailwind, NestJS, Prisma + PostgreSQL 16, pg-boss (fila no Postgres), `@anthropic-ai/sdk`, pdf-lib, qrcode, nodemailer (SMTP: Mailpit local / Brevo grátis em prod), Vitest, Supertest, Playwright + `@axe-core/playwright`.
 
 **Spec:** `docs/superpowers/specs/2026-12-07-certificacao-design.md` (prevalece; resumido em `docs/product.md` e `docs/architecture.md`, decisões em `docs/decisions/0001…0007`) + `docs/superpowers/specs/2026-12-07-spec-original.md` (modelo de dados e endpoints).
 
@@ -18,7 +18,8 @@
 - Código público: `TL(FS|AI|DE)AA-XXXX-XXXX-XXXX`. O prefixo é literal; o corpo usa Crockford `0123456789ABCDEFGHJKMNPQRSTVWXYZ` e o último caractere é o verificador Luhn mod 32.
 - Payload assinado = exatamente as chaves `code, holder, trail, level, score{total,exam,practical,interview,tracking}, integrity, issuedAt, keyId`. JSON canônico com chaves ordenadas; Ed25519; assinatura em base64url; `payloadHash` = SHA-256 hex.
 - Modelo de IA: `AI_MODEL` (padrão `claude-opus-5-5`); saída sempre validada por schema Zod de `@cp/domain`. Com `AI_MODE=mock`, o worker usa as fixtures (para testes, E2E e plano B da demo).
-- **A API nunca chama a Anthropic.** Toda chamada à IA passa pelo BullMQ: 3 tentativas, backoff exponencial começando em 2000 ms; depois disso o status vira `FAILED_AI`.
+- **Somente serviços e bibliotecas gratuitos** (ADR 0010): Vercel Hobby (web), Koyeb free instance (api + worker no mesmo processo; Render free como alternativa), Neon free (Postgres, que também é a fila), Brevo free (SMTP, 300 e-mails/dia), PDF gerado sob demanda (sem storage). Única exceção pendente de decisão: a API da Anthropic (ver ADR 0010).
+- **A API nunca chama a Anthropic.** Toda chamada à IA passa pela fila pg-boss: 3 tentativas, backoff exponencial começando em 2000 ms; depois disso o status vira `FAILED_AI`.
 - Agentes **não leem nem escrevem `.env`**: só `.env.example`, sem valores reais. Quem preenche os segredos é o humano.
 - Toda dependência nova é justificada na descrição do PR (nome, mantenedor, downloads, alternativa). As já aprovadas são as do Tech stack acima, mais `argon2`, `@nestjs/jwt`, `@nestjs/throttler`, `cookie-parser` e `zod`.
 - Sem push em `main`: um branch por dia (`feat/d1-fundacao`, `feat/d2-...`) e um PR ao fim do dia.
@@ -96,14 +97,14 @@ Contrato entre as trilhas: os schemas de `packages/domain/src/dto.ts` (Tarefa 8 
 
 **Arquivos:**
 - Criar: `package.json`, `pnpm-workspace.yaml` (`apps/*`, `packages/*`), `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), `eslint.config.mjs`, `.prettierrc`, `vitest.workspace.ts`, `.gitignore` (inclui `.env`, `.env.*` exceto `.env.example`), `.nvmrc` (`22`), `docker-compose.yml`, `.env.example`
-- Criar: `apps/api` (Nest com `GET /health` → `{ ok: true }`), `apps/worker` (`main.ts` conecta no Redis e registra o job `system.ping`, que responde `pong`), `packages/domain`, `packages/integrations` e `packages/db` vazios com `index.ts`
+- Criar: `apps/api` (Nest com `GET /health` → `{ ok: true }`), `apps/worker` (exporta `startWorkers(boss: PgBoss): Promise<void>`, que registra o job `system.ping` → `pong`; `main.ts` roda sozinho localmente; em produção a api chama `startWorkers` no mesmo processo quando `RUN_WORKER=true`), `packages/domain`, `packages/integrations` e `packages/db` vazios com `index.ts`
 - Teste: `apps/api/test/health.e2e-spec.ts`, `apps/worker/src/queues.test.ts`
 
 **Interfaces:**
 - Instala **de uma vez** todas as dependências do MVP (Tech stack + aprovadas nas Restrições globais), para o lockfile não ser disputado depois.
 - Produz: os scripts da raiz `pnpm dev | build | lint | typecheck | test | test:e2e | db:migrate | db:seed | content:check`, e os aliases `@cp/domain`, `@cp/domain/node`, `@cp/integrations` e `@cp/db`. Uma regra de lint (`no-restricted-imports`) impede `packages/domain` de importar `@cp/db`, `@cp/integrations`, `node:fs` ou `node:net`.
-- `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `redis:7` (6379), `minio` (9000/9001, cria o bucket `certificates`), `axllent/mailpit` (1025/8025).
-- `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, REDIS_URL, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_BASE_URL, SMTP_URL, MAIL_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
+- `docker-compose.yml`: `postgres:16` (porta 5432; bancos `code_pioneers` e `code_pioneers_test`, criados por um script de init), `axllent/mailpit` (1025/8025). Nada mais: sem Redis e sem storage.
+- `.env.example` (só as chaves, com valores locais óbvios e nenhum segredo): `DATABASE_URL, DATABASE_URL_TEST, RUN_WORKER, JWT_SECRET, COOKIE_SECURE, PUBLIC_WEB_URL, API_URL, ANTHROPIC_API_KEY, AI_MODEL=claude-opus-5-5, AI_MODE=mock, GITHUB_TOKEN, GITHUB_API_URL, VARIANT_SECRET, CERT_SIGNING_PRIVATE_KEY, CERT_SIGNING_KEY_ID, IP_HASH_SALT, SMTP_URL, MAIL_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD`.
 
 - [ ] **Passo 1: Escrever os testes que falham**
 
@@ -114,8 +115,9 @@ it('GET /health → 200 { ok: true }', async () => {
 });
 // apps/worker/src/queues.test.ts
 it('system.ping devolve pong', async () => {
-  const job = await systemQueue.add('system.ping', {});
-  expect(await job.waitUntilFinished(events, 5000)).toBe('pong');
+  await startWorkers(boss);
+  const id = await boss.send('system.ping', {});
+  expect((await waitForJob(boss, 'system.ping', id, 5000)).output).toBe('pong'); // helper de teste: polling em boss.getJobById
 });
 ```
 
@@ -158,14 +160,14 @@ export function checkContent(o: { requireComplete: boolean }): { slug: TrailSlug
 ### Tarefa 2: Deploy do esqueleto [A · backend-engineer + humano]
 
 **Arquivos:**
-- Criar: `apps/api/Dockerfile`, `apps/worker/Dockerfile` (multi-stage, `pnpm deploy --filter`), `railway.json` (ou `fly.toml`; quem tiver conta escolhe), `docs/deploy.md`
+- Criar: `apps/api/Dockerfile` (multi-stage, `pnpm deploy --filter`; a imagem inclui o worker e `content/`/`challenges/`), `docs/deploy.md` (passo a passo de Koyeb, Neon, Vercel e Brevo, todos no plano gratuito)
 
 **Interfaces:**
 - Produz: as URLs públicas `API_URL` e (na T19) `PUBLIC_WEB_URL`, registradas no `docs/deploy.md` sem nenhum segredo.
 
 - [ ] **Passo 1:** escrever os Dockerfiles. Teste local: `docker build -f apps/api/Dockerfile .` termina sem erro.
-- [ ] **Passo 2 (humano):** criar os serviços api, worker, Postgres e Redis no provedor e preencher as variáveis no painel. O agente só lista no `docs/deploy.md` *quais* variáveis são necessárias.
-- [ ] **Passo 3: Verificar.** `curl -s $API_URL/health` → `{"ok":true}`. O log do worker em produção mostra `pong` depois de um `system.ping` disparado pelo comando `pnpm --filter worker ping:remote`.
+- [ ] **Passo 2 (humano):** criar o projeto no **Neon** (free) e o serviço no **Koyeb** (free instance, deploy pelo GitHub com o Dockerfile, `RUN_WORKER=true`) e preencher as variáveis no painel. O agente só lista no `docs/deploy.md` *quais* variáveis são necessárias.
+- [ ] **Passo 3: Verificar.** `curl -s $API_URL/health` → `{"ok":true}`. `curl -s -X POST $API_URL/health/ping-job` (rota que só existe com `ENABLE_DIAGNOSTICS=true`) responde `pong` em produção, o que prova que a fila e o worker rodam no mesmo processo.
 - [ ] **Passo 4: Commit** `chore: deploy do esqueleto (api + worker)`
 
 ### Tarefa 3: `score.ts`: nota final, escalas por etapa e acompanhamento [B · backend-engineer]
@@ -372,7 +374,7 @@ expect(() => assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI')).not.toT
   - `Assessment.status AssessmentStatus` = `PENDING | IN_PROGRESS | AWAITING_AI | COMPLETED | FAILED_AI`
   - `ComprehensionCheck.status CheckStatus` = `PENDING | DONE | FAILED_AI`, com `aiLevel Int?` e `aiFeedback String?`
   - `Question.options Json` (string[]) e `Question.answer Int` (índice original)
-  - `Certificate.pdfUrl String?`
+  - `Certificate.emailedAt DateTime?` (sem `pdfUrl`: o PDF é gerado sob demanda)
   - `Assessment @@unique([enrollmentId, type])`: uma avaliação de cada tipo por matrícula
   - `InterviewTurn @@unique([assessmentId, turnNo])`
   - `Enrollment.policyVersion String?` (gravado no finalize)
@@ -467,7 +469,8 @@ export type JobMap = {
   'interview.advance': { assessmentId: string };
   'certificate.issue': { enrollmentId: string };
 };
-export const JOB_OPTS = { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 1000 };
+export const JOB_OPTS = { retryLimit: 2, retryDelay: 2, retryBackoff: true } as const; // pg-boss: 3 tentativas no total, backoff exponencial a partir de 2 s
+// Confirme os nomes das opções na documentação da versão instalada do pg-boss (v10+), sem adivinhar
 // ai-schemas.ts
 export const comprehensionResultSchema;   // { level: int 1..5, feedback: string 1..1200 }
 export const practicalReviewSchema;       // { rubric: PracticalRubric (int 0..5), comments: string[] ≤10, skills: string[] 1..8, decisionPoints: { file, topic, question }[] 3..5 }
@@ -614,19 +617,18 @@ export class GithubClient {
 
 ### Tarefa 17: emissão do certificado [A · backend-engineer]
 
-**Arquivos:** criar `apps/worker/src/{signing-key.ts, processors/certificate-issue.ts, certificate/build-payload.ts, render-pdf.ts, storage.ts, mailer.ts}`; testes ao lado
+**Arquivos:** criar `apps/worker/src/{signing-key.ts, processors/certificate-issue.ts, certificate/build-payload.ts, certificate/mailer.ts}` e `packages/domain/src/node/certificate-pdf.ts` (sem IO de rede nem disco: usado pela worker e pela API); testes ao lado
 
 **Interfaces:**
 ```ts
 export async function ensureSigningKey(prisma, privateKeyPem: string, keyId: string): Promise<void>; // upsert SigningKey ativo com publicKeyFromPrivate; roda no boot do worker
 export function buildCertificatePayload(i: { code: string; holder: string; trail: TrailSlug; level: CertLevel; breakdown: ScoreBreakdown; total: number; integrity: 'high'|'medium'|'low'; issuedAt: Date; keyId: string }): CertificatePayload;
-export async function renderCertificatePdf(i: { payload: CertificatePayload; trailName: string; verifyUrl: string }): Promise<Uint8Array>; // pdf-lib + PNG do QR (qrcode)
-export class Storage { putPdf(key: string, bytes: Uint8Array): Promise<string /* URL pública */> }  // @aws-sdk/client-s3
-export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl: string; pdfUrl: string }): Promise<void> } // nodemailer via SMTP_URL
+export async function renderCertificatePdf(i: { payload: CertificatePayload; trailName: string; verifyUrl: string }): Promise<Uint8Array>; // pdf-lib + PNG do QR (qrcode); determinístico: mesmo certificado → mesmo PDF
+export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl: string; pdfUrl: string; pdf: Uint8Array }): Promise<void> } // nodemailer via SMTP_URL; PDF anexado + link
 ```
-- Processor: carrega a matrícula. Se já existe `Certificate`, retoma do que falta (PDF ou e-mail). Senão gera o código (`codePrefix` + `generatePublicCode(crypto.randomBytes)`, com nova tentativa em colisão), monta o payload, `signPayload` e cria o `Certificate{ status: VALID, … }`. Depois: PDF → `putPdf('certificates/{code}.pdf')` → `pdfUrl` → e-mail. `verifyUrl = ${PUBLIC_WEB_URL}/verify/{code}?m=qr` no QR e `?m=link` no e-mail.
+- Processor: carrega a matrícula. Se já existe `Certificate`, retoma do que falta (PDF ou e-mail). Senão gera o código (`codePrefix` + `generatePublicCode(crypto.randomBytes)`, com nova tentativa em colisão), monta o payload, `signPayload` e cria o `Certificate{ status: VALID, … }`. Depois: renderiza o PDF em memória → e-mail com anexo e `pdfUrl = ${PUBLIC_WEB_URL}/api/certificates/{code}/pdf` → grava `emailedAt`. **O PDF não é armazenado em lugar nenhum**: a rota da T18 gera de novo a cada download. `verifyUrl = ${PUBLIC_WEB_URL}/verify/{code}?m=qr` no QR e `?m=link` no e-mail.
 
-- [ ] **Passo 1: Testes:** `buildCertificatePayload` passa em `certificatePayloadSchema` e o `verifyPayload` da assinatura gravada é verdadeiro com a chave pública do `SigningKey`. O PDF começa com `%PDF`. Rodar o job duas vezes cria **1** certificado e **1** e-mail no Mailpit (consultado pela API do Mailpit em `:8025/api/v1/messages`). O texto do PDF contém o código.
+- [ ] **Passo 1: Testes:** `buildCertificatePayload` passa em `certificatePayloadSchema` e o `verifyPayload` da assinatura gravada é verdadeiro com a chave pública do `SigningKey`. O PDF começa com `%PDF`. Rodar o job duas vezes cria **1** certificado e **1** e-mail no Mailpit (consultado pela API do Mailpit em `:8025/api/v1/messages`), com o PDF anexado. O texto do PDF contém o código. `renderCertificatePdf` chamado duas vezes com a mesma entrada gera bytes iguais (fixar `creationDate` = `issuedAt`).
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(worker): emissão do certificado assinado (PDF, QR, e-mail)`
 
 ### Tarefa 18: verificação pública, chaves e revogação [A · backend-engineer]
@@ -636,6 +638,7 @@ export class Mailer { sendCertificate(i: { to: string; holder: string; verifyUrl
 **Interfaces:**
 - `GET /verify/:code?m=qr|link|code` (público, throttle 60/min por IP). `normalizePublicCode` → null → 400 `INVALID_CODE`; inexistente → 404 `NOT_FOUND`. Grava um `VerificationLog{ method (padrão CODE), ipHash = sha256(ip + IP_HASH_SALT), userAgent }`. Responde `VerifyResponse = { status: 'VALID' | 'REVOKED', revokedReason: string | null, payload: CertificatePayload, signature, keyId, signatureValid: boolean, evidence: { repoUrl, commitSha, skills: string[], interviewExcerpts: { question, answer }[] }, verificationsCount: number }`. Os `interviewExcerpts` só vêm com `shareEvidence` (são 2: as perguntas com a maior soma de rubrica). **Nunca inclui e-mail nem IDs internos.**
 - `GET /.well-known/cert-keys.json` → `{ keys: [{ keyId, alg: 'Ed25519', publicKey, active }] }`.
+- `GET /certificates/:code/pdf` (público, throttle 20/min por IP) → `application/pdf` gerado na hora com `renderCertificatePdf`, `Content-Disposition: inline; filename="{code}.pdf"`. Revogado → o PDF sai com a faixa "REVOGADO".
 - `POST /admin/certificates/:code/revoke { reason: 5..300 }` (ADMIN) → 200; o certificado fica `REVOKED` e a matrícula também.
 
 - [ ] **Passo 1: Testes**
@@ -649,6 +652,7 @@ it('payload adulterado no banco → signatureValid false (Foco 3)', async () => 
 it('a resposta não contém e-mail nem id interno (Foco 5)', () => { expect(JSON.stringify(body)).not.toMatch(/@|enrollmentId|"id"/); });
 it('cada consulta grava um VerificationLog com method QR quando m=qr', ...);
 it('revogação por ADMIN → status REVOKED com motivo; STUDENT → 403', ...);
+it('GET /certificates/:code/pdf → 200 application/pdf começando com %PDF; código inexistente → 404', ...);
 it('código com verificador errado → 400 INVALID_CODE', ...);
 ```
 A API remonta o payload a partir das colunas do certificado (não de um JSON gravado), então a adulteração aparece na verificação.
@@ -723,7 +727,7 @@ export async function verifyInBrowser(payload: CertificatePayload, signatureB64u
 
 ### Tarefa 24: deploy final, revisão de segurança e documentação [A + todos · backend-engineer + humano]
 
-- [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; o worker sobe com `AI_MODE=live`; o humano configura a chave de assinatura e o Resend (SMTP) no painel.
+- [ ] **Passo 1:** em produção, migrations e seed rodam no deploy da api; a api sobe com `RUN_WORKER=true` e `AI_MODE=live`; o humano configura a chave de assinatura e o SMTP do Brevo no painel do Koyeb. Antes da demo: abrir o site uns minutos antes (a instância gratuita dorme depois de 1 h sem tráfego e acorda em segundos).
 - [ ] **Passo 1b:** `pnpm content:check --require-complete` sem problemas nas 3 trilhas; 60 questões com `reviewed: true` no banco de produção.
 - [ ] **Passo 2:** rodar o **security-auditor** e `/security-review` no diff completo; o backend-engineer e o frontend-engineer corrigem os achados nas próprias áreas.
 - [ ] **Passo 3:** smoke test em produção com uma conta real: jornada completa; escanear o QR do PDF num celular abre `/verify` e mostra "Válido".

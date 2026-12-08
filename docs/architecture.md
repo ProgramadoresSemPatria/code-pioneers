@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Estado: **planejado** (2026-12-07). No diagrama de componentes, as linhas tracejadas são o que fica fora do MVP. A coluna "Status" do `backlog.md` diz o que já foi implementado. Decisões em `decisions/`.
+> Estado: **planejado** (2026-12-07). Só serviços gratuitos (ADR 0010). No diagrama de componentes, as linhas tracejadas são o que fica fora do MVP. A coluna "Status" do `backlog.md` diz o que já foi implementado. Decisões em `decisions/`.
 
 ## 1. Camadas
 
@@ -10,7 +10,7 @@
 | `packages/db/` | schema Prisma, migrations, seed, `transitionEnrollment`/`transitionAssessment` | **único ponto que fala com o banco** |
 | `packages/integrations/` | `GithubClient` | IO de rede compartilhado entre api e worker |
 | `apps/api/` | rotas HTTP (NestJS): sessão, autorização, validação | valida a entrada com Zod; chama domain + db; **nunca chama a IA** |
-| `apps/worker/` | jobs BullMQ: IA, code review, entrevista, emissão (PDF, S3, e-mail) | todo IO lento; saída da IA validada por schema |
+| `apps/worker/` | jobs pg-boss: IA, code review, entrevista, emissão (assinatura, e-mail com o PDF) | todo IO lento; saída da IA validada por schema |
 | `apps/web/` | telas (Next.js App Router) e `/verify` público | chama a API; **não calcula nota** (só verifica a assinatura no navegador) |
 | `packages/catalog/` | lê `content/` e `challenges/` do disco | usado pelo seed, pelo worker (prompts) e pelo web (enunciado) |
 | `content/<trilha>/` | `trail.json`, aulas em markdown, banco de questões | reservado: nunca servido cru; validado por `pnpm content:check` (ADR 0009) |
@@ -36,7 +36,7 @@ Não há tabela de sessões: a sessão é um cookie `cp_session` (`httpOnly`, `S
 | `AssessmentAnswer` · `PracticalSubmission` · `InterviewTurn` | respostas da prova, repositório + commit + review, turnos da entrevista com rubrica |
 | `IntegrityEvent` | sinais com severidade calculada no servidor |
 | `StatusTransition` | histórico de toda mudança de status (matrícula e avaliação) |
-| `Certificate` | código público, notas, nível, integridade, `payloadHash`, assinatura, `keyId`, status, `pdfUrl` |
+| `Certificate` | código público, notas, nível, integridade, `payloadHash`, assinatura, `keyId`, status, `emailedAt` (o PDF é gerado sob demanda, não armazenado) |
 | `SigningKey` | chaves **públicas** (a privada fica fora do banco) |
 | `VerificationLog` | cada consulta ao `/verify` (método, IP com hash, user agent) |
 
@@ -67,14 +67,14 @@ flowchart LR
   R[Recrutador / jurado] -->|/verify/:code| W
   W -->|/api/* e /.well-known/*| A[apps/api<br/>NestJS]
   A --> DB[(PostgreSQL)]
-  A -->|jobs| Q[(Redis / BullMQ)]
+  A -->|jobs| Q[(fila pg-boss<br/>no Postgres)]
   A -->|commit atual| G[GitHub API]
   Q --> K[apps/worker]
   K --> DB
   K -->|saída estruturada| C[Claude API]
   K -->|arquivos| G
-  K -->|PDF| S[(S3 / R2)]
-  K -->|e-mail| M[SMTP: Resend / Mailpit]
+  A -->|PDF sob demanda| P[pdf-lib + qrcode]
+  K -->|e-mail + PDF anexo| M[SMTP: Brevo free / Mailpit]
   K -.->|fora do MVP| V[STT / TTS: entrevista por voz]
   K -.->|fora do MVP| GA[GitHub Actions: testes do desafio]
   K -.->|fora do MVP| E[Embeddings: similaridade]
@@ -124,7 +124,7 @@ code-pioneers/
 │   │       ├── verify/                   # GET /verify/:code, /.well-known/cert-keys.json
 │   │       └── admin/                    # revogação
 │   │
-│   └── worker/                           # BullMQ — tudo que é lento ou chama a IA
+│   └── worker/                           # pg-boss — tudo que é lento ou chama a IA (em produção roda no processo da api)
 │       ├── Dockerfile
 │       ├── scripts/gen-questions.ts      # gera as 20 questões (revisadas por humano)
 │       └── src/
@@ -138,8 +138,8 @@ code-pioneers/
 │           │   ├── comprehension.ts      # nível 1–5 + feedback
 │           │   ├── practical-review.ts   # rubrica, habilidades, pontos de decisão
 │           │   ├── interview-advance.ts  # avalia a resposta e gera a próxima pergunta
-│           │   └── certificate-issue.ts  # código, assinatura, PDF, S3, e-mail
-│           └── certificate/              # build-payload, render-pdf, storage, mailer
+│           │   └── certificate-issue.ts  # código, assinatura, e-mail com PDF anexo
+│           └── certificate/              # build-payload, mailer
 │
 ├── packages/
 │   ├── domain/                           # @cp/domain — camada de domínio PURA (sem IO)
@@ -155,6 +155,7 @@ code-pioneers/
 │   │       ├── content.ts                # seções obrigatórias e schemas do conteúdo
 │   │       ├── ai-schemas.ts  queues.ts  dto/{auth,enrollment,assessment,integrity,verify}.ts
 │   │       └── node/                     # @cp/domain/node — só node:crypto, sem rede
+│   │           ├── certificate-pdf.ts    # pdf-lib + QR, determinístico
 │   │           ├── signing.ts            # Ed25519
 │   │           └── variant-seed.ts       # HMAC(VARIANT_SECRET, assessmentId)
 │   ├── catalog/                          # @cp/catalog — lê content/ e challenges/
@@ -175,7 +176,7 @@ code-pioneers/
 │   ├── product.md  architecture.md  backlog.md  team.md  ai-usage.md  deploy.md
 │   ├── decisions/                        # ADRs 0001…
 │   └── superpowers/{specs,plans}/        # design e plano de implementação
-├── docker-compose.yml                    # postgres, redis, minio, mailpit
+├── docker-compose.yml                    # postgres, mailpit
 ├── .env.example                          # chaves sem valores reais
 ├── CONTEXT.md                            # contexto para pessoas e agentes
 ├── pnpm-workspace.yaml  tsconfig.base.json  eslint.config.mjs  vitest.workspace.ts
@@ -240,17 +241,17 @@ stateDiagram-v2
 sequenceDiagram
   participant Web
   participant API
-  participant Redis as Redis/BullMQ
+  participant Fila as pg-boss (Postgres)
   participant Worker
   participant Claude
   Web->>API: POST (ex.: /lessons/:id/comprehension)
   API->>API: valida (Zod), autoriza, grava PENDING / AWAITING_AI
-  API->>Redis: enfileira job
+  API->>Fila: enfileira job
   API-->>Web: 202 { id }
   loop a cada 1,5 s
     Web->>API: GET status
   end
-  Redis->>Worker: job
+  Fila->>Worker: job
   Worker->>Claude: prompt vN + <student_submission>
   Claude-->>Worker: JSON estruturado
   Worker->>Worker: valida com Zod (fora da faixa → erro → retry)
@@ -288,15 +289,13 @@ sequenceDiagram
   participant Aluno
   participant API
   participant Worker
-  participant S3
   participant SMTP
   participant Verificador as Recrutador
   Aluno->>API: POST /enrollments/:id/finalize
   API->>API: computeFinalScore + mínimos
-  API->>Worker: certificate.issue (jobId único)
+  API->>Worker: certificate.issue (singletonKey = matrícula)
   Worker->>Worker: código TLFS26-…, payload canônico, assinatura Ed25519
-  Worker->>S3: PDF com QR
-  Worker->>SMTP: e-mail com o PDF e o link
+  Worker->>SMTP: e-mail com o PDF (gerado em memória) anexado + link
   Verificador->>API: GET /verify/:code (QR)
   API->>API: normaliza o código, grava VerificationLog, refaz o payload, verifica a assinatura
   API-->>Verificador: status, nota, integridade, evidências, assinatura

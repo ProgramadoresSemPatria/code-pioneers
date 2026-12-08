@@ -6,7 +6,7 @@
   - **Código:** `TL` + trilha (`FS`/`AI`/`DE`) + ano (prefixo literal) + 12 caracteres Crockford, sendo o último o dígito verificador Luhn mod 32. A entrada aceita minúsculas, sem hífens e `O`/`0` trocados.
   - **Assinatura:** payload JSON canônico (chaves ordenadas) assinado com Ed25519 (`node:crypto`), em base64url, com `payloadHash` SHA-256. A chave pública fica em `/.well-known/cert-keys.json`; a privada, só em variável de ambiente.
   - **Verificação:** `/verify` refaz o payload a partir das colunas e verifica no servidor **e no navegador** (WebCrypto).
-  - **Emissão:** idempotente por matrícula. PDF com QR, enviado por e-mail.
+  - **Emissão:** idempotente por matrícula. O PDF com QR é **gerado sob demanda** (`GET /certificates/:code/pdf`), não fica armazenado, e vai anexado no e-mail.
   - **Revogação:** feita por admin, com motivo.
 - **Alternativas:** NFT ou blockchain (caro, nada a mais que a assinatura); Open Badges 3.0 (backlog).
 - **Consequências:** trocar de chave exige manter as antigas publicadas (`active: false`).

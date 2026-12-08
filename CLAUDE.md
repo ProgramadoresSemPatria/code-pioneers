@@ -47,7 +47,7 @@ docs/              adr/, architecture, team, backlog, product, ai-usage, superpo
 - Mudou um prompt? Crie `<tarefa>.v2.md`; não edite o `v1`.
 - Status só muda depois de `assertTransition(...)`.
 - Erros da API: `{ "error": { "code": "CODIGO", "message": "…" } }`. Recurso de outro aluno → **404**.
-- Testes primeiro (TDD), ao lado do código; testes de API e jobs montam o estado com `apps/api/test/factories.ts`.
+- Testes primeiro (TDD), ao lado do código (**exceção:** `packages/shared` guarda os testes em `packages/shared/test/`, espelhando `src/`, ADR 0011); testes de API e jobs montam o estado com `apps/api/test/factories.ts`.
 - Textos da interface em pt-BR. UI: Playwright nos 3 tamanhos + axe sem violações `serious`/`critical`.
 - Commits em Conventional Commits, em pt-BR.
 - Branch `<a|b|c>/<Pnn>-<slug>`, PR pequeno, squash merge. **Nunca** commit em `main`.

@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import {
+  challengeDtoSchema,
+  comprehensionSubmitSchema,
+  comprehensionViewSchema,
+  createEnrollmentSchema,
+  enrollmentCreatedSchema,
+  enrollmentOverviewSchema,
+  lessonProgressSchema,
+  trailSummarySchema,
+} from '../../src/dto/enrollment.ts';
+
+describe('dto/enrollment', () => {
+  it('createEnrollmentSchema: só trilhas conhecidas', () => {
+    expect(createEnrollmentSchema.safeParse({ trailSlug: 'ai-engineer' }).success).toBe(true);
+    expect(createEnrollmentSchema.safeParse({ trailSlug: 'x' }).success).toBe(false);
+    expect(createEnrollmentSchema.safeParse({ trailSlug: 'ai-engineer', userId: '1' }).success).toBe(
+      false,
+    );
+  });
+
+  it('trailSummary e challenge', () => {
+    expect(
+      trailSummarySchema.safeParse({ slug: 'ai-engineer', name: 'AI', description: 'd' }).success,
+    ).toBe(true);
+    expect(
+      challengeDtoSchema.safeParse({
+        desafio: '# x',
+        rubrica: '# r',
+        amostras: [{ name: 'a.csv', url: '/a.csv' }],
+      }).success,
+    ).toBe(true);
+    expect(challengeDtoSchema.safeParse({ desafio: '# x', rubrica: '# r' }).success).toBe(false);
+  });
+
+  const overview = {
+    enrollment: { id: 'e1', status: 'IN_PROGRESS', trail: { slug: 'ai-engineer', name: 'AI' } },
+    modules: [
+      {
+        id: 'm1',
+        title: 'Fundamentos',
+        position: 1,
+        unlocked: true,
+        lessons: [
+          {
+            id: 'l1',
+            title: 'Aula',
+            type: 'TEXT',
+            durationSec: 600,
+            completed: false,
+            comprehension: { status: 'DONE', aiLevel: 4, aiFeedback: 'ok' },
+          },
+          {
+            id: 'l2',
+            title: 'Aula 2',
+            type: 'VIDEO',
+            durationSec: 300,
+            completed: false,
+            comprehension: null,
+          },
+        ],
+      },
+    ],
+    assessments: { exam: null, practical: null, interview: { id: 'a1', status: 'PENDING', score: null } },
+    canStartExam: false,
+  };
+
+  it('enrollmentOverviewSchema: válido, sem matrícula e extras', () => {
+    expect(enrollmentOverviewSchema.safeParse(overview).success).toBe(true);
+    expect(
+      enrollmentOverviewSchema.safeParse({ ...overview, enrollment: null, modules: [] }).success,
+    ).toBe(true);
+    expect(enrollmentOverviewSchema.safeParse({ ...overview, extra: 1 }).success).toBe(false);
+    expect(
+      enrollmentOverviewSchema.safeParse({
+        ...overview,
+        enrollment: { ...overview.enrollment, status: 'XYZ' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('lessonProgressSchema', () => {
+    expect(lessonProgressSchema.safeParse({ watchedSeconds: 10 }).success).toBe(true);
+    expect(lessonProgressSchema.safeParse({ completed: true }).success).toBe(true);
+    expect(lessonProgressSchema.safeParse({ watchedSeconds: -1 }).success).toBe(false);
+    expect(lessonProgressSchema.safeParse({ completed: false }).success).toBe(false);
+    expect(lessonProgressSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('comprehensionSubmitSchema: 30..3000', () => {
+    expect(comprehensionSubmitSchema.safeParse({ responseText: 'x'.repeat(30) }).success).toBe(true);
+    expect(comprehensionSubmitSchema.safeParse({ responseText: 'x'.repeat(29) }).success).toBe(false);
+    expect(comprehensionSubmitSchema.safeParse({ responseText: 'x'.repeat(3001) }).success).toBe(
+      false,
+    );
+  });
+
+  it('comprehensionViewSchema', () => {
+    expect(
+      comprehensionViewSchema.safeParse({ status: 'PENDING', aiLevel: null, aiFeedback: null })
+        .success,
+    ).toBe(true);
+    expect(
+      comprehensionViewSchema.safeParse({ status: 'DONE', aiLevel: 6, aiFeedback: 'x' }).success,
+    ).toBe(false);
+  });
+
+  it('enrollmentCreatedSchema: { id, status }', () => {
+    expect(enrollmentCreatedSchema.safeParse({ id: 'e1', status: 'IN_PROGRESS' }).success).toBe(true);
+    expect(enrollmentCreatedSchema.safeParse({ id: 'e1', status: 'X' }).success).toBe(false);
+    expect(enrollmentCreatedSchema.safeParse({ id: 'e1', status: 'IN_PROGRESS', userId: 'u' }).success).toBe(false);
+  });
+});

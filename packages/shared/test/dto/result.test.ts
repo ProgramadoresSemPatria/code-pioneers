@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { finalizeResultSchema, finalizeSchema, releaseViewSchema } from '../../src/dto/result.ts';
+
+const breakdown = { exam: 17, practical: 27, interview: 31, tracking: 13 };
+const release = {
+  url: 'https://app.example.com/certificado/liberar/abc',
+  code: 'ABCD-EFGH-JKMN',
+  expiresAt: '2026-12-14T21:00:00.000Z',
+};
+
+describe('dto/result', () => {
+  it('finalizeSchema', () => {
+    expect(finalizeSchema.safeParse({ shareEvidence: true }).success).toBe(true);
+    expect(finalizeSchema.safeParse({ shareEvidence: 'sim' }).success).toBe(false);
+    expect(finalizeSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('releaseViewSchema: código no formato XXXX-XXXX-XXXX', () => {
+    expect(releaseViewSchema.safeParse(release).success).toBe(true);
+    expect(releaseViewSchema.safeParse({ ...release, code: 'abcd' }).success).toBe(false);
+    expect(releaseViewSchema.safeParse({ ...release, code: 'ABCD-EFGH-JKMU' }).success).toBe(false);
+  });
+
+  it('finalizeResultSchema: aprovado com release e reprovado sem', () => {
+    const passed = {
+      result: 'passed',
+      total: 88,
+      level: 'distinction',
+      breakdown,
+      failedStages: [],
+      release,
+    };
+    expect(finalizeResultSchema.safeParse(passed).success).toBe(true);
+    const failed = {
+      result: 'failed',
+      total: 82,
+      level: null,
+      breakdown: { ...breakdown, interview: 17 },
+      failedStages: ['interview'],
+    };
+    expect(finalizeResultSchema.safeParse(failed).success).toBe(true);
+    expect(finalizeResultSchema.safeParse({ ...failed, failedStages: ['x'] }).success).toBe(false);
+    expect(finalizeResultSchema.safeParse({ ...failed, extra: 1 }).success).toBe(false);
+  });
+
+  it('releaseViewSchema.url: https, ou http só em localhost/127.0.0.1', () => {
+    const u = (url: string) => releaseViewSchema.safeParse({ ...release, url }).success;
+    expect(u('https://app.example.com/x')).toBe(true);
+    expect(u('http://localhost:3000/certificado/liberar/abc')).toBe(true);
+    expect(u('http://127.0.0.1:3000/x')).toBe(true);
+    expect(u('http://exemplo.com/x')).toBe(false);
+    expect(u('http://localhost.evil.com/x')).toBe(false);
+    expect(u('javascript:alert(1)')).toBe(false);
+    expect(releaseViewSchema.safeParse({ ...release, url: 'http://x.com/a' }).success).toBe(false);
+    expect(releaseViewSchema.safeParse({ ...release, url: 'javascript:alert(1)' }).success).toBe(
+      false,
+    );
+  });
+});

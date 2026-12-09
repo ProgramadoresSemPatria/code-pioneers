@@ -4,18 +4,18 @@ export const stageSchema = z.enum(['exam', 'practical', 'interview', 'tracking']
 export type Stage = z.infer<typeof stageSchema>;
 
 // Política de nota (ADR 0002). Mudar qualquer valor exige uma ADR nova.
-export const STAGE_MAX: Record<Stage, number> = {
+export const STAGE_MAX = Object.freeze({
   exam: 20,
   practical: 30,
   interview: 35,
   tracking: 15,
-};
-export const STAGE_MIN: Record<Stage, number> = {
+} as const satisfies Record<Stage, number>);
+export const STAGE_MIN = Object.freeze({
   exam: 10,
   practical: 15,
   interview: 17.5,
   tracking: 7.5,
-};
+} as const satisfies Record<Stage, number>);
 
 export const scoreBreakdownSchema = z.strictObject({
   exam: z.number().min(0).max(STAGE_MAX.exam),

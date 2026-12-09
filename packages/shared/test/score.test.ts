@@ -86,6 +86,17 @@ describe('constantes da política (ADR 0002)', () => {
     expect(STAGE_MIN).toEqual({ exam: 10, practical: 15, interview: 17.5, tracking: 7.5 });
     expect(Object.values(STAGE_MAX).reduce((a, b) => a + b, 0)).toBe(100);
   });
+
+  it('STAGE_MAX e STAGE_MIN são imutáveis', () => {
+    expect(() => {
+      (STAGE_MAX as unknown as { exam: number }).exam = 999;
+    }).toThrow(TypeError);
+    expect(() => {
+      (STAGE_MIN as unknown as { exam: number }).exam = 999;
+    }).toThrow(TypeError);
+    expect(STAGE_MAX.exam).toBe(20);
+    expect(STAGE_MIN.exam).toBe(10);
+  });
 });
 
 describe('round1', () => {

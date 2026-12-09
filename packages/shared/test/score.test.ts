@@ -155,6 +155,18 @@ describe('computeFinalScore', () => {
     expect(computeFinalScore(b(10, 15, 34.9, 10)).level).toBeNull();
   });
 
+  it('fronteiras do plano: 70 aprovado, 85,0 distinção, 84,9 aprovado', () => {
+    const r70 = computeFinalScore(b(14, 21, 24.5, 10.5));
+    expect(r70.total).toBe(70);
+    expect(r70.level).toBe('approved');
+    const r85 = computeFinalScore(b(17, 25.5, 29.8, 12.7));
+    expect(r85.total).toBe(85);
+    expect(r85.level).toBe('distinction');
+    const r849 = computeFinalScore(b(17, 25.5, 29.7, 12.7));
+    expect(r849.total).toBe(84.9);
+    expect(r849.level).toBe('approved');
+  });
+
   it('failedStages sai na ordem exam, practical, interview, tracking', () => {
     const r = computeFinalScore(b(9, 30, 35, 7));
     expect(r.failedStages).toEqual(['exam', 'tracking']);

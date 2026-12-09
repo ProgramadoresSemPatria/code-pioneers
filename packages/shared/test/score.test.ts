@@ -55,11 +55,7 @@ describe('schemas de nota', () => {
 
 describe('public-code e payload (só tipos)', () => {
   it('trailSlugSchema aceita as 3 trilhas', () => {
-    expect(trailSlugSchema.options).toEqual([
-      'full-stack-engineer',
-      'ai-engineer',
-      'data-engineer',
-    ]);
+    expect(trailSlugSchema.options).toEqual(['full-stack-engineer', 'ai-engineer', 'data-engineer']);
   });
 
   const payload = {

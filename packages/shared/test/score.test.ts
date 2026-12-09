@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  STAGE_MAX,
+  STAGE_MIN,
   certLevelSchema,
+  computeFinalScore,
+  computeTrackingScore,
   interviewTurnRubricSchema,
   practicalRubricSchema,
+  round1,
   scoreBreakdownSchema,
+  scoreExam,
+  scoreInterview,
+  scorePractical,
   stageSchema,
+  type InterviewTurnRubric,
+  type ScoreBreakdown,
 } from '../src/score.ts';
 import { certificatePayloadSchema } from '../src/payload.ts';
 import { trailSlugSchema } from '../src/public-code.ts';
@@ -22,6 +32,15 @@ describe('schemas de nota', () => {
     );
   });
 
+  it('breakdown recusa etapa acima do máximo, negativa ou NaN', () => {
+    const ok = { exam: 20, practical: 30, interview: 35, tracking: 15 };
+    expect(scoreBreakdownSchema.safeParse(ok).success).toBe(true);
+    expect(scoreBreakdownSchema.safeParse({ ...ok, exam: 20.1 }).success).toBe(false);
+    expect(scoreBreakdownSchema.safeParse({ ...ok, interview: 35.1 }).success).toBe(false);
+    expect(scoreBreakdownSchema.safeParse({ ...ok, tracking: -1 }).success).toBe(false);
+    expect(scoreBreakdownSchema.safeParse({ ...ok, practical: NaN }).success).toBe(false);
+  });
+
   it('rubricas são inteiras de 0 a 5 e estritas', () => {
     const p = { architecture: 5, security: 4, codeQuality: 4, tests: 3, readme: 4 };
     expect(practicalRubricSchema.safeParse(p).success).toBe(true);
@@ -36,7 +55,11 @@ describe('schemas de nota', () => {
 
 describe('public-code e payload (só tipos)', () => {
   it('trailSlugSchema aceita as 3 trilhas', () => {
-    expect(trailSlugSchema.options).toEqual(['full-stack-engineer', 'ai-engineer', 'data-engineer']);
+    expect(trailSlugSchema.options).toEqual([
+      'full-stack-engineer',
+      'ai-engineer',
+      'data-engineer',
+    ]);
   });
 
   const payload = {
@@ -54,5 +77,161 @@ describe('public-code e payload (só tipos)', () => {
     expect(certificatePayloadSchema.safeParse(payload).success).toBe(true);
     expect(certificatePayloadSchema.safeParse({ ...payload, email: 'a@b.c' }).success).toBe(false);
     expect(certificatePayloadSchema.safeParse({ ...payload, integrity: 'x' }).success).toBe(false);
+  });
+});
+
+describe('constantes da política (ADR 0002)', () => {
+  it('máximos somam 100 e mínimos são 50% de cada etapa', () => {
+    expect(STAGE_MAX).toEqual({ exam: 20, practical: 30, interview: 35, tracking: 15 });
+    expect(STAGE_MIN).toEqual({ exam: 10, practical: 15, interview: 17.5, tracking: 7.5 });
+    expect(Object.values(STAGE_MAX).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+});
+
+describe('round1', () => {
+  it('arredonda para 1 casa, para cima na metade', () => {
+    expect(round1(8.25)).toBe(8.3);
+    expect(round1(0.15)).toBe(0.2);
+    expect(round1(1.15)).toBe(1.2);
+    expect(round1(2.04)).toBe(2);
+  });
+
+  it('é robusto a erro de ponto flutuante', () => {
+    expect(round1(0.1 + 0.2)).toBe(0.3);
+    expect(round1(1.005)).toBe(1);
+    expect(round1(1.005 * 10)).toBe(10); // em float vale 10.049999999999999
+    expect(round1(84.9 + 0.00000000000001)).toBe(84.9);
+  });
+});
+
+describe('computeFinalScore', () => {
+  const b = (
+    exam: number,
+    practical: number,
+    interview: number,
+    tracking: number,
+  ): ScoreBreakdown => ({
+    exam,
+    practical,
+    interview,
+    tracking,
+  });
+
+  it('17/27/31/13 → 88, distinção, nenhuma etapa reprovada', () => {
+    expect(computeFinalScore(b(17, 27, 31, 13))).toEqual({
+      total: 88,
+      level: 'distinction',
+      failedStages: [],
+    });
+  });
+
+  it('20/30/17/15 → 82 mas sem nível, porque a entrevista está abaixo do mínimo', () => {
+    expect(computeFinalScore(b(20, 30, 17, 15))).toEqual({
+      total: 82,
+      level: null,
+      failedStages: ['interview'],
+    });
+  });
+
+  it('fronteiras de nível com todas as etapas acima do mínimo', () => {
+    expect(computeFinalScore(b(10, 15, 35, 10)).total).toBe(70);
+    expect(computeFinalScore(b(10, 15, 35, 10)).level).toBe('approved');
+    expect(computeFinalScore(b(20, 30, 20, 15)).total).toBe(85);
+    expect(computeFinalScore(b(20, 30, 20, 15)).level).toBe('distinction');
+    expect(computeFinalScore(b(20, 30, 19.9, 15)).total).toBe(84.9);
+    expect(computeFinalScore(b(20, 30, 19.9, 15)).level).toBe('approved');
+    expect(computeFinalScore(b(10, 15, 34.9, 10)).total).toBe(69.9);
+    expect(computeFinalScore(b(10, 15, 34.9, 10)).level).toBeNull();
+  });
+
+  it('failedStages sai na ordem exam, practical, interview, tracking', () => {
+    const r = computeFinalScore(b(9, 30, 35, 7));
+    expect(r.failedStages).toEqual(['exam', 'tracking']);
+    expect(computeFinalScore(b(0, 0, 0, 0)).failedStages).toEqual([
+      'exam',
+      'practical',
+      'interview',
+      'tracking',
+    ]);
+  });
+
+  it('etapa exatamente no mínimo não reprova', () => {
+    const r = computeFinalScore(b(10, 15, 17.5, 7.5));
+    expect(r.failedStages).toEqual([]);
+    expect(r.total).toBe(50);
+    expect(r.level).toBeNull();
+  });
+
+  it('total é o arredondamento (1 casa) da soma das etapas', () => {
+    expect(computeFinalScore(b(14.3, 22.8, 25.4, 10.2)).total).toBe(72.7);
+    expect(computeFinalScore(b(10.1, 15.2, 20.3, 7.6)).total).toBe(53.2);
+    expect(computeFinalScore(b(0.1, 0.2, 0, 0)).total).toBe(0.3);
+  });
+});
+
+describe('escalas das etapas', () => {
+  it('scoreExam: acertos/total × 20', () => {
+    expect(scoreExam(7, 10)).toBe(14);
+    expect(scoreExam(1, 3)).toBe(6.7);
+    expect(scoreExam(0, 0)).toBe(0);
+  });
+
+  it('scorePractical: soma da rubrica/25 × 30', () => {
+    expect(
+      scorePractical({ architecture: 5, security: 4, codeQuality: 4, tests: 3, readme: 4 }),
+    ).toBe(24);
+    expect(
+      scorePractical({ architecture: 5, security: 5, codeQuality: 5, tests: 5, readme: 5 }),
+    ).toBe(30);
+  });
+
+  const turn = (n: number): InterviewTurnRubric => ({ mastery: n, codeConsistency: n, depth: n });
+
+  it('scoreInterview: soma dos turnos/(esperados × 15) × 35', () => {
+    expect(scoreInterview([turn(5), turn(5), turn(5), turn(5), turn(5)])).toBe(35);
+    expect(scoreInterview([])).toBe(0);
+    expect(scoreInterview([turn(5), turn(5), turn(5)])).toBe(21);
+    expect(scoreInterview([turn(5), turn(5)], 2)).toBe(35);
+  });
+
+  it('computeTrackingScore: 7,5 × aulas + 7,5 × média da IA/5', () => {
+    expect(computeTrackingScore({ completedLessons: 6, totalLessons: 6, avgAiLevel: 5 })).toBe(15);
+    expect(computeTrackingScore({ completedLessons: 3, totalLessons: 6, avgAiLevel: 3 })).toBe(8.3);
+    expect(computeTrackingScore({ completedLessons: 0, totalLessons: 0, avgAiLevel: 0 })).toBe(0);
+  });
+});
+
+describe('entradas inválidas lançam erro (nunca viram nota)', () => {
+  const ok = { exam: 17, practical: 27, interview: 31, tracking: 13 };
+  const turn = { mastery: 5, codeConsistency: 5, depth: 5 };
+
+  it('computeFinalScore recusa NaN, Infinity, negativo e acima do máximo', () => {
+    expect(() => computeFinalScore({ ...ok, interview: Infinity })).toThrow(RangeError);
+    expect(() => computeFinalScore({ ...ok, interview: NaN })).toThrow(RangeError);
+    expect(() => computeFinalScore({ ...ok, exam: -1 })).toThrow(RangeError);
+    expect(() => computeFinalScore({ ...ok, tracking: 15.1 })).toThrow(RangeError);
+  });
+
+  it('scoreExam recusa correct > total e valores negativos', () => {
+    expect(() => scoreExam(11, 10)).toThrow(RangeError);
+    expect(() => scoreExam(-1, 10)).toThrow(RangeError);
+    expect(() => scoreExam(0, -1)).toThrow(RangeError);
+  });
+
+  it('scoreInterview recusa expectedTurns inválido e turnos a mais', () => {
+    expect(() => scoreInterview([turn], 0)).toThrow(RangeError);
+    expect(() => scoreInterview([], 0)).toThrow(RangeError);
+    expect(() => scoreInterview([turn], -5)).toThrow(RangeError);
+    expect(() => scoreInterview([turn], NaN)).toThrow(RangeError);
+    expect(() => scoreInterview(Array.from({ length: 6 }, () => turn))).toThrow(RangeError);
+  });
+
+  it('computeTrackingScore recusa aulas concluídas a mais e média fora de 0 a 5', () => {
+    const t = { completedLessons: 3, totalLessons: 6, avgAiLevel: 3 };
+    expect(() => computeTrackingScore({ ...t, completedLessons: 7 })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, completedLessons: -1 })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, avgAiLevel: 5.1 })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, avgAiLevel: NaN })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, totalLessons: -1 })).toThrow(RangeError);
   });
 });

@@ -49,9 +49,25 @@ export type InterviewTurnRubric = z.infer<typeof interviewTurnRubricSchema>;
 const PRACTICAL_MAX_RAW = 25; // 5 critérios × 5
 const TURN_MAX_RAW = 15; // 3 critérios × 5
 
-// Entrada fora da faixa (inclui NaN e Infinity) lança RangeError: nunca vira nota, nem passa pelos mínimos (ADR 0013).
+// Entrada inválida lança RangeError: nunca vira nota, nem passa pelos mínimos (ADR 0013).
+// Valor não finito (NaN, ±Infinity) é recusado qualquer que seja o limite.
 function assertRange(name: string, v: number, min: number, max: number): void {
-  if (!(v >= min && v <= max)) throw new RangeError(`${name} fora da faixa ${min}–${max}: ${v}`);
+  if (!Number.isFinite(v) || v < min || v > max)
+    throw new RangeError(`${name} fora da faixa ${min}–${max}: ${v}`);
+}
+
+// Contagens (acertos, aulas, turnos) são inteiras.
+function assertCount(name: string, v: number, min: number, max: number): void {
+  assertRange(name, v, min, max);
+  if (!Number.isInteger(v)) throw new RangeError(`${name} deve ser inteiro: ${v}`);
+}
+
+// Usa o schema como fonte dos limites e não deixa o ZodError vazar.
+function parseRubric<T>(name: string, schema: z.ZodType<T>, v: unknown): T {
+  const r = schema.safeParse(v);
+  if (r.success) return r.data;
+  const { path, message } = r.error.issues[0]!;
+  throw new RangeError(`${name} inválida (${path.join('.') || 'raiz'}): ${message}`);
 }
 
 export const round1 = (n: number): number => Math.round((n + Number.EPSILON) * 10) / 10;
@@ -70,22 +86,27 @@ export function computeFinalScore(b: ScoreBreakdown): {
 }
 
 export function scoreExam(correct: number, total: number): number {
-  assertRange('total de questões', total, 0, Infinity);
-  assertRange('acertos', correct, 0, total);
+  assertCount('total de questões', total, 0, Infinity);
+  assertCount('acertos', correct, 0, total);
   return total === 0 ? 0 : round1((correct / total) * STAGE_MAX.exam);
 }
 
-export const scorePractical = (r: PracticalRubric): number =>
-  round1(
+export function scorePractical(rubric: PracticalRubric): number {
+  const r = parseRubric('rubrica do desafio', practicalRubricSchema, rubric);
+  return round1(
     ((r.architecture + r.security + r.codeQuality + r.tests + r.readme) / PRACTICAL_MAX_RAW) *
       STAGE_MAX.practical,
   );
+}
 
 export function scoreInterview(turns: InterviewTurnRubric[], expectedTurns = 5): number {
-  assertRange('turnos esperados', expectedTurns, 1, Infinity);
-  assertRange('turnos recebidos', turns.length, 0, expectedTurns);
-  if (turns.length === 0) return 0;
-  const sum = turns.reduce((a, t) => a + t.mastery + t.codeConsistency + t.depth, 0);
+  assertCount('turnos esperados', expectedTurns, 1, Infinity);
+  assertCount('turnos recebidos', turns.length, 0, expectedTurns);
+  const rubrics = turns.map((t, i) =>
+    parseRubric(`rubrica do turno ${i + 1}`, interviewTurnRubricSchema, t),
+  );
+  if (rubrics.length === 0) return 0;
+  const sum = rubrics.reduce((a, t) => a + t.mastery + t.codeConsistency + t.depth, 0);
   return round1((sum / (expectedTurns * TURN_MAX_RAW)) * STAGE_MAX.interview);
 }
 
@@ -94,8 +115,8 @@ export function computeTrackingScore(i: {
   totalLessons: number;
   avgAiLevel: number;
 }): number {
-  assertRange('total de aulas', i.totalLessons, 0, Infinity);
-  assertRange('aulas concluídas', i.completedLessons, 0, i.totalLessons);
+  assertCount('total de aulas', i.totalLessons, 0, Infinity);
+  assertCount('aulas concluídas', i.completedLessons, 0, i.totalLessons);
   assertRange('média de IA', i.avgAiLevel, 0, 5);
   const half = STAGE_MAX.tracking / 2;
   const lessons = i.totalLessons === 0 ? 0 : (half * i.completedLessons) / i.totalLessons;

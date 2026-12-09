@@ -235,3 +235,54 @@ describe('entradas inválidas lançam erro (nunca viram nota)', () => {
     expect(() => computeTrackingScore({ ...t, totalLessons: -1 })).toThrow(RangeError);
   });
 });
+
+describe('não finitos, contagens e rubricas (ADR 0013)', () => {
+  const nonFinite = [Infinity, -Infinity, NaN];
+  const t = { completedLessons: 3, totalLessons: 6, avgAiLevel: 3 };
+  const turn = { mastery: 5, codeConsistency: 5, depth: 5 };
+  const prac = { architecture: 5, security: 4, codeQuality: 4, tests: 3, readme: 4 };
+
+  it.each(nonFinite)('toda função pública recusa %s', (v) => {
+    expect(() => computeFinalScore({ exam: v, practical: 27, interview: 31, tracking: 13 })).toThrow(RangeError);
+    expect(() => scoreExam(v, 10)).toThrow(RangeError);
+    expect(() => scoreExam(v, v)).toThrow(RangeError);
+    expect(() => scoreExam(1, v)).toThrow(RangeError);
+    expect(() => scoreInterview([turn], v)).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, completedLessons: v })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, totalLessons: v })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, completedLessons: v, totalLessons: v })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, avgAiLevel: v })).toThrow(RangeError);
+    expect(() => scorePractical({ ...prac, tests: v })).toThrow(RangeError);
+    expect(() => scoreInterview([{ ...turn, depth: v }])).toThrow(RangeError);
+  });
+
+  it('contagens não inteiras lançam RangeError', () => {
+    expect(() => scoreExam(2.5, 10)).toThrow(RangeError);
+    expect(() => scoreExam(2, 10.5)).toThrow(RangeError);
+    expect(() => scoreInterview([turn], 2.5)).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, completedLessons: 2.5 })).toThrow(RangeError);
+    expect(() => computeTrackingScore({ ...t, totalLessons: 6.5 })).toThrow(RangeError);
+  });
+
+  it('avgAiLevel é média e aceita decimal', () => {
+    expect(computeTrackingScore({ ...t, avgAiLevel: 2.5 })).toBe(7.5);
+  });
+
+  it('scorePractical recusa critério acima do máximo, negativo ou ausente, citando o campo', () => {
+    expect(() => scorePractical({ ...prac, architecture: 99 })).toThrow(RangeError);
+    expect(() => scorePractical({ ...prac, architecture: 99 })).toThrow(/architecture/);
+    expect(() => scorePractical({ ...prac, security: -1 })).toThrow(/security/);
+    const semReadme = { ...prac, readme: undefined } as never;
+    expect(() => scorePractical(semReadme)).toThrow(RangeError);
+    expect(() => scorePractical(semReadme)).toThrow(/readme/);
+  });
+
+  it('scoreInterview recusa critério acima do máximo, negativo ou ausente, citando turno e campo', () => {
+    expect(() => scoreInterview([turn, { ...turn, mastery: 6 }])).toThrow(RangeError);
+    expect(() => scoreInterview([turn, { ...turn, mastery: 6 }])).toThrow(/turno 2.*mastery/);
+    expect(() => scoreInterview([{ ...turn, depth: -1 }])).toThrow(/depth/);
+    const semCampo = { ...turn, codeConsistency: undefined } as never;
+    expect(() => scoreInterview([semCampo])).toThrow(RangeError);
+    expect(() => scoreInterview([semCampo])).toThrow(/codeConsistency/);
+  });
+});

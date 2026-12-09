@@ -6,9 +6,9 @@
 A ADR 0002 define a política de nota, mas não diz o que acontece com entrada fora da faixa (NaN, Infinity, negativo, acima do máximo, acertos > total). Devolver uma nota nesses casos esconderia dado corrompido e poderia aprovar ou reprovar alguém por engano.
 
 ## Decisão
-- `computeFinalScore`, `scoreExam`, `scoreInterview` e `computeTrackingScore` lançam `RangeError` quando a entrada está fora da faixa. Nunca devolvem nota nem passam pelos mínimos nesse caso.
+- `computeFinalScore`, `scoreExam`, `scorePractical`, `scoreInterview` e `computeTrackingScore` validam as entradas e lançam `RangeError` quando são inválidas (fora da faixa, não finitas ou, nas contagens, não inteiras). `scorePractical` e `scoreInterview` também validam a rubrica. Nunca devolvem nota nem passam pelos mínimos nesse caso.
 - `scoreBreakdownSchema` valida a mesma faixa (0 a `STAGE_MAX` de cada etapa), e `ScoreBreakdown` é derivado dele. Contratos (DTOs) usam o schema na borda; o cálculo usa os `RangeError` como última defesa.
-- Quem chama (finalize, jobs) deve tratar o erro: o job marca a avaliação como falha e não repete a tentativa, pois a entrada não muda sozinha.
+- Como o chamador trata esse erro fica para a P16 (finalização). Se faltar um estado para isso, a mudança é uma PR de contrato em `transitions.ts`, com o dono (A).
 
 ## Alternativas consideradas
 - **Devolver `Result` em vez de lançar:** mais verboso para um erro que indica bug ou dado corrompido, não fluxo normal.

@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/Field';
 import { Reveal } from '@/components/ui/Reveal';
 import { api } from '@/lib/api';
 import { authErrorMessage, type AuthMessage } from '@/lib/auth-messages';
+import { fieldErrors } from '@/lib/field-errors';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
@@ -37,12 +38,7 @@ export function LoginForm({ next }: { next: string }) {
     });
 
     if (!parsed.success) {
-      const found: FieldErrors = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0];
-        if (key === 'email' || key === 'password') found[key] = FIELD_MESSAGES[key];
-      }
-      setErrors(found);
+      setErrors(fieldErrors(parsed.error.issues, FIELD_MESSAGES));
       setAlert(null);
       return;
     }

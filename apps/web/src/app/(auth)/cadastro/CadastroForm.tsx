@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/Field';
 import { Reveal } from '@/components/ui/Reveal';
 import { api } from '@/lib/api';
 import { authErrorMessage, type AuthMessage } from '@/lib/auth-messages';
+import { fieldErrors } from '@/lib/field-errors';
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 
@@ -39,14 +40,7 @@ export function CadastroForm() {
     });
 
     if (!parsed.success) {
-      const next: FieldErrors = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0];
-        if (key === 'name' || key === 'email' || key === 'password') {
-          next[key] = FIELD_MESSAGES[key];
-        }
-      }
-      setErrors(next);
+      setErrors(fieldErrors(parsed.error.issues, FIELD_MESSAGES));
       setAlert(null);
       return;
     }

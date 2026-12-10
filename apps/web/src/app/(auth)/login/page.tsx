@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: 'Entrar · Code Pioneers' };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; recuperada?: string | string[] }>;
 }) {
-  const { next } = await searchParams;
+  const { next, recuperada } = await searchParams;
   const raw = Array.isArray(next) ? next[0] : next;
-  return <LoginForm next={safeNext(raw)} />;
+  return <LoginForm next={safeNext(raw)} recovered={recuperada === '1'} />;
 }

@@ -20,7 +20,7 @@ const FIELD_MESSAGES: Record<keyof FieldErrors, string> = {
   password: 'Informe sua senha.',
 };
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, recovered = false }: { next: string; recovered?: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -68,6 +68,9 @@ export function LoginForm({ next }: { next: string }) {
       </Reveal>
 
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-5">
+        {recovered && !alert ? (
+          <Alert tone="ok">Senha alterada. Entre com a nova senha.</Alert>
+        ) : null}
         {alert ? <Alert tone="danger">{alert.text}</Alert> : null}
 
         <Reveal i={4}>

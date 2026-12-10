@@ -157,6 +157,108 @@ test.describe('login (/login)', () => {
   });
 });
 
+test.describe('recuperar senha (/recuperar-senha)', () => {
+  async function preencher(page: Page, codigo = 'abcd efgh jkmn') {
+    await page.getByLabel('E-mail').fill(' Ada@Exemplo.com ');
+    await page.getByLabel('Código de recuperação').fill(codigo);
+    await page.getByLabel('Nova senha').fill('senha-nova-123');
+  }
+  const enviar = (page: Page) => page.getByRole('button', { name: 'Alterar senha' }).click();
+
+  test('o link do login abre /recuperar-senha', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'Esqueci a senha' }).click();
+    await expect(page).toHaveURL('/recuperar-senha');
+    await expect(page.getByRole('heading', { name: 'Recuperar acesso' })).toBeVisible();
+  });
+
+  test('204 leva ao login com o aviso e envia valores normalizados', async ({ page }) => {
+    let corpo: unknown;
+    await page.route('**/api/auth/password/recover', (route) => {
+      corpo = route.request().postDataJSON();
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto('/recuperar-senha');
+    await preencher(page);
+    await enviar(page);
+    await expect(page).toHaveURL('/login?recuperada=1');
+    await expect(page.locator('[role="alert"][data-tone="ok"]')).toContainText(
+      'Senha alterada. Entre com a nova senha.',
+    );
+    expect(corpo).toEqual({
+      email: 'ada@exemplo.com',
+      recoveryCode: 'ABCD-EFGH-JKMN',
+      newPassword: 'senha-nova-123',
+    });
+  });
+
+  test('só recuperada=1 mostra o aviso', async ({ page }) => {
+    await page.goto('/login?recuperada=2');
+    await expect(page.getByLabel('E-mail')).toBeVisible();
+    await expect(page.locator('[role="alert"][data-tone]')).toHaveCount(0);
+  });
+
+  test('422 INVALID_RECOVERY mostra o alerta', async ({ page }) => {
+    await page.route('**/api/auth/password/recover', (route) =>
+      route.fulfill({
+        status: 422,
+        json: { error: { code: 'INVALID_RECOVERY', message: 'x' } },
+      }),
+    );
+    await page.goto('/recuperar-senha');
+    await preencher(page);
+    await enviar(page);
+    await expect(page.locator('[role="alert"][data-tone]')).toContainText(
+      'E-mail ou código de recuperação incorretos.',
+    );
+  });
+
+  test('404 diz que a recuperação não está disponível', async ({ page }) => {
+    await page.route('**/api/auth/password/recover', (route) =>
+      route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'x' } } }),
+    );
+    await page.goto('/recuperar-senha');
+    await preencher(page);
+    await enviar(page);
+    await expect(page.locator('[role="alert"][data-tone]')).toContainText(
+      'Recuperação de senha ainda não está disponível.',
+    );
+  });
+
+  test('código inválido mostra o erro do campo e não chama a API', async ({ page }) => {
+    let chamadas = 0;
+    await page.route('**/api/auth/password/recover', (route) => {
+      chamadas += 1;
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto('/recuperar-senha');
+    await preencher(page, 'ABCD-EFGH-JKMU');
+    await enviar(page);
+    await expect(
+      page.getByText('Informe o código de 12 caracteres (XXXX-XXXX-XXXX).'),
+    ).toBeVisible();
+    expect(chamadas).toBe(0);
+  });
+
+  test('o campo do código tem os atributos de entrada', async ({ page }) => {
+    await page.goto('/recuperar-senha');
+    const campo = page.getByLabel('Código de recuperação');
+    await expect(campo).toHaveAttribute('autocomplete', 'one-time-code');
+    await expect(campo).toHaveAttribute('autocapitalize', 'characters');
+    await expect(campo).toHaveAttribute('inputmode', 'text');
+    await expect(page.getByText('O código que você guardou ao criar a conta.')).toBeVisible();
+  });
+
+  test('não tem violações serious/critical no axe', async ({ page }) => {
+    await page.goto('/recuperar-senha');
+    await expect(page.getByLabel('E-mail')).toBeVisible();
+    await page.waitForTimeout(1200);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});
+
 test('/painel sem sessão vai para /login?next=%2Fpainel', async ({ page }) => {
   await page.goto('/painel');
   await expect(page).toHaveURL('/login?next=%2Fpainel');

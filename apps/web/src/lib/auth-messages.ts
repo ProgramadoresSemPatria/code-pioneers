@@ -11,6 +11,12 @@ export function authErrorMessage(e: unknown): AuthMessage {
       return { text: 'Este e-mail já tem conta.', action: { href: '/login', label: 'Entrar' } };
     }
     if (e.code === 'INVALID_CREDENTIALS') return { text: 'E-mail ou senha incorretos.' };
+    if (e.code === 'INVALID_RECOVERY') {
+      return { text: 'E-mail ou código de recuperação incorretos.' };
+    }
+    if (e.status === 404) {
+      return { text: 'Recuperação de senha ainda não está disponível.' };
+    }
     if (e.status === 429) {
       return { text: 'Muitas tentativas. Espere um minuto e tente de novo.' };
     }

@@ -31,3 +31,15 @@ it('rede, 5xx e desconhecido caem na mensagem genérica', () => {
   expect(authErrorMessage(new Error('x'))).toEqual({ text: CONECTAR });
   expect(authErrorMessage('boom')).toEqual({ text: CONECTAR });
 });
+
+it('INVALID_RECOVERY (422)', () => {
+  expect(authErrorMessage(new ApiErrorWeb('INVALID_RECOVERY', 422))).toEqual({
+    text: 'E-mail ou código de recuperação incorretos.',
+  });
+});
+
+it('404 diz que a recuperação ainda não está disponível', () => {
+  expect(authErrorMessage(new ApiErrorWeb('HTTP_404', 404))).toEqual({
+    text: 'Recuperação de senha ainda não está disponível.',
+  });
+});

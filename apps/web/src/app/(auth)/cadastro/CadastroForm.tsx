@@ -56,7 +56,7 @@ export function CadastroForm() {
     setAlert(null);
     setLoading(true);
     try {
-      await api('/api/auth/register', {
+      await api('/auth/register', {
         method: 'POST',
         body: JSON.stringify(parsed.data),
         schema: userDtoSchema,

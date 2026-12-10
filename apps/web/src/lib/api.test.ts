@@ -21,9 +21,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('api()', () => {
+  it('prefixa /api no caminho', async () => {
+    fetchMock.mockResolvedValue(json({}));
+    await api('/auth/me');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/auth/me');
+  });
+
   it('rejeita com ApiErrorWeb com o código da API', async () => {
     fetchMock.mockResolvedValue(json({ error: { code: 'EMAIL_TAKEN', message: 'x' } }, 409));
-    const err = await fail(api('/api/auth/register'));
+    const err = await fail(api('/auth/register'));
     expect(err).toBeInstanceOf(ApiErrorWeb);
     expect(err.code).toBe('EMAIL_TAKEN');
     expect(err.status).toBe(409);
@@ -32,7 +38,7 @@ describe('api()', () => {
 
   it('envia credentials include', async () => {
     fetchMock.mockResolvedValue(json({ ok: 1 }));
-    await api('/api/auth/me');
+    await api('/auth/me');
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/me',
       expect.objectContaining({ credentials: 'include' }),
@@ -41,21 +47,21 @@ describe('api()', () => {
 
   it('põe content-type json com body string', async () => {
     fetchMock.mockResolvedValue(json({}));
-    await api('/api/x', { method: 'POST', body: '{}' });
+    await api('/x', { method: 'POST', body: '{}' });
     const init = fetchMock.mock.calls[0]![1] as RequestInit;
     expect(new Headers(init.headers).get('content-type')).toBe('application/json');
   });
 
   it('não sobrescreve content-type explícito', async () => {
     fetchMock.mockResolvedValue(json({}));
-    await api('/api/x', { method: 'POST', body: 'a', headers: { 'Content-Type': 'text/plain' } });
+    await api('/x', { method: 'POST', body: 'a', headers: { 'Content-Type': 'text/plain' } });
     const init = fetchMock.mock.calls[0]![1] as RequestInit;
     expect(new Headers(init.headers).get('content-type')).toBe('text/plain');
   });
 
   it('INVALID_RESPONSE quando o schema falha', async () => {
     fetchMock.mockResolvedValue(json({ id: 1 }));
-    const err = await fail(api('/api/auth/me', { schema: userDtoSchema }));
+    const err = await fail(api('/auth/me', { schema: userDtoSchema }));
     expect(err).toBeInstanceOf(ApiErrorWeb);
     expect(err.code).toBe('INVALID_RESPONSE');
     expect(err.status).toBe(200);
@@ -64,17 +70,17 @@ describe('api()', () => {
   it('devolve o objeto parseado', async () => {
     const user = { id: 'u1', name: 'Ana', email: 'a@b.co', role: 'STUDENT' };
     fetchMock.mockResolvedValue(json(user));
-    await expect(api('/api/auth/me', { schema: userDtoSchema })).resolves.toEqual(user);
+    await expect(api('/auth/me', { schema: userDtoSchema })).resolves.toEqual(user);
   });
 
   it('204 devolve undefined', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-    await expect(api('/api/auth/logout', { method: 'POST' })).resolves.toBeUndefined();
+    await expect(api('/auth/logout', { method: 'POST' })).resolves.toBeUndefined();
   });
 
   it('502 com HTML vira HTTP_502', async () => {
     fetchMock.mockResolvedValue(new Response('<html>Bad Gateway</html>', { status: 502 }));
-    const err = await fail(api('/api/x'));
+    const err = await fail(api('/x'));
     expect(err).toBeInstanceOf(ApiErrorWeb);
     expect(err.code).toBe('HTTP_502');
     expect(err.status).toBe(502);
@@ -82,7 +88,7 @@ describe('api()', () => {
 
   it('fetch rejeitado vira NETWORK', async () => {
     fetchMock.mockRejectedValue(new TypeError('failed'));
-    const err = await fail(api('/api/x'));
+    const err = await fail(api('/x'));
     expect(err).toBeInstanceOf(ApiErrorWeb);
     expect(err.code).toBe('NETWORK');
     expect(err.status).toBe(0);

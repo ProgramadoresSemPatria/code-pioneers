@@ -32,7 +32,7 @@ export async function api<T = unknown>(
 
   let res: Response;
   try {
-    res = await fetch(path, { ...rest, headers, credentials: 'include' });
+    res = await fetch('/api' + path, { ...rest, headers, credentials: 'include' });
   } catch {
     throw new ApiErrorWeb('NETWORK', 0);
   }

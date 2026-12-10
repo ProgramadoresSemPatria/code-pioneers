@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Tokens (Global Constraints da P19). Viram utilitários do Tailwind:
+   bg-bg, bg-surface, border-line, text-text, text-muted, text-accent…
+   ------------------------------------------------------------------ */
+@theme {
+  --color-bg: #0a0a0c;
+  --color-surface: #121217;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-strong: rgba(255, 255, 255, 0.16);
+  --color-text: #f3f2f7;
+  --color-muted: #9c9aa8;
+  /* placeholder: o #5d5b68 do mockup dava 2.98:1; este dá 4.77:1 no fundo */
+  --color-faint: #7d7b89;
+  --color-accent: #8b7cf6;
+  --color-accent-ink: #0c0a17;
+  --color-ok: #5fd3a0;
+  --color-danger: #f58a8a;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* As fontes vêm do next/font (layout.tsx) como --font-fraunces/--font-jakarta. */
+@theme inline {
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nudge {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes drift {
+  to {
+    stroke-dashoffset: -240;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* ---------- Reveal: entrada escalonada (--i × 70 ms) ---------- */
+  .cp-reveal {
+    opacity: 0;
+    transform: translateY(10px);
+    animation: rise 0.7s var(--ease-out) forwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  /* ---------- PointerGlow: brilho fixo que segue o mouse ---------- */
+  .cp-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      520px circle at var(--x, 50%) var(--y, 30%),
+      rgba(139, 124, 246, 0.14),
+      transparent 60%
+    );
+    transition: background 0.2s linear;
+  }
+
+  /* ---------- Streaks: linhas de luz ao fundo ---------- */
+  .cp-streaks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.35;
+  }
+
+  .cp-streaks path {
+    fill: none;
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-dasharray: 3 9;
+    animation: drift 14s linear infinite;
+  }
+
+  /* ---------- Button ---------- */
+  .cp-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 160ms var(--ease-out),
+      box-shadow 250ms ease,
+      filter 200ms ease,
+      background-color 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .cp-btn-primary {
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+    border: 0;
+    box-shadow: 0 0 0 0 rgba(139, 124, 246, 0);
+  }
+
+  .cp-btn-ghost {
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .cp-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .cp-btn:disabled {
+    cursor: not-allowed;
+  }
+
+  .cp-btn:disabled:not([aria-busy="true"]) {
+    opacity: 0.55;
+  }
+
+  .cp-btn-arrow {
+    display: inline-flex;
+    transition: transform 250ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cp-btn-primary:hover:not(:disabled) {
+      box-shadow: 0 10px 40px -8px rgba(139, 124, 246, 0.55);
+      filter: brightness(1.06);
+    }
+
+    .cp-btn-ghost:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.32);
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .cp-btn:hover:not(:disabled) .cp-btn-arrow {
+      transform: translateX(4px);
+    }
+  }
+
+  .cp-btn[aria-busy="true"] .cp-btn-label,
+  .cp-btn[aria-busy="true"] .cp-btn-arrow {
+    opacity: 0;
+  }
+
+  .cp-btn[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* ---------- Field: linha que acende no foco ---------- */
+  .cp-field label {
+    transition: color 200ms ease;
+  }
+
+  .cp-field:focus-within label {
+    color: var(--color-text);
+  }
+
+  .cp-input {
+    width: 100%;
+    min-height: 44px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--color-text);
+    background-color: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--color-line-strong);
+    border-radius: 0;
+    padding: 10px 0 12px;
+    outline: none;
+    background-image: linear-gradient(var(--color-accent), var(--color-accent));
+    background-size: 0% 2px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition:
+      background-size 400ms var(--ease-out),
+      border-color 200ms ease;
+  }
+
+  .cp-input::placeholder {
+    color: var(--color-faint);
+  }
+
+  /* A linha de 2 px é o indicador de foco do campo (não depende de animação). */
+  .cp-input:focus-visible,
+  .cp-input:focus {
+    background-size: 100% 2px;
+    outline: none;
+  }
+
+  .cp-input[aria-invalid="true"] {
+    border-bottom-color: var(--color-danger);
+    background-image: linear-gradient(var(--color-danger), var(--color-danger));
+  }
+
+  /* ---------- Alert: tremor leve ao aparecer ---------- */
+  .cp-alert {
+    animation: nudge 400ms var(--ease-out);
+  }
+
+  /* ---------- AuthTabs: indicador deslizante ---------- */
+  .cp-tabs-ind {
+    transition: transform 350ms var(--ease-out);
+  }
+
+  .cp-tabs[data-active="cadastro"] .cp-tabs-ind {
+    transform: translateX(100%);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Modo quieto (P21, prova): desliga o decorativo — brilho, linhas,
+   entrada, tremor e seta — e mantém foco e toque (scale no :active,
+   linha do campo, indicador das abas).
+   ------------------------------------------------------------------ */
+[data-motion="quiet"] .cp-glow {
+  display: none;
+}
+
+[data-motion="quiet"] .cp-streaks path {
+  animation: none;
+}
+
+[data-motion="quiet"] .cp-reveal {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+[data-motion="quiet"] .cp-alert {
+  animation: none;
+}
+
+[data-motion="quiet"] .cp-btn-arrow {
+  transition: none;
+  transform: none !important;
+}
+
+[data-motion="quiet"] .cp-btn {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Reduced motion: desliga tudo; o conteúdo aparece direto. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .cp-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .cp-glow {
+    display: none;
+  }
+}

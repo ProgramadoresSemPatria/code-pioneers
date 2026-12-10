@@ -14,3 +14,6 @@ test-results/
 
 # mockups do brainstorming
 .superpowers/
+
+# gerado pelo Next
+apps/web/next-env.d.ts

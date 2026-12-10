@@ -258,6 +258,12 @@ describe('normalizePublicCode (digitado à mão)', () => {
 
 describe('isValidPublicCode', () => {
   const code = generatePublicCode('TLAI26', fixed);
+  it('devolve false para entradas que não são string (runtime)', () => {
+    const inputs: unknown[] = [null, undefined, 123, {}, ''];
+    inputs.forEach((v, i) => {
+      expect(isValidPublicCode(v as string), `caso ${i}`).toBe(false);
+    });
+  });
   it('só aceita a forma canônica', () => {
     expect(isValidPublicCode(code)).toBe(true);
     expect(isValidPublicCode(code.toLowerCase())).toBe(false);

@@ -77,5 +77,5 @@ export function normalizePublicCode(input: string): string | null {
 }
 
 export function isValidPublicCode(code: string): boolean {
-  return normalizePublicCode(code) === code;
+  return typeof code === 'string' && normalizePublicCode(code) === code;
 }

@@ -20,85 +20,107 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
     for (const slug of slugs) {
       const { manifest, questions } = content.loadTrail(slug);
 
-      const trail = await prisma.trail.upsert({
-        where: { slug: manifest.slug },
-        update: {
-          name: manifest.name,
-          description: manifest.description,
-          passingScore: 70,
-        },
-        create: {
-          slug: manifest.slug,
-          name: manifest.name,
-          description: manifest.description,
-          passingScore: 70,
-        },
-      });
-
-      const sortedModules = [...manifest.modules].sort((a, b) => a.position - b.position);
-      const moduleIdByKey = new Map<string, string>();
-      let previousModuleId: string | null = null;
-
-      for (const mod of sortedModules) {
-        const stableModuleKey = `${manifest.slug}:${mod.key}`;
-        const unlockRequiresModuleId = mod.position > 1 ? previousModuleId : null;
-        const unlockMinScore = mod.unlockMinScore ?? null;
-
-        const savedModule: { id: string } = await prisma.module.upsert({
-          where: { key: stableModuleKey },
+      await prisma.$transaction(async (tx) => {
+        const trail = await tx.trail.upsert({
+          where: { slug: manifest.slug },
           update: {
-            trailId: trail.id,
-            title: mod.title,
-            position: mod.position,
-            unlockRequiresModuleId,
-            unlockMinScore,
+            name: manifest.name,
+            description: manifest.description,
+            passingScore: 70,
           },
           create: {
-            key: stableModuleKey,
-            trailId: trail.id,
-            title: mod.title,
-            position: mod.position,
-            unlockRequiresModuleId,
-            unlockMinScore,
+            slug: manifest.slug,
+            name: manifest.name,
+            description: manifest.description,
+            passingScore: 70,
           },
-          select: { id: true },
         });
 
-        moduleIdByKey.set(mod.key, savedModule.id);
-        previousModuleId = savedModule.id;
+        const sortedModules = [...manifest.modules].sort((a, b) => a.position - b.position);
+        const moduleIdByKey = new Map<string, string>();
+        const currentModuleKeys: string[] = [];
+        const currentLessonKeys: string[] = [];
+        let previousModuleId: string | null = null;
 
-        for (const [index, lesson] of mod.lessons.entries()) {
-          const stableLessonKey = `${manifest.slug}:${lesson.key}`;
-          await prisma.lesson.upsert({
-            where: { key: stableLessonKey },
+        for (const mod of sortedModules) {
+          const stableModuleKey = `${manifest.slug}:${mod.key}`;
+          currentModuleKeys.push(stableModuleKey);
+          const unlockRequiresModuleId = mod.position > 1 ? previousModuleId : null;
+          const unlockMinScore = mod.unlockMinScore ?? null;
+
+          const savedModule: { id: string } = await tx.module.upsert({
+            where: { key: stableModuleKey },
             update: {
-              moduleId: savedModule.id,
-              title: lesson.title,
-              type: lesson.type,
-              contentUrl: lesson.contentUrl ?? null,
-              durationSec: lesson.durationSec,
-              position: index + 1,
+              trailId: trail.id,
+              title: mod.title,
+              position: mod.position,
+              unlockRequiresModuleId,
+              unlockMinScore,
             },
             create: {
-              key: stableLessonKey,
-              moduleId: savedModule.id,
-              title: lesson.title,
-              type: lesson.type,
-              contentUrl: lesson.contentUrl ?? null,
-              durationSec: lesson.durationSec,
-              position: index + 1,
+              key: stableModuleKey,
+              trailId: trail.id,
+              title: mod.title,
+              position: mod.position,
+              unlockRequiresModuleId,
+              unlockMinScore,
             },
+            select: { id: true },
           });
-        }
-      }
 
-      if (questions) {
-        for (const q of questions.questions) {
-          if (!q.reviewed) continue;
+          moduleIdByKey.set(mod.key, savedModule.id);
+          previousModuleId = savedModule.id;
+
+          for (const [index, lesson] of mod.lessons.entries()) {
+            const stableLessonKey = `${manifest.slug}:${lesson.key}`;
+            currentLessonKeys.push(stableLessonKey);
+            await tx.lesson.upsert({
+              where: { key: stableLessonKey },
+              update: {
+                moduleId: savedModule.id,
+                title: lesson.title,
+                type: lesson.type,
+                contentUrl: lesson.contentUrl ?? null,
+                durationSec: lesson.durationSec,
+                position: index + 1,
+              },
+              create: {
+                key: stableLessonKey,
+                moduleId: savedModule.id,
+                title: lesson.title,
+                type: lesson.type,
+                contentUrl: lesson.contentUrl ?? null,
+                durationSec: lesson.durationSec,
+                position: index + 1,
+              },
+            });
+          }
+        }
+
+        // Remove aulas e módulos que saíram do trail.json na ordem segura (aulas antes de módulos).
+        await tx.lesson.deleteMany({
+          where: {
+            module: { trailId: trail.id },
+            key: { notIn: currentLessonKeys },
+          },
+        });
+
+        await tx.module.deleteMany({
+          where: {
+            trailId: trail.id,
+            key: { notIn: currentModuleKeys },
+          },
+        });
+
+        const reviewedQuestions = (questions?.questions ?? []).filter((q) => q.reviewed);
+        const reviewedQuestionKeys: string[] = [];
+
+        for (const q of reviewedQuestions) {
           const stableQuestionKey = `${manifest.slug}:${q.key}`;
+          reviewedQuestionKeys.push(stableQuestionKey);
           const moduleId = moduleIdByKey.get(q.moduleKey) ?? null;
 
-          await prisma.question.upsert({
+          await tx.question.upsert({
             where: { key: stableQuestionKey },
             update: {
               trailId: trail.id,
@@ -108,7 +130,7 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
               options: q.options,
               answer: q.answer,
               source: q.source,
-              reviewed: q.reviewed,
+              reviewed: true,
             },
             create: {
               key: stableQuestionKey,
@@ -119,37 +141,53 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
               options: q.options,
               answer: q.answer,
               source: q.source,
-              reviewed: q.reviewed,
+              reviewed: true,
             },
           });
         }
-      }
+
+        // Rebaixa questões que deixaram de constar como reviewed: true (sem apagar para preservar FKs).
+        await tx.question.updateMany({
+          where: {
+            trailId: trail.id,
+            reviewed: true,
+            key: { notIn: reviewedQuestionKeys },
+          },
+          data: { reviewed: false },
+        });
+      });
     }
 
     const adminEmail = (options.adminEmail ?? process.env.SEED_ADMIN_EMAIL ?? '')
       .trim()
       .toLowerCase();
-    const adminPassword = (options.adminPassword ?? process.env.SEED_ADMIN_PASSWORD ?? '').trim();
+    const adminPassword = options.adminPassword ?? process.env.SEED_ADMIN_PASSWORD ?? '';
 
-    if (!adminEmail || !adminPassword) {
+    if (!adminEmail || adminPassword.length === 0) {
       console.warn(
         'db:seed: SEED_ADMIN_EMAIL ou SEED_ADMIN_PASSWORD ausente; criação do usuário admin ignorada.',
       );
     } else {
-      const passwordHash = await argon2.hash(adminPassword);
-      await prisma.user.upsert({
+      const existing = await prisma.user.findUnique({
         where: { email: adminEmail },
-        update: {
-          role: 'ADMIN',
-          passwordHash,
-        },
-        create: {
-          name: 'Administrador',
-          email: adminEmail,
-          passwordHash,
-          role: 'ADMIN',
-        },
+        select: { id: true, role: true },
       });
+
+      if (!existing) {
+        const passwordHash = await argon2.hash(adminPassword);
+        await prisma.user.create({
+          data: {
+            name: 'Administrador',
+            email: adminEmail,
+            passwordHash,
+            role: 'ADMIN',
+          },
+        });
+      } else if (existing.role !== 'ADMIN') {
+        throw new Error(
+          `db:seed: o e-mail "${adminEmail}" já pertence a um usuário com papel ${existing.role}; não é permitido promovê-lo a ADMIN.`,
+        );
+      }
     }
   } finally {
     if (ownsClient) {

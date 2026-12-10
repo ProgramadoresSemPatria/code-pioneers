@@ -1,3 +1,4 @@
+import argon2 from 'argon2';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { runSeed } from '../prisma/seed/index';
 import type { ContentService, LoadedTrail } from '../src/content/content.service';
@@ -55,6 +56,33 @@ describe('schema: índice parcial one_active_enrollment', () => {
     expect(failed.status).toBe('FAILED');
     expect(next.status).toBe('IN_PROGRESS');
     expect(next.userId).toBe(user.id);
+  });
+
+  it('existe em pg_indexes com cláusula WHERE contendo todos os status ativos', async () => {
+    const prisma = getTestPrisma();
+    const rows = await prisma.$queryRaw<Array<{ indexname: string; indexdef: string }>>`
+      SELECT indexname, indexdef
+      FROM pg_indexes
+      WHERE schemaname = current_schema()
+        AND indexname = 'one_active_enrollment'
+    `;
+
+    expect(rows).toHaveLength(1);
+    const def = rows[0]!.indexdef;
+    expect(def).toContain('WHERE');
+    for (const status of ['IN_PROGRESS', 'ASSESSING', 'APPROVED', 'CERTIFIED']) {
+      expect(def).toContain(status);
+    }
+  });
+
+  it('impede exclusão física de User que possui Enrollment (onDelete: Restrict → P2003)', async () => {
+    const prisma = getTestPrisma();
+    const user = await createUser();
+    await createEnrollment({ userId: user.id, trail: 'full-stack-engineer' });
+
+    await expect(prisma.user.delete({ where: { id: user.id } })).rejects.toMatchObject({
+      code: 'P2003',
+    });
   });
 });
 
@@ -179,5 +207,238 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
     expect(questions).toHaveLength(1);
     expect(questions[0]!.key).toBe('full-stack-engineer:q-reviewed');
     expect(questions[0]!.reviewed).toBe(true);
+  });
+
+  it('rebaixa para reviewed: false questões que deixam de ser reviewed: true ou somem do JSON', async () => {
+    const prisma = getTestPrisma();
+
+    const baseManifest: LoadedTrail['manifest'] = {
+      slug: 'full-stack-engineer',
+      name: 'Full Stack Engineer',
+      description: 'Trilha de teste para rebaixamento de questões',
+      modules: [
+        {
+          key: 'fundamentos',
+          title: 'Fundamentos',
+          position: 1,
+          lessons: [
+            { key: 'fund-1', title: 'Aula 1', type: 'TEXT', durationSec: 600, file: 'aulas/fund-1.md' },
+          ],
+        },
+      ],
+    };
+
+    const initialTrail: LoadedTrail = {
+      manifest: baseManifest,
+      lessons: {},
+      questions: {
+        questions: [
+          {
+            key: 'q-keep',
+            moduleKey: 'fundamentos',
+            difficulty: 'EASY',
+            statement: 'Questão mantida revisada.',
+            options: ['A', 'B', 'C', 'D'],
+            answer: 0,
+            source: 'HUMAN',
+            reviewed: true,
+          },
+          {
+            key: 'q-unreviewed-later',
+            moduleKey: 'fundamentos',
+            difficulty: 'MEDIUM',
+            statement: 'Questão que volta para reviewed: false.',
+            options: ['A', 'B', 'C', 'D'],
+            answer: 1,
+            source: 'HUMAN',
+            reviewed: true,
+          },
+          {
+            key: 'q-removed-later',
+            moduleKey: 'fundamentos',
+            difficulty: 'HARD',
+            statement: 'Questão que será removida do JSON.',
+            options: ['A', 'B', 'C', 'D'],
+            answer: 2,
+            source: 'HUMAN',
+            reviewed: true,
+          },
+        ],
+      },
+    };
+
+    const updatedTrail: LoadedTrail = {
+      manifest: baseManifest,
+      lessons: {},
+      questions: {
+        questions: [
+          initialTrail.questions!.questions[0]!,
+          {
+            ...initialTrail.questions!.questions[1]!,
+            reviewed: false,
+          },
+        ],
+      },
+    };
+
+    let current = initialTrail;
+    const fakeContent = {
+      listTrailSlugs: () => ['full-stack-engineer'] as const,
+      loadTrail: () => current,
+    } as unknown as ContentService;
+
+    await runSeed({ prisma, content: fakeContent, adminPassword: '' });
+
+    current = updatedTrail;
+    await runSeed({ prisma, content: fakeContent, adminPassword: '' });
+
+    const byKey = new Map(
+      (await prisma.question.findMany({ orderBy: { key: 'asc' } })).map((q) => [q.key, q.reviewed]),
+    );
+
+    expect(byKey.get('full-stack-engineer:q-keep')).toBe(true);
+    expect(byKey.get('full-stack-engineer:q-unreviewed-later')).toBe(false);
+    expect(byKey.get('full-stack-engineer:q-removed-later')).toBe(false);
+  });
+
+  it('remove aulas e módulos que saíram do trail.json ao rodar o seed novamente', async () => {
+    const prisma = getTestPrisma();
+
+    const initialTrail: LoadedTrail = {
+      manifest: {
+        slug: 'full-stack-engineer',
+        name: 'Full Stack Engineer',
+        description: 'Trilha de teste para remoção de módulos/aulas',
+        modules: [
+          {
+            key: 'fundamentos',
+            title: 'Fundamentos',
+            position: 1,
+            lessons: [
+              { key: 'fund-1', title: 'Aula 1', type: 'TEXT', durationSec: 600, file: 'aulas/fund-1.md' },
+              { key: 'fund-2', title: 'Aula 2', type: 'TEXT', durationSec: 600, file: 'aulas/fund-2.md' },
+            ],
+          },
+          {
+            key: 'nivel-1',
+            title: 'Nível 1',
+            position: 2,
+            unlockMinScore: 3,
+            lessons: [
+              { key: 'n1-1', title: 'Aula 3', type: 'TEXT', durationSec: 600, file: 'aulas/n1-1.md' },
+            ],
+          },
+        ],
+      },
+      lessons: {},
+      questions: null,
+    };
+
+    const updatedTrail: LoadedTrail = {
+      manifest: {
+        slug: 'full-stack-engineer',
+        name: 'Full Stack Engineer',
+        description: 'Trilha de teste para remoção de módulos/aulas',
+        modules: [
+          {
+            key: 'fundamentos',
+            title: 'Fundamentos',
+            position: 1,
+            lessons: [
+              { key: 'fund-1', title: 'Aula 1', type: 'TEXT', durationSec: 600, file: 'aulas/fund-1.md' },
+            ],
+          },
+        ],
+      },
+      lessons: {},
+      questions: null,
+    };
+
+    let current = initialTrail;
+    const fakeContent = {
+      listTrailSlugs: () => ['full-stack-engineer'] as const,
+      loadTrail: () => current,
+    } as unknown as ContentService;
+
+    await runSeed({ prisma, content: fakeContent, adminPassword: '' });
+    expect(await prisma.module.count()).toBe(2);
+    expect(await prisma.lesson.count()).toBe(3);
+
+    current = updatedTrail;
+    await runSeed({ prisma, content: fakeContent, adminPassword: '' });
+
+    const modules = await prisma.module.findMany();
+    const lessons = await prisma.lesson.findMany();
+    expect(modules.map((m) => m.key)).toEqual(['full-stack-engineer:fundamentos']);
+    expect(lessons.map((l) => l.key)).toEqual(['full-stack-engineer:fund-1']);
+  });
+});
+
+describe('seed: usuário admin', () => {
+  const emptyContent = {
+    listTrailSlugs: () => [] as const,
+    loadTrail: () => {
+      throw new Error('não deveria carregar trilhas');
+    },
+  } as unknown as ContentService;
+
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await disconnectTestPrisma();
+  });
+
+  it('cria admin preservando espaços na senha (sem .trim()) e mantém idempotente se já for ADMIN', async () => {
+    const prisma = getTestPrisma();
+    const rawPassword = '  senha-com-espacos  ';
+
+    await runSeed({
+      prisma,
+      content: emptyContent,
+      adminEmail: 'Admin@Example.Test',
+      adminPassword: rawPassword,
+    });
+
+    const created = await prisma.user.findUniqueOrThrow({
+      where: { email: 'admin@example.test' },
+    });
+    expect(created.role).toBe('ADMIN');
+    expect(await argon2.verify(created.passwordHash, rawPassword)).toBe(true);
+    expect(await argon2.verify(created.passwordHash, rawPassword.trim())).toBe(false);
+
+    // Rodar novamente com outra senha não sobrescreve nem falha quando já é ADMIN
+    await runSeed({
+      prisma,
+      content: emptyContent,
+      adminEmail: 'admin@example.test',
+      adminPassword: 'outra-senha-qualquer',
+    });
+
+    const afterSecondRun = await prisma.user.findUniqueOrThrow({
+      where: { email: 'admin@example.test' },
+    });
+    expect(afterSecondRun.role).toBe('ADMIN');
+    expect(afterSecondRun.passwordHash).toBe(created.passwordHash);
+  });
+
+  it('nunca promove um aluno existente a ADMIN e falha com erro claro', async () => {
+    const prisma = getTestPrisma();
+    const student = await createUser({ role: 'STUDENT' });
+
+    await expect(
+      runSeed({
+        prisma,
+        content: emptyContent,
+        adminEmail: student.email,
+        adminPassword: 'senha-admin-teste',
+      }),
+    ).rejects.toThrow(/não é permitido promovê-lo a ADMIN/i);
+
+    const unchanged = await prisma.user.findUniqueOrThrow({
+      where: { id: student.id },
+    });
+    expect(unchanged.role).toBe('STUDENT');
   });
 });

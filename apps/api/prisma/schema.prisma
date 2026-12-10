@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -150,7 +151,7 @@ model Enrollment {
   shareEvidence       Boolean              @default(false)
   startedAt           DateTime             @default(now())
   finishedAt          DateTime?
-  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
   trail               Trail                @relation(fields: [trailId], references: [id], onDelete: Restrict)
   lessonProgress      LessonProgress[]
   comprehensionChecks ComprehensionCheck[]
@@ -159,6 +160,9 @@ model Enrollment {
   certificate         Certificate?
   certificateRelease  CertificateRelease?
 
+  // Regra de negócio: no máximo 1 matrícula ativa por aluno (ADR 0001 / ADR 0010).
+  // Expressão na forma normalizada do PostgreSQL para evitar drift no `prisma migrate dev`.
+  @@unique([userId], map: "one_active_enrollment", where: raw("status = ANY (ARRAY['IN_PROGRESS'::\"EnrollmentStatus\", 'ASSESSING'::\"EnrollmentStatus\", 'APPROVED'::\"EnrollmentStatus\", 'CERTIFIED'::\"EnrollmentStatus\"])"))
   @@index([userId, status])
   @@index([trailId])
 }

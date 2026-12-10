@@ -31,7 +31,7 @@ describe('safeNext', () => {
     expect(safeNext('/trilhas')).toBe('/trilhas');
     expect(safeNext('/aulas/1?x=2')).toBe('/aulas/1?x=2');
   });
-  it.each(['//evil.com', '/\\evil.com', 'https://evil.com', 'javascript:alert(1)', '', null, undefined, '/a\\b', '/a\nb', '/\t/evil.com', 'painel'])(
+  it.each(['//evil.com', '/\\evil.com', 'https://evil.com', 'javascript:alert(1)', '', null, undefined, '/a\\b', '/a\nb', '/a\u0085b', '/a\u007fb', '/\t/evil.com', 'painel'])(
     'rejeita %j',
     (raw) => {
       expect(safeNext(raw)).toBe('/painel');

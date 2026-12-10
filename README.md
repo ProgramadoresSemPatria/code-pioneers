@@ -275,6 +275,10 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 | [0008](docs/adr/0008-sessao-stateless.md) | sessão stateless em cookie |
 | [0009](docs/adr/0009-conteudo-das-trilhas-em-arquivos.md) | 3 trilhas completas, conteúdo em arquivos |
 | [0010](docs/adr/0010-liberacao-do-certificado-sem-email.md) | sem e-mail: o aluno libera o certificado com link + código |
+| [0011](docs/adr/0011-testes-do-shared-em-pasta-propria.md) | pasta própria para os testes |
+| [0012](docs/adr/0012-shared-em-ts-cru-no-runtime.md) | zero build extra e nenhuma dependencia nova | 
+| [0013](docs/adr/0013-score-lanca-erro-em-entrada-invalida.md) | proteção sob notas fora da faixa | 
+| [0014](docs/adr/0014-exclusao-de-usuario-com-certificado.md) | restrição de delete de usuário com certificado existente, apenas anonimizar | 
 
 ## 🤖 Como usamos IA
 

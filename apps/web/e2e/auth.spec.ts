@@ -82,6 +82,81 @@ test.describe('cadastro (/cadastro)', () => {
   });
 });
 
+test.describe('login (/login)', () => {
+  async function entrar(page: Page) {
+    await page.getByLabel('E-mail').fill('ada@exemplo.com');
+    await page.getByLabel('Senha').fill('senha-forte-1');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  }
+  const ok = (route: import('@playwright/test').Route) =>
+    route.fulfill({ status: 200, json: user, headers: sessao });
+
+  test('200 leva para /painel', async ({ page }) => {
+    await page.route('**/api/auth/login', ok);
+    await page.goto('/login');
+    await entrar(page);
+    await expect(page).toHaveURL('/painel');
+  });
+
+  test('next seguro é respeitado', async ({ page }) => {
+    await page.route('**/api/auth/login', ok);
+    await page.goto('/login?next=%2Faulas%2F1');
+    await entrar(page);
+    await expect(page).toHaveURL('/aulas/1');
+  });
+
+  test('next malicioso (//evil.com) é ignorado', async ({ page }) => {
+    await page.route('**/api/auth/login', ok);
+    await page.goto('/login?next=%2F%2Fevil.com');
+    await entrar(page);
+    await expect(page).toHaveURL('/painel');
+  });
+
+  test('401 mostra "E-mail ou senha incorretos."', async ({ page }) => {
+    await page.route('**/api/auth/login', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'INVALID_CREDENTIALS', message: 'x' } },
+      }),
+    );
+    await page.goto('/login');
+    await entrar(page);
+    await expect(page.locator('[role="alert"][data-tone]')).toContainText(
+      'E-mail ou senha incorretos.',
+    );
+  });
+
+  test('campos vazios mostram erros e não chamam a API', async ({ page }) => {
+    let chamadas = 0;
+    await page.route('**/api/auth/login', (route) => {
+      chamadas += 1;
+      return ok(route);
+    });
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.getByText('Informe um e-mail válido.')).toBeVisible();
+    await expect(page.getByText('Informe sua senha.')).toBeVisible();
+    expect(chamadas).toBe(0);
+  });
+
+  test('tem o link Esqueci a senha', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByRole('link', { name: 'Esqueci a senha' })).toHaveAttribute(
+      'href',
+      '/recuperar-senha',
+    );
+  });
+
+  test('não tem violações serious/critical no axe', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByLabel('E-mail')).toBeVisible();
+    await page.waitForTimeout(1200);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});
+
 test('/painel sem sessão vai para /login?next=%2Fpainel', async ({ page }) => {
   await page.goto('/painel');
   await expect(page).toHaveURL('/login?next=%2Fpainel');

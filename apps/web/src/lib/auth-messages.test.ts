@@ -38,8 +38,11 @@ it('INVALID_RECOVERY (422)', () => {
   });
 });
 
-it('404 diz que a recuperação ainda não está disponível', () => {
-  expect(authErrorMessage(new ApiErrorWeb('HTTP_404', 404))).toEqual({
-    text: 'Recuperação de senha ainda não está disponível.',
-  });
+it('404 só vira "não disponível" quando a tela pede (opção notFound)', () => {
+  const text = 'Recuperação de senha ainda não está disponível.';
+  expect(authErrorMessage(new ApiErrorWeb('HTTP_404', 404), { notFound: text })).toEqual({ text });
+});
+
+it('404 sem a opção (login/cadastro) continua na mensagem genérica', () => {
+  expect(authErrorMessage(new ApiErrorWeb('HTTP_404', 404))).toEqual({ text: CONECTAR });
 });

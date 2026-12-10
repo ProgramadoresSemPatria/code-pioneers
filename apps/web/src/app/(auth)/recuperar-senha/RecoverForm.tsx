@@ -53,7 +53,9 @@ export function RecoverForm() {
       });
       router.replace('/login?recuperada=1');
     } catch (err) {
-      setAlert(authErrorMessage(err));
+      setAlert(
+        authErrorMessage(err, { notFound: 'Recuperação de senha ainda não está disponível.' }),
+      );
       sending.current = false;
       setLoading(false);
     }

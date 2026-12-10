@@ -40,4 +40,19 @@ test.describe('home (/)', () => {
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
   });
+
+  test('modo quieto (data-motion=quiet no <html>) desliga entrada e brilho', async ({ page }) => {
+    await page.goto('/');
+    // Setado depois da hidratação: o React remove no hydrate um atributo de <html> que o
+    // servidor não renderizou. Na P21 o atributo deve vir do próprio layout (SSR).
+    await page.evaluate(() => {
+      document.documentElement.dataset.motion = 'quiet';
+    });
+    const h1 = page.getByRole('heading', { level: 1, name: 'Prove o que você sabe.' });
+    await expect(h1).toBeVisible();
+    expect(await h1.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    const glow = page.locator('.cp-glow');
+    await expect(glow).toHaveCount(1);
+    expect(await glow.evaluate((el) => getComputedStyle(el).display)).toBe('none');
+  });
 });

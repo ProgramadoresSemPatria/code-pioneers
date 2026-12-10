@@ -46,7 +46,9 @@ test.describe('cadastro (/cadastro)', () => {
     });
     await page.goto('/cadastro');
     await preencher(page);
-    await page.getByRole('button', { name: 'Criar conta' }).dblclick();
+    const botao = page.getByRole('button', { name: 'Criar conta' });
+    await botao.dblclick();
+    await expect(botao).toBeDisabled();
     await expect(page).toHaveURL('/trilhas');
     expect(chamadas).toBe(1);
   });
@@ -134,6 +136,7 @@ test.describe('login (/login)', () => {
     });
     await page.goto('/login');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page.getByLabel('E-mail')).toBeFocused();
     await expect(page.getByText('Informe um e-mail válido.')).toBeVisible();
     await expect(page.getByText('Informe sua senha.')).toBeVisible();
     expect(chamadas).toBe(0);

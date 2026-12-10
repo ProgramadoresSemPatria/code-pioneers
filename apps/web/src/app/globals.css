@@ -275,6 +275,9 @@
    Modo quieto (P21, prova): desliga o decorativo — brilho, linhas,
    entrada, tremor e seta — e mantém foco e toque (scale no :active,
    linha do campo, indicador das abas).
+   Contrato: data-motion="quiet" vai no <html> ou na raiz do layout
+   (ancestral do PointerGlow), renderizado pelo servidor: um atributo
+   posto só no cliente antes da hidratação é removido pelo React.
    ------------------------------------------------------------------ */
 [data-motion="quiet"] .cp-glow {
   display: none;

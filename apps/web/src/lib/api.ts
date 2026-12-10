@@ -42,6 +42,7 @@ export async function api<T = unknown>(
   if (!res.ok) {
     const parsed = apiErrorSchema.safeParse(parseJson(text));
     if (parsed.success) {
+      // A message é só para debug; a UI mapeia por `code`.
       throw new ApiErrorWeb(parsed.data.error.code, res.status, parsed.data.error.message);
     }
     throw new ApiErrorWeb(`HTTP_${res.status}`, res.status);

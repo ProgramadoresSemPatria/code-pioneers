@@ -5,6 +5,7 @@ import { useEffect, type RefObject } from 'react';
 /**
  * Grava --x/--y (px, coordenadas da janela) no elemento a cada movimento do mouse.
  * Ignora toque e caneta, respeita prefers-reduced-motion e [data-motion="quiet"],
+ * (atributo no <html> ou na raiz do layout, ancestral do PointerGlow),
  * e agrupa as escritas em um requestAnimationFrame.
  */
 export function usePointerGlow(ref: RefObject<HTMLElement | null>): void {

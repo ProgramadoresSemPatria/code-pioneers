@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { fieldErrors } from '@/lib/field-errors';
+import { fieldErrors, firstInvalid } from '@/lib/field-errors';
 
 const schema = z.object({ a: z.string().min(2), b: z.string().min(2), c: z.string() });
 const messages = { a: 'erro a', b: 'erro b' };
@@ -18,13 +18,10 @@ it('ignora campos sem mensagem e devolve vazio sem problemas', () => {
   expect(fieldErrors([], messages)).toEqual({});
 });
 
-describe('firstInvalid', () => {
-  it('devolve o primeiro campo, na ordem do formulário, que tem erro', async () => {
-    const { firstInvalid } = await import('@/lib/field-errors');
-    expect(firstInvalid({ password: 'x', email: 'y' }, ['name', 'email', 'password'])).toBe('email');
-  });
-  it('devolve undefined sem erros', async () => {
-    const { firstInvalid } = await import('@/lib/field-errors');
-    expect(firstInvalid({}, ['email'])).toBeUndefined();
-  });
+it('firstInvalid devolve o primeiro campo, na ordem do formulário, com erro', () => {
+  expect(firstInvalid({ password: 'x', email: 'y' }, ['name', 'email', 'password'])).toBe('email');
+});
+
+it('firstInvalid devolve undefined sem erros', () => {
+  expect(firstInvalid({}, ['email'])).toBeUndefined();
 });

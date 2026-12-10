@@ -14,6 +14,7 @@
     "test:e2e": "vitest run --config vitest.e2e.config.mts",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx --env-file-if-exists=../../.env prisma/seed.ts",
+    "keys:generate": "tsx scripts/keys-generate.ts",
     "content:check": "tsx --env-file-if-exists=../../.env scripts/content-check.ts"
   },
   "dependencies": {

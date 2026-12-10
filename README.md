@@ -110,9 +110,9 @@ flowchart LR
 
 **Princípios:**
 
-- **A IA só roda nos jobs** ([ADR 0004](docs/adr/0004.md)). A API nunca espera o modelo responder: enfileira, e o job valida a resposta contra um schema antes de gravar.
-- **Os jobs são um processo separado, mas no mesmo código da API** ([ADR 0001](docs/adr/0001.md)). Há menos código para manter, e a API continua responsiva.
-- **Sessão stateless em cookie** ([ADR 0008](docs/adr/0008.md)). Não há sessão em servidor.
+- **A IA só roda nos jobs** ([ADR 0004](docs/adr/0004-ia-somente-nos-jobs.md)). A API nunca espera o modelo responder: enfileira, e o job valida a resposta contra um schema antes de gravar.
+- **Os jobs são um processo separado, mas no mesmo código da API** ([ADR 0001](docs/adr/0001-stack-e-estrutura.md)). Há menos código para manter, e a API continua responsiva.
+- **Sessão stateless em cookie** ([ADR 0008](docs/adr/0008-sessao-stateless.md)). Não há sessão em servidor.
 - **`AI_MODE=mock`** roda o fluxo inteiro sem chave da Anthropic, com respostas de exemplo.
 
 ### Onde a IA entra
@@ -135,23 +135,23 @@ sequenceDiagram
     autonumber
     actor A as Aluno
     participant API as API
-    participant J as Jobs
     participant DB as Postgres
     actor E as Empresa
     participant W as /verify (navegador)
 
     A->>API: finaliza a trilha
-    API->>J: calcula nota + emite certificado
-    J->>J: assina o payload com Ed25519 (chave privada só no .env)
-    J->>DB: grava certificado + assinatura
-    A->>API: libera o certificado (link + código)
+    API-->>A: APPROVED + link e código de liberação (só uma vez)
+    A->>API: logado, abre o link e digita o código
+    API->>API: confere hash, validade e tentativas
+    API->>API: assina o payload com Ed25519 (chave privada só no servidor)
+    API->>DB: grava certificado + assinatura (CERTIFIED)
     E->>W: abre /verify/código ou lê o QR do PDF
     W->>API: busca payload + assinatura
     W->>W: confere a assinatura com a chave pública (WebCrypto)
     W-->>E: ✅ válido / ❌ revogado, com nota e evidências
 ```
 
-> A verificação acontece **no navegador de quem confere** ([ADR 0006](docs/adr/0006.md)). A empresa não precisa confiar no nosso servidor, só na chave pública.
+> A assinatura acontece no request da liberação, sem fila nem e-mail ([ADR 0010](docs/adr/0010-liberacao-do-certificado-sem-email.md)). A verificação acontece **no navegador de quem confere** ([ADR 0006](docs/adr/0006-certificado-assinado-ed25519.md)). A empresa não precisa confiar no nosso servidor, só na chave pública.
 
 ### Modelo de dados (resumo)
 
@@ -265,16 +265,16 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 
 | ADR | Decisão |
 |:---:|---|
-| [0001](docs/adr/0001.md) | 2 apps + 1 pacote; jobs no mesmo código da API |
-| [0002](docs/adr/0002.md) | pesos fixos e mínimo por etapa |
-| [0003](docs/adr/0003.md) | desafio por repositório + entrevista sobre o código |
-| [0004](docs/adr/0004.md) | IA só nos jobs, saída validada por schema |
-| [0005](docs/adr/0005.md) | integridade como sinal, não punição |
-| [0006](docs/adr/0006.md) | certificado assinado com Ed25519, verificado no navegador |
-| [0007](docs/adr/0007.md) | prova única por aluno com seed HMAC |
-| [0008](docs/adr/0008.md) | sessão stateless em cookie |
-| [0009](docs/adr/0009.md) | 3 trilhas completas, conteúdo em arquivos |
-| [0010](docs/adr/0010.md) | sem e-mail: o aluno libera o certificado com link + código |
+| [0001](docs/adr/0001-stack-e-estrutura.md) | 2 apps + 1 pacote; jobs no mesmo código da API |
+| [0002](docs/adr/0002-politica-de-nota.md) | pesos fixos e mínimo por etapa |
+| [0003](docs/adr/0003-desafio-pratico-por-repositorio-e-entrevista.md) | desafio por repositório + entrevista sobre o código |
+| [0004](docs/adr/0004-ia-somente-nos-jobs.md) | IA só nos jobs, saída validada por schema |
+| [0005](docs/adr/0005-integridade-da-avaliacao.md) | integridade como sinal, não punição |
+| [0006](docs/adr/0006-certificado-assinado-ed25519.md) | certificado assinado com Ed25519, verificado no navegador |
+| [0007](docs/adr/0007-seed-da-variante-por-hmac.md) | prova única por aluno com seed HMAC |
+| [0008](docs/adr/0008-sessao-stateless.md) | sessão stateless em cookie |
+| [0009](docs/adr/0009-conteudo-das-trilhas-em-arquivos.md) | 3 trilhas completas, conteúdo em arquivos |
+| [0010](docs/adr/0010-liberacao-do-certificado-sem-email.md) | sem e-mail: o aluno libera o certificado com link + código |
 
 ## 🤖 Como usamos IA
 

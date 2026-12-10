@@ -3,9 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "echo \"web: a implementar (T19a)\"",
-    "build": "echo \"web: a implementar (T19a)\"",
-    "typecheck": "echo \"web: sem código ainda (T19a)\""
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@cp/shared": "workspace:*",

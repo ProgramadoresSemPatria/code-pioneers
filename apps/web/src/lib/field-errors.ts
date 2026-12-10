@@ -12,3 +12,11 @@ export function fieldErrors<K extends string>(
   }
   return out;
 }
+
+/** Primeiro campo com erro, na ordem em que aparecem no formulário. */
+export function firstInvalid<K extends string>(
+  errors: Partial<Record<K, string>>,
+  order: readonly K[],
+): K | undefined {
+  return order.find((k) => errors[k]);
+}

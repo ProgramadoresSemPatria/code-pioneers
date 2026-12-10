@@ -17,3 +17,14 @@ it('ignora campos sem mensagem e devolve vazio sem problemas', () => {
   expect(fieldErrors(r.error.issues, messages)).toEqual({});
   expect(fieldErrors([], messages)).toEqual({});
 });
+
+describe('firstInvalid', () => {
+  it('devolve o primeiro campo, na ordem do formulário, que tem erro', async () => {
+    const { firstInvalid } = await import('@/lib/field-errors');
+    expect(firstInvalid({ password: 'x', email: 'y' }, ['name', 'email', 'password'])).toBe('email');
+  });
+  it('devolve undefined sem erros', async () => {
+    const { firstInvalid } = await import('@/lib/field-errors');
+    expect(firstInvalid({}, ['email'])).toBeUndefined();
+  });
+});

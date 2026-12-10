@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { routeDecision, safeNext } from '@/lib/routes';
+import { config } from '@/proxy';
 
 describe('routeDecision', () => {
   it('privada sem sessão vai para o login com next', () => {
@@ -17,7 +18,7 @@ describe('routeDecision', () => {
     expect(routeDecision('/painelx', '', false)).toBeNull();
   });
   it('rotas públicas passam', () => {
-    for (const p of ['/verify/ABC', '/login', '/cadastro', '/']) {
+    for (const p of ['/verify/ABC', '/login', '/cadastro', '/recuperar-senha', '/']) {
       expect(routeDecision(p, '', false)).toBeNull();
     }
   });
@@ -37,7 +38,32 @@ describe('safeNext', () => {
       expect(safeNext(raw)).toBe('/painel');
     },
   );
+  it.each([
+    '/login',
+    '/login?next=%2Fpainel',
+    '/login/x',
+    '/cadastro',
+    '/cadastro?a=1',
+    '/recuperar-senha',
+    '/recuperar-senha/x',
+    '/login#a',
+  ])('recusa rota de autenticação %j', (raw) => {
+    expect(safeNext(raw)).toBe('/painel');
+  });
+  it('não confunde prefixo parecido com rota de auth', () => {
+    expect(safeNext('/loginx')).toBe('/loginx');
+  });
   it('usa o fallback informado', () => {
     expect(safeNext('//x', '/trilhas')).toBe('/trilhas');
+  });
+});
+
+describe('matcher do proxy', () => {
+  const re = new RegExp(`^${config.matcher[0]}$`);
+  it.each(['/api/x', '/_next/static/a.js', '/.well-known/x', '/favicon.ico'])('não casa %s', (p) => {
+    expect(re.test(p)).toBe(false);
+  });
+  it.each(['/painel', '/aulas/123'])('casa %s', (p) => {
+    expect(re.test(p)).toBe(true);
   });
 });

@@ -21,10 +21,17 @@ export function routeDecision(
   return { redirect: `/login?next=${encodeURIComponent(pathname + search)}` };
 }
 
+const AUTH_ROUTES = ['/login', '/cadastro', '/recuperar-senha'];
+
+function isAuthRoute(raw: string): boolean {
+  return AUTH_ROUTES.some((p) => new RegExp(`^${p}(?:[/?#]|$)`).test(raw));
+}
+
 /** Aceita só caminhos internos; qualquer outra coisa cai no fallback. */
 export function safeNext(raw: string | null | undefined, fallback = '/painel'): string {
   if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//')) return fallback;
   if (/[\\\p{Cc}]/u.test(raw)) return fallback;
+  if (isAuthRoute(raw)) return fallback; // evita laço login -> login
   try {
     if (new URL(raw, 'http://x').origin !== 'http://x') return fallback;
   } catch {

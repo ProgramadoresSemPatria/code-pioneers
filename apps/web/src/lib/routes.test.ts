@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { routeDecision, safeNext } from '@/lib/routes';
+
+describe('routeDecision', () => {
+  it('privada sem sessão vai para o login com next', () => {
+    expect(routeDecision('/painel', '', false)).toEqual({ redirect: '/login?next=%2Fpainel' });
+  });
+  it('subrotas privadas e query entram no next', () => {
+    expect(routeDecision('/aulas/123', '?x=1', false)).toEqual({
+      redirect: `/login?next=${encodeURIComponent('/aulas/123?x=1')}`,
+    });
+    expect(routeDecision('/painel/qualquer-coisa', '', false)).toEqual({
+      redirect: '/login?next=%2Fpainel%2Fqualquer-coisa',
+    });
+  });
+  it('prefixo só vale com / ou fim', () => {
+    expect(routeDecision('/painelx', '', false)).toBeNull();
+  });
+  it('rotas públicas passam', () => {
+    for (const p of ['/verify/ABC', '/login', '/cadastro', '/']) {
+      expect(routeDecision(p, '', false)).toBeNull();
+    }
+  });
+  it('com sessão passa', () => {
+    expect(routeDecision('/painel', '', true)).toBeNull();
+  });
+});
+
+describe('safeNext', () => {
+  it('aceita caminho interno', () => {
+    expect(safeNext('/trilhas')).toBe('/trilhas');
+    expect(safeNext('/aulas/1?x=2')).toBe('/aulas/1?x=2');
+  });
+  it.each(['//evil.com', '/\\evil.com', 'https://evil.com', 'javascript:alert(1)', '', null, undefined, '/a\\b', '/a\nb', '/\t/evil.com', 'painel'])(
+    'rejeita %j',
+    (raw) => {
+      expect(safeNext(raw)).toBe('/painel');
+    },
+  );
+  it('usa o fallback informado', () => {
+    expect(safeNext('//x', '/trilhas')).toBe('/trilhas');
+  });
+});

@@ -1,6 +1,6 @@
 # P19 — Web: base visual e autenticação (design)
 
-Data: 2026-12-09 · Tarefa 19 do plano (`docs/superpowers/plans/2026-12-07-certificacao-mvp.md`) · Branches: `feat/P19-web-base` (T19a) e `feat/P19-web-auth` (T19b)
+Data: 2026-12-09 · Tarefa 19 do plano (`docs/superpowers/plans/2026-12-07-certificacao-mvp.md`) · Branch única: `feat/P19-web-base` (T19a + T19b, a partir da `dev`)
 
 ## Intenção
 
@@ -13,7 +13,25 @@ Subir o `apps/web` com a base que P20, P21 e P22 vão reaproveitar: tokens, tipo
 ## Metas, não-metas e anti-metas
 
 - **Metas:** cumprir os critérios de aceite da Tarefa 19 e entregar primitivas de UI e de animação reaproveitáveis.
-- **Não-metas:** presença em tempo real, tema claro, "esqueci a senha" (não existe endpoint para isso; o link não aparece), i18n e as telas de P20 a P22.
+- **Não-metas:** presença em tempo real, tema claro, i18n, as telas de P20 a P22 e o **backend** da recuperação de senha.
+
+## Esqueci minha senha (só o front, decisão do Danilo em 2026-12-09)
+
+O projeto não envia e-mail (ADR 0010, regra 13 do CONTEXT). Caminho escolhido: um **código de recuperação** mostrado uma única vez no cadastro, no mesmo padrão da liberação do certificado.
+- **Nesta P19:**
+  - o link "Esqueci a senha" no login leva a `/recuperar-senha`;
+  - a tela tem os campos e-mail, código de recuperação (`XXXX-XXXX-XXXX`, aceita minúsculas e sem hífens) e nova senha;
+  - ela chama `POST /auth/password/recover` `{ email, recoveryCode, newPassword }` → 204 → `/login?recuperada=1` ("Senha alterada. Entre com a nova senha.");
+  - 422 `INVALID_RECOVERY` → "E-mail ou código de recuperação incorretos.";
+  - 429 e erros de rede usam as mensagens comuns.
+  - O schema fica **local no web** (`src/lib/recover.ts`) até o backend existir.
+- **Fica para uma task futura (P08b, depois da P08), registrada no comentário do PR:**
+  - o endpoint, com hash do código, tentativas e throttle;
+  - os campos no `User` e a migration;
+  - o código devolvido no cadastro e o passo "Guarde este código" na tela de cadastro;
+  - a ADR;
+  - mover o schema para `@cp/shared/dto/auth`.
+- Enquanto a P08b não sai, a tela existe mas a API responde 404. Nesse caso o front mostra "Recuperação de senha ainda não está disponível.".
 - **Anti-metas:** animação que distrai na prova (P21 usa o modo quieto), card dentro de card, um segundo acento decorativo, dependência nova, e motion que quebra `prefers-reduced-motion`.
 
 ## Abordagens consideradas (animação)

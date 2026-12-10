@@ -17,3 +17,4 @@ test-results/
 
 # gerado pelo Next
 apps/web/next-env.d.ts
+apps/web/AGENTS.md

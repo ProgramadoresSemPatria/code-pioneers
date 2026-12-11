@@ -51,6 +51,31 @@ describe('signing', () => {
     expect(publicKeyFromPrivate(escaped)).toBe(pub);
   });
 
+  it('campo extra no payload é recusado', () => {
+    expect(() => signPayload({ ...payload, extra: 'x' } as never, pem)).toThrow();
+    expect(() =>
+      signPayload({ ...payload, score: { ...payload.score, extra: 1 } } as never, pem),
+    ).toThrow();
+  });
+
+  it.each([
+    ['rsa', () => generateKeyPairSync('rsa', { modulusLength: 2048 })],
+    ['ec', () => generateKeyPairSync('ec', { namedCurve: 'P-256' })],
+  ] as const)('recusa chave %s', (type, gen) => {
+    const { privateKey, publicKey } = gen();
+    const bad = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    let message = '';
+    try {
+      signPayload(payload, bad);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toBe(`CERT_SIGNING_PRIVATE_KEY must be an Ed25519 key (got ${type})`);
+    expect(message).not.toContain('PRIVATE KEY');
+    const badPub = publicKey.export({ type: 'spki', format: 'der' }).toString('base64url');
+    expect(verifyPayload(payload, signature, badPub)).toBe(false);
+  });
+
   it('entrada malformada retorna false sem lançar', () => {
     expect(verifyPayload(payload, '!!lixo!!', pub)).toBe(false);
     expect(verifyPayload(payload, signature, 'chave-invalida')).toBe(false);

@@ -282,7 +282,7 @@ expect(normalizePublicCode('lixo')).toBeNull();
 
 ### Tarefa 5: JSON canônico, payload e assinatura Ed25519 [A · backend-engineer]
 
-**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.spec.ts`
+**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.test.ts`
 
 **Interfaces (produz):**
 ```ts

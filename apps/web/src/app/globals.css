@@ -321,6 +321,15 @@
     transform: none;
   }
 
+  /* Sem spinner: o rótulo fica visível; o estado segue em aria-busy/disabled. */
+  .cp-btn[aria-busy="true"] .cp-btn-label {
+    opacity: 1;
+  }
+
+  .cp-btn[aria-busy="true"]::after {
+    display: none;
+  }
+
   .cp-glow {
     display: none;
   }

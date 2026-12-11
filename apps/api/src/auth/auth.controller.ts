@@ -1,25 +1,82 @@
-import { Controller, Get, Post, NotImplementedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Res, UseGuards } from '@nestjs/common';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import type { Response } from 'express';
+import {
+  loginSchema,
+  recoverSchema,
+  regenerateRecoveryCodeSchema,
+  registerSchema,
+  type LoginInput,
+  type RecoverInput,
+  type RegenerateRecoveryCodeInput,
+  type RegisterInput,
+  type UserDto,
+} from '@cp/shared/dto/auth';
+import { type AuthUser, CurrentUser } from '../common/auth/auth-user';
+import { JwtGuard } from '../common/auth/jwt.guard';
+import { SessionService } from '../common/auth/session.service';
+import { THROTTLE_TTL_MS } from '../common/throttle.module';
+import { ZodPipe } from '../common/zod.pipe';
+import { AuthService, toUserDto } from './auth.service';
 
-/** Stub (T1B): as rotas existem para o contrato, mas respondem 501 até a T8. */
+/** Limite de 10/min por IP nas rotas que testam credenciais; `me` e `logout` não contam (são leves e frequentes). */
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(SessionService) private readonly session: SessionService,
+  ) {}
+
   @Post('register')
-  register(): never {
-    throw new NotImplementedException();
+  async register(
+    @Body(new ZodPipe(registerSchema)) body: RegisterInput,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<UserDto & { recoveryCode: string }> {
+    const { user, recoveryCode } = await this.auth.register(body);
+    await this.session.issue(res, user);
+    return { ...toUserDto(user), recoveryCode };
   }
 
   @Post('login')
-  login(): never {
-    throw new NotImplementedException();
+  @HttpCode(200)
+  async login(
+    @Body(new ZodPipe(loginSchema)) body: LoginInput,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<UserDto> {
+    const user = await this.auth.login(body);
+    await this.session.issue(res, user);
+    return toUserDto(user);
   }
 
   @Post('logout')
-  logout(): never {
-    throw new NotImplementedException();
+  @HttpCode(204)
+  @SkipThrottle()
+  logout(@Res({ passthrough: true }) res: Response): void {
+    this.session.clear(res);
   }
 
   @Get('me')
-  me(): never {
-    throw new NotImplementedException();
+  @SkipThrottle()
+  @UseGuards(JwtGuard)
+  me(@CurrentUser() user: AuthUser): UserDto {
+    return toUserDto(user);
+  }
+
+  @Post('password/recover')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: THROTTLE_TTL_MS } })
+  recover(@Body(new ZodPipe(recoverSchema)) body: RecoverInput): Promise<{ recoveryCode: string }> {
+    return this.auth.recover(body);
+  }
+
+  @Post('recovery-code')
+  @HttpCode(200)
+  @UseGuards(JwtGuard)
+  regenerate(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodPipe(regenerateRecoveryCodeSchema)) body: RegenerateRecoveryCodeInput,
+  ): Promise<{ recoveryCode: string }> {
+    return this.auth.regenerateRecoveryCode(user.id, body.password);
   }
 }

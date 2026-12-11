@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ExamStartResponse, ExamSubmitInput, ExamSubmitResult } from '@cp/shared/dto/assessment';
+import {
+  assessmentViewSchema,
+  type AssessmentView,
+  type ExamStartResponse,
+  type ExamSubmitInput,
+  type ExamSubmitResult,
+} from '@cp/shared/dto/assessment';
 import { buildExamVariant, type Difficulty, type ExamPoolItem } from '@cp/shared/exam-variant';
 import { STAGE_MAX, scoreExam } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
@@ -185,6 +191,56 @@ export class ExamService {
     });
 
     return { score, correct, total };
+  }
+
+  async getAssessmentView(userId: string, assessmentId: string): Promise<AssessmentView> {
+    const assessment = await this.prisma.assessment.findFirst({
+      where: { id: assessmentId, enrollment: { userId } },
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        score: true,
+        maxScore: true,
+        practicalSubmission: { select: { aiReview: true } },
+        interviewTurns: {
+          orderBy: { turnNo: 'asc' },
+          select: { turnNo: true, speaker: true, text: true },
+        },
+      },
+    });
+    if (!assessment) {
+      throw new AppError(404, 'NOT_FOUND', 'Avaliação não encontrada.');
+    }
+
+    const base: Record<string, unknown> = {
+      id: assessment.id,
+      type: assessment.type,
+      status: assessment.status,
+      score: assessment.score,
+      maxScore: assessment.maxScore,
+    };
+
+    if (assessment.type === 'PRACTICAL' && assessment.practicalSubmission?.aiReview) {
+      const raw = assessment.practicalSubmission.aiReview as Record<string, unknown>;
+      // Remove decisionPoints e normaliza comments caso venha como string única (ex.: factories).
+      const comments = typeof raw.comments === 'string' ? [raw.comments] : raw.comments;
+      base.review = {
+        rubric: raw.rubric,
+        comments,
+        skills: raw.skills,
+      };
+    }
+
+    if (assessment.type === 'INTERVIEW') {
+      base.turns = assessment.interviewTurns.map((t) => ({
+        turnNo: t.turnNo,
+        speaker: t.speaker,
+        text: t.text,
+      }));
+    }
+
+    return assessmentViewSchema.parse(base);
   }
 
   private async resolveExistingExam(

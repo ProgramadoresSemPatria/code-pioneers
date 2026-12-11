@@ -33,7 +33,6 @@ describe('stubs de rota (T1B)', () => {
     ['post', '/lessons/l1/progress'],
     ['post', '/lessons/l1/comprehension'],
     ['get', '/comprehension/c1'],
-    ['get', '/assessments/a1'],
     ['post', '/assessments/practical'],
     ['post', '/assessments/a1/retry'],
     ['post', '/assessments/interview/start'],

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   examSubmitSchema,
+  type AssessmentView,
   type ExamStartResponse,
   type ExamSubmitResult,
 } from '@cp/shared/dto/assessment';
@@ -69,7 +70,8 @@ export class AssessmentsController {
   }
 
   @Get(':id')
-  view(): never {
-    throw new NotImplementedException();
+  @UseGuards(JwtGuard)
+  view(@Param('id') id: string, @CurrentUser() user: AuthUser): Promise<AssessmentView> {
+    return this.exam.getAssessmentView(user.id, id);
   }
 }

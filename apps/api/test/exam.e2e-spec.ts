@@ -2,7 +2,11 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { examStartResponseSchema, examSubmitResultSchema } from '@cp/shared/dto/assessment';
+import {
+  assessmentViewSchema,
+  examStartResponseSchema,
+  examSubmitResultSchema,
+} from '@cp/shared/dto/assessment';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
@@ -11,6 +15,7 @@ import {
   completeAllLessons,
   createCompletedAssessment,
   createEnrollment,
+  createPracticalWithReview,
   createUser,
   disconnectTestPrisma,
   getTestPrisma,
@@ -432,5 +437,161 @@ describe('POST /assessments/:id/submit (e2e)', () => {
         answers: [{ questionId: q0, optionIndex: 4, timeSpentMs: 100 }],
       })
       .expect(422);
+  });
+});
+
+describe('GET /assessments/:id (e2e)', () => {
+  let app: INestApplication;
+  let http: Server;
+
+  const cookieFor = async (userId: string): Promise<string> => {
+    const token = await app
+      .get(JwtService)
+      .signAsync({ sub: userId, role: 'STUDENT', sv: 0 }, { algorithm: 'HS256', expiresIn: '1h' });
+    return `cp_session=${token}`;
+  };
+
+  beforeAll(async () => {
+    process.env.VARIANT_SECRET ??= 'segredo-variante-teste-0123456789';
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    http = app.getHttpServer() as Server;
+  });
+
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await disconnectTestPrisma();
+  });
+
+  it('sem sessão → 401', async () => {
+    await request(http)
+      .get('/assessments/00000000-0000-4000-8000-000000000000')
+      .expect(401);
+  });
+
+  it('aluno B consultando a avaliação do aluno A ou id inexistente → 404 (Foco 5)', async () => {
+    const enrollmentA = await createEnrollment({ trail: 'full-stack-engineer' });
+    const assessmentA = await createCompletedAssessment(enrollmentA.id, 'EXAM', 18);
+    const userB = await createUser();
+    const cookieB = await cookieFor(userB.id);
+
+    await request(http)
+      .get(`/assessments/${assessmentA.id}`)
+      .set('Cookie', cookieB)
+      .expect(404);
+
+    await request(http)
+      .get('/assessments/00000000-0000-4000-8000-000000000000')
+      .set('Cookie', cookieB)
+      .expect(404);
+  });
+
+  it('EXAM devolve AssessmentView sem seed nem answer', async () => {
+    await seedTrailLessonsAndQuestions();
+    const enrollment = await createEnrollment({ trail: 'full-stack-engineer' });
+    await completeAllLessons(enrollment.id);
+    const cookie = await cookieFor(enrollment.userId);
+
+    const startRes = await request(http)
+      .post('/assessments/exam/start')
+      .set('Cookie', cookie)
+      .expect(200);
+    const { assessmentId } = examStartResponseSchema.parse(startRes.body);
+
+    const res = await request(http)
+      .get(`/assessments/${assessmentId}`)
+      .set('Cookie', cookie)
+      .expect(200);
+
+    const view = assessmentViewSchema.parse(res.body);
+    expect(view).toEqual({
+      id: assessmentId,
+      type: 'EXAM',
+      status: 'IN_PROGRESS',
+      score: null,
+      maxScore: 20,
+    });
+    expect(JSON.stringify(res.body)).not.toMatch(/"seed"|"answer"/);
+  });
+
+  it('PRACTICAL devolve review (rubric, comments, skills) sem expor decisionPoints', async () => {
+    const enrollment = await createEnrollment({ trail: 'full-stack-engineer', status: 'ASSESSING' });
+    const practical = await createPracticalWithReview(enrollment.id);
+    const cookie = await cookieFor(enrollment.userId);
+
+    const res = await request(http)
+      .get(`/assessments/${practical.id}`)
+      .set('Cookie', cookie)
+      .expect(200);
+
+    const view = assessmentViewSchema.parse(res.body);
+    expect(view.id).toBe(practical.id);
+    expect(view.type).toBe('PRACTICAL');
+    expect(view.status).toBe('COMPLETED');
+    expect(view.score).toBe(24);
+    expect(view.maxScore).toBe(30);
+    expect(view.review).toEqual({
+      rubric: { architecture: 5, security: 4, codeQuality: 4, tests: 3, readme: 4 },
+      comments: ['Boa estrutura e separação de camadas.'],
+      skills: ['REST', 'PostgreSQL', 'TypeScript'],
+    });
+    expect(JSON.stringify(res.body)).not.toMatch(/decisionPoints/);
+  });
+
+  it('INTERVIEW devolve turns ordenados por turnNo sem expor rubricScores', async () => {
+    const enrollment = await createEnrollment({ trail: 'full-stack-engineer', status: 'ASSESSING' });
+    const interview = await createCompletedAssessment(enrollment.id, 'INTERVIEW', 28);
+    const prisma = getTestPrisma();
+    await prisma.interviewTurn.createMany({
+      data: [
+        {
+          assessmentId: interview.id,
+          turnNo: 2,
+          speaker: 'CANDIDATE',
+          text: 'Usei índice parcial para garantir unicidade só nas matrículas ativas.',
+          rubricScores: { mastery: 5, codeConsistency: 5, depth: 4 },
+        },
+        {
+          assessmentId: interview.id,
+          turnNo: 1,
+          speaker: 'AI',
+          text: 'Por que você escolheu um índice parcial em Enrollment?',
+        },
+      ],
+    });
+    const cookie = await cookieFor(enrollment.userId);
+
+    const res = await request(http)
+      .get(`/assessments/${interview.id}`)
+      .set('Cookie', cookie)
+      .expect(200);
+
+    const view = assessmentViewSchema.parse(res.body);
+    expect(view).toEqual({
+      id: interview.id,
+      type: 'INTERVIEW',
+      status: 'COMPLETED',
+      score: 28,
+      maxScore: 35,
+      turns: [
+        {
+          turnNo: 1,
+          speaker: 'AI',
+          text: 'Por que você escolheu um índice parcial em Enrollment?',
+        },
+        {
+          turnNo: 2,
+          speaker: 'CANDIDATE',
+          text: 'Usei índice parcial para garantir unicidade só nas matrículas ativas.',
+        },
+      ],
+    });
+    expect(JSON.stringify(res.body)).not.toMatch(/rubricScores/);
   });
 });

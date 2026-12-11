@@ -72,3 +72,80 @@ describe('pollUntil()', () => {
     await assertion;
   });
 });
+
+describe('pollUntil() com AbortSignal', () => {
+  it('signal já abortado: rejeita sem chamar fn', async () => {
+    const fn = vi.fn(() => Promise.resolve('a'));
+    const ctrl = new AbortController();
+    ctrl.abort();
+
+    await expect(pollUntil(fn, () => false, { signal: ctrl.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('abort durante a espera: rejeita já, não chama fn de novo e não deixa timers', async () => {
+    const fn = vi.fn(() => Promise.resolve('a'));
+    const ctrl = new AbortController();
+    const promise = pollUntil(fn, () => false, { signal: ctrl.signal });
+    const assertion = expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fn).toHaveBeenCalledTimes(1);
+    ctrl.abort();
+    await assertion;
+
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('abort com Error como reason rejeita com esse erro', async () => {
+    const ctrl = new AbortController();
+    const motivo = new Error('saiu da tela');
+    const promise = pollUntil(() => Promise.resolve('a'), () => false, { signal: ctrl.signal });
+    const assertion = expect(promise).rejects.toBe(motivo);
+
+    await vi.advanceTimersByTimeAsync(0);
+    ctrl.abort(motivo);
+
+    await assertion;
+  });
+
+  it('abort enquanto fn resolve: não chama done nem fn de novo', async () => {
+    const ctrl = new AbortController();
+    const fn = vi.fn(() => {
+      ctrl.abort();
+      return Promise.resolve('a');
+    });
+    const done = vi.fn(() => true);
+
+    await expect(pollUntil(fn, done, { signal: ctrl.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(done).not.toHaveBeenCalled();
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('remove o listener de abort ao terminar normalmente', async () => {
+    const ctrl = new AbortController();
+    const remove = vi.spyOn(ctrl.signal, 'removeEventListener');
+    const values = ['a', 'b'];
+    const promise = pollUntil(() => Promise.resolve(values.shift() as string), (v) => v === 'b', {
+      signal: ctrl.signal,
+    });
+
+    await vi.advanceTimersByTimeAsync(1500);
+
+    await expect(promise).resolves.toBe('b');
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+
+  it('sem signal continua igual', async () => {
+    const values = ['a', 'b'];
+    const promise = pollUntil(() => Promise.resolve(values.shift() as string), (v) => v === 'b');
+    await vi.advanceTimersByTimeAsync(1500);
+    await expect(promise).resolves.toBe('b');
+  });
+});

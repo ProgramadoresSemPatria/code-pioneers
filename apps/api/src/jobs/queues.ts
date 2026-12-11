@@ -1,10 +1,46 @@
-import { Queue, Worker } from 'bullmq';
+import { JOB_OPTS, QUEUE, type JobMap, type JobName } from '@cp/shared/queues';
+import {
+  assertTransition,
+  type AssessmentStatus,
+  type CheckStatus,
+} from '@cp/shared/transitions';
+import { Queue, Worker, type Job, type JobsOptions } from 'bullmq';
+import { processors as defaultProcessors, type Processors } from './processors';
 
 export const SYSTEM_QUEUE = 'system';
 
 export interface QueueOpts {
   /** Prefixo das chaves no Redis (BullMQ usa "bull" por padrão). Os testes usam um prefixo próprio. */
   prefix?: string;
+}
+
+export interface AiQueueOpts extends QueueOpts {
+  queueName?: string;
+  defaultJobOptions?: JobsOptions;
+}
+
+export type FinalFailureInfo = {
+  [K in JobName]: {
+    name: K;
+    data: JobMap[K];
+    attemptsMade: number;
+    error: Error;
+  };
+}[JobName];
+
+export type OnFinalFailure = (info: FinalFailureInfo) => Promise<void> | void;
+
+export interface AiWorkerOpts extends QueueOpts {
+  queueName?: string;
+  processors?: Processors;
+  onFinalFailure?: OnFinalFailure;
+}
+
+export interface FailedAiStore {
+  getCheckStatus(checkId: string): Promise<CheckStatus | null>;
+  setCheckStatus(checkId: string, status: CheckStatus): Promise<void>;
+  getAssessmentStatus(assessmentId: string): Promise<AssessmentStatus | null>;
+  setAssessmentStatus(assessmentId: string, status: AssessmentStatus): Promise<void>;
 }
 
 export interface RedisConnection {
@@ -61,4 +97,98 @@ export function createSystemWorker(opts: QueueOpts = {}): Worker {
     },
     { connection: redisConnection(), prefix: opts.prefix },
   );
+}
+
+function defaultAiJobOpts(): JobsOptions {
+  return {
+    attempts: JOB_OPTS.attempts,
+    backoff: { ...JOB_OPTS.backoff },
+    removeOnComplete: JOB_OPTS.removeOnComplete,
+  };
+}
+
+export function createAiQueue(opts: AiQueueOpts = {}): Queue {
+  return new Queue(opts.queueName ?? QUEUE.ai, {
+    connection: redisConnection(),
+    prefix: opts.prefix,
+    defaultJobOptions: opts.defaultJobOptions ?? defaultAiJobOpts(),
+  });
+}
+
+export async function enqueueAiJob<K extends JobName>(
+  queue: Queue,
+  name: K,
+  data: JobMap[K],
+  opts?: JobsOptions,
+): Promise<Job<JobMap[K]>> {
+  return queue.add(name, data, {
+    ...defaultAiJobOpts(),
+    ...opts,
+  }) as Promise<Job<JobMap[K]>>;
+}
+
+export function isFinalFailure(job: Pick<Job, 'attemptsMade' | 'opts'> | undefined): boolean {
+  if (!job) return false;
+  const maxAttempts = job.opts.attempts ?? 1;
+  return job.attemptsMade >= maxAttempts;
+}
+
+/**
+ * Marca o registro correspondente como `FAILED_AI` após todas as tentativas falharem,
+ * sempre validando a transição de estado via `assertTransition` (ADR 0004).
+ */
+export async function markFailedAi(store: FailedAiStore, info: FinalFailureInfo): Promise<void> {
+  if (info.name === 'comprehension.evaluate') {
+    const current = await store.getCheckStatus(info.data.checkId);
+    if (!current || current === 'FAILED_AI') return;
+    assertTransition('check', current, 'FAILED_AI');
+    await store.setCheckStatus(info.data.checkId, 'FAILED_AI');
+    return;
+  }
+
+  const current = await store.getAssessmentStatus(info.data.assessmentId);
+  if (!current || current === 'FAILED_AI') return;
+  assertTransition('assessment', current, 'FAILED_AI');
+  await store.setAssessmentStatus(info.data.assessmentId, 'FAILED_AI');
+}
+
+function isJobName(name: string): name is JobName {
+  return (
+    name === 'comprehension.evaluate' ||
+    name === 'practical.review' ||
+    name === 'interview.advance'
+  );
+}
+
+export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
+  const handlers = opts.processors ?? defaultProcessors;
+  const worker = new Worker(
+    opts.queueName ?? QUEUE.ai,
+    async (job) => {
+      if (!isJobName(job.name)) {
+        throw new Error(`job desconhecido na fila ai: ${job.name}`);
+      }
+      const handler = handlers[job.name] as (data: unknown) => Promise<void>;
+      await handler(job.data);
+    },
+    { connection: redisConnection(), prefix: opts.prefix },
+  );
+
+  if (opts.onFinalFailure) {
+    const onFinalFailure = opts.onFinalFailure;
+    worker.on('failed', (job, err) => {
+      if (!job || !isFinalFailure(job) || !isJobName(job.name)) return;
+      const info = {
+        name: job.name,
+        data: job.data as JobMap[typeof job.name],
+        attemptsMade: job.attemptsMade,
+        error: err,
+      } as FinalFailureInfo;
+      void Promise.resolve(onFinalFailure(info)).catch(() => {
+        // Erros no handler de falha final não devem derrubar o event loop do worker.
+      });
+    });
+  }
+
+  return worker;
 }

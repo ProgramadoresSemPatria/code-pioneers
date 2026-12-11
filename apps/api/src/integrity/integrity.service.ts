@@ -4,6 +4,9 @@ import { classifySeverity, computeIntegrityLevel, type IntegrityLevel, type Seve
 import { AppError } from '../common/errors';
 import { PrismaClient, type Prisma } from '../prisma/prisma';
 
+// Só matrícula em andamento recebe sinais: depois disso o nível de integridade do certificado não pode mudar.
+const ACTIVE: ('IN_PROGRESS' | 'ASSESSING')[] = ['IN_PROGRESS', 'ASSESSING'];
+
 const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
 
 @Injectable()
@@ -15,7 +18,7 @@ export class IntegrityService {
     const assessmentIds = [...new Set(events.flatMap((e) => (e.assessmentId ? [e.assessmentId] : [])))];
     const assessments = assessmentIds.length
       ? await this.prisma.assessment.findMany({
-          where: { id: { in: assessmentIds }, enrollment: { userId } },
+          where: { id: { in: assessmentIds }, enrollment: { userId, status: { in: ACTIVE } } },
           select: { id: true, enrollmentId: true },
         })
       : [];
@@ -30,7 +33,7 @@ export class IntegrityService {
       if (!enrollmentId) {
         active ??= (
           await this.prisma.enrollment.findFirst({
-            where: { userId, status: { in: ['IN_PROGRESS', 'ASSESSING'] } },
+            where: { userId, status: { in: ACTIVE } },
             select: { id: true },
           })
         )?.id;

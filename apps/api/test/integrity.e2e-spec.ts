@@ -110,6 +110,31 @@ describe('integrity-events (e2e)', () => {
     expect(await stored()).toHaveLength(0);
   });
 
+  it.each(['APPROVED', 'CERTIFIED', 'FAILED', 'REVOKED'] as const)(
+    'assessmentId de matrícula %s → 404, sem gravar nada',
+    async (status) => {
+      const closed = await createEnrollment({ status });
+      const a = await createCompletedAssessment(closed.id, 'EXAM', 10);
+      await send([paste(10, { assessmentId: a.id })], await cookieFor(closed.userId)).expect(404);
+      await send([paste(10), paste(10, { assessmentId: a.id })], await cookieFor(closed.userId)).expect(404);
+      expect(await stored()).toHaveLength(0);
+    },
+  );
+
+  it('sem matrícula ativa e sem assessmentId → 404', async () => {
+    const closed = await createEnrollment({ status: 'CERTIFIED' });
+    await send([paste(10)], await cookieFor(closed.userId)).expect(404);
+    expect(await stored()).toHaveLength(0);
+  });
+
+  it.each([{ events: 'x' }, { events: [null] }, { events: [[]] }, { events: [42] }, {}])(
+    'corpo malformado %j → 422, nunca 500',
+    async (body) => {
+      await request(http).post('/integrity-events').set('Cookie', cookie).send(body).expect(422);
+      expect(await stored()).toHaveLength(0);
+    },
+  );
+
   it('sem autenticação → 401', async () => {
     await send([paste(10)], '').expect(401);
   });

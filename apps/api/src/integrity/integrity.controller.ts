@@ -9,7 +9,7 @@ import { IntegrityService } from './integrity.service';
 function stripSeverity(body: unknown): unknown {
   if (typeof body !== 'object' || body === null || !Array.isArray((body as { events?: unknown }).events)) return body;
   const events = (body as { events: unknown[] }).events.map((e) => {
-    if (typeof e !== 'object' || e === null) return e;
+    if (typeof e !== 'object' || e === null || Array.isArray(e)) return e;
     const rest = { ...(e as Record<string, unknown>) };
     delete rest.severity;
     return rest;

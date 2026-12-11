@@ -49,7 +49,7 @@ Depois disso:
 | `packages/shared/src/{public-code,canonical-json,payload,content,queues,transitions}.ts`, `dto/{auth,verify}.ts` | A |
 | `packages/shared/src/integrity.ts`, `ai-schemas/{comprehension,questions}.ts`, `dto/{enrollment,integrity}.ts` | B |
 | `packages/shared/src/{score,exam-variant,repo}.ts`, `ai-schemas/{practical,interview}.ts`, `dto/{assessment,result}.ts` | C |
-| `apps/web/{next.config.ts,playwright.config.ts,src/middleware.ts}`, `src/app/{layout.tsx,globals.css,page.tsx}`, `src/components/ui/**`, `src/lib/{api,poll}.ts` | A |
+| `apps/web/{next.config.ts,playwright.config.ts,src/proxy.ts}`, `src/app/{layout.tsx,globals.css,page.tsx}`, `src/components/ui/**`, `src/lib/{api,poll}.ts` | A |
 | `apps/web/src/app/verify/**`, `src/app/certificado/liberar/**`, `src/components/certificate/**`, `src/lib/verify-signature.ts`, `e2e/{verify,jornada-completa}.spec.ts` | A |
 | `apps/web/src/app/{(auth),trilhas,painel,aulas}/**`, `src/components/lesson/**`, `src/lib/integrity/**`, `e2e/{auth,aulas,trilhas}.spec.ts` | B |
 | `apps/web/src/app/{avaliacao,resultado}/**`, `src/components/assessment/**`, `e2e/{avaliacao,resultado}.spec.ts` | C |

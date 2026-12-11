@@ -10,6 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "test:e2e": "pnpm --filter api test:e2e",
+    "e2e": "pnpm --filter web e2e",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",
     "content:check": "pnpm --filter api content:check",

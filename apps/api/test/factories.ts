@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import argon2 from 'argon2';
 import type { AssessmentType } from '@cp/shared/dto/assessment';
 import type { TrailSlug } from '@cp/shared/public-code';
 import type { EnrollmentStatus } from '@cp/shared/transitions';
@@ -59,15 +60,18 @@ async function ensureTrail(slug: TrailSlug): Promise<{ id: string; slug: TrailSl
   return { id: trail.id, slug: trail.slug as TrailSlug };
 }
 
-/** Cria um aluno (ou admin) com e-mail único. */
-export async function createUser(o: { role?: 'STUDENT' | 'ADMIN'; name?: string } = {}): Promise<TestUser> {
+/** Cria um aluno (ou admin) com e-mail único. Com `password`, grava o hash argon2id real. */
+export async function createUser(
+  o: { role?: 'STUDENT' | 'ADMIN'; name?: string; password?: string } = {},
+): Promise<TestUser> {
   const prisma = getTestPrisma();
   const suffix = randomUUID().slice(0, 8);
   const user = await prisma.user.create({
     data: {
       name: o.name ?? `Usuário Teste ${suffix}`,
       email: `test-${suffix}@example.test`,
-      passwordHash: 'test-password-hash',
+      passwordHash:
+        o.password === undefined ? 'test-password-hash' : await argon2.hash(o.password, { type: argon2.argon2id }),
       role: o.role ?? 'STUDENT',
     },
     select: { id: true, name: true, email: true, role: true },

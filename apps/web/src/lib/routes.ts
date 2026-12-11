@@ -5,6 +5,7 @@ export const PRIVATE_PREFIXES = [
   '/avaliacao',
   '/resultado',
   '/certificado',
+  '/conta',
 ] as const;
 
 function isPrivate(pathname: string): boolean {

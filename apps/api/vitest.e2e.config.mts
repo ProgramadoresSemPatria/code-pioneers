@@ -8,6 +8,7 @@ export default defineConfig({
     environment: 'node',
     include: ['test/**/*.e2e-spec.ts'],
     globalSetup: ['./test/global-setup.mts'],
+    setupFiles: ['./test/setup.mts'],
     fileParallelism: false,
   },
 });

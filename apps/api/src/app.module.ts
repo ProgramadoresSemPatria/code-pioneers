@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { SessionModule } from './common/auth/session.module';
+import { ThrottleModule } from './common/throttle.module';
+import { PrismaModule } from './prisma/prisma.module';
 import { ContentModule } from './content/content.module';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './auth/auth.module';
@@ -14,6 +17,9 @@ import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
+    PrismaModule,
+    SessionModule,
+    ThrottleModule,
     ContentModule,
     AuthModule,
     TrailsModule,

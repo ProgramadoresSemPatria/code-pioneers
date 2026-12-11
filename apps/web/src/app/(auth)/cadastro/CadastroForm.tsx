@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
-import { registerSchema, userDtoSchema } from '@cp/shared/dto/auth';
+import { registerResponseSchema, registerSchema } from '@cp/shared/dto/auth';
 import { Alert } from '@/components/ui/Alert';
 import { AuthTabs } from '@/components/ui/AuthTabs';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { RecoveryCodeStep } from '@/components/RecoveryCodeStep';
 import { Reveal } from '@/components/ui/Reveal';
 import { api } from '@/lib/api';
 import { authErrorMessage, type AuthMessage } from '@/lib/auth-messages';
@@ -26,6 +27,7 @@ export function CadastroForm() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [alert, setAlert] = useState<AuthMessage | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const sending = useRef(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -53,17 +55,29 @@ export function CadastroForm() {
     setAlert(null);
     setLoading(true);
     try {
-      await api('/auth/register', {
+      const res = await api('/auth/register', {
         method: 'POST',
         body: JSON.stringify(parsed.data),
-        schema: userDtoSchema,
+        schema: registerResponseSchema,
       });
-      router.replace('/trilhas');
+      setRecoveryCode(res.recoveryCode);
+      setLoading(false);
     } catch (err) {
       setAlert(authErrorMessage(err));
       sending.current = false;
       setLoading(false);
     }
+  }
+
+  if (recoveryCode) {
+    return (
+      <RecoveryCodeStep
+        title="Guarde este código"
+        code={recoveryCode}
+        continueLabel="Continuar"
+        onContinue={() => router.replace('/trilhas')}
+      />
+    );
   }
 
   return (

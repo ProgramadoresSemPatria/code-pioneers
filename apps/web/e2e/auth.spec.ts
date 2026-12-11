@@ -4,6 +4,15 @@ import { expect, test, type Page } from '@playwright/test';
 // A API real devolve o cookie de sessão; o proxy do Next só deixa /trilhas abrir com ele.
 const sessao = { 'set-cookie': 'cp_session=teste; Path=/; SameSite=Lax' };
 const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
+const CODIGO = 'ABCD-EFGH-JKMN';
+const cadastrado = { ...user, recoveryCode: CODIGO };
+
+async function axeGraves(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  return violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
 
 async function preencher(page: Page, senha = 'senha-forte-1') {
   await page.getByLabel('Nome').fill('Ada Lovelace');
@@ -12,14 +21,68 @@ async function preencher(page: Page, senha = 'senha-forte-1') {
 }
 
 test.describe('cadastro (/cadastro)', () => {
-  test('201 leva para /trilhas', async ({ page }) => {
+  test('201 mostra o código e só vai para /trilhas depois de confirmar', async ({ page }) => {
     await page.route('**/api/auth/register', (route) =>
-      route.fulfill({ status: 201, json: user, headers: sessao }),
+      route.fulfill({ status: 201, json: cadastrado, headers: sessao }),
     );
     await page.goto('/cadastro');
     await preencher(page);
     await page.getByRole('button', { name: 'Criar conta' }).click();
+
+    const titulo = page.getByRole('heading', { name: 'Guarde este código' });
+    await expect(titulo).toBeFocused();
+    await expect(page.getByTestId('recovery-code')).toHaveText(CODIGO);
+    await expect(page.getByText('aparece só uma vez')).toBeVisible();
+
+    const continuar = page.getByRole('button', { name: 'Continuar' });
+    await expect(continuar).toBeDisabled();
+    await expect(page).toHaveURL('/cadastro');
+    await page.getByLabel('Guardei o código').check();
+    await expect(continuar).toBeEnabled();
+    await continuar.click();
     await expect(page).toHaveURL('/trilhas');
+  });
+
+  test('Copiar põe o código na área de transferência e avisa', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.route('**/api/auth/register', (route) =>
+      route.fulfill({ status: 201, json: cadastrado, headers: sessao }),
+    );
+    await page.goto('/cadastro');
+    await preencher(page);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await page.getByRole('button', { name: 'Copiar' }).click();
+    await expect(page.getByRole('status')).toHaveText('Código copiado.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CODIGO);
+  });
+
+  test('se copiar falhar, avisa e seleciona o código', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => Promise.reject(new Error('negado')) },
+      });
+    });
+    await page.route('**/api/auth/register', (route) =>
+      route.fulfill({ status: 201, json: cadastrado, headers: sessao }),
+    );
+    await page.goto('/cadastro');
+    await preencher(page);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await page.getByRole('button', { name: 'Copiar' }).click();
+    await expect(page.getByRole('status')).toContainText('Não foi possível copiar');
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(CODIGO);
+  });
+
+  test('o passo do código não tem violações serious/critical no axe', async ({ page }) => {
+    await page.route('**/api/auth/register', (route) =>
+      route.fulfill({ status: 201, json: cadastrado, headers: sessao }),
+    );
+    await page.goto('/cadastro');
+    await preencher(page);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page.getByTestId('recovery-code')).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(await axeGraves(page)).toEqual([]);
   });
 
   test('409 EMAIL_TAKEN mostra o alerta com link Entrar', async ({ page }) => {
@@ -42,14 +105,14 @@ test.describe('cadastro (/cadastro)', () => {
     await page.route('**/api/auth/register', async (route) => {
       chamadas += 1;
       await new Promise((r) => setTimeout(r, 300));
-      await route.fulfill({ status: 201, json: user, headers: sessao });
+      await route.fulfill({ status: 201, json: cadastrado, headers: sessao });
     });
     await page.goto('/cadastro');
     await preencher(page);
     const botao = page.getByRole('button', { name: 'Criar conta' });
     await botao.dblclick();
     await expect(botao).toBeDisabled();
-    await expect(page).toHaveURL('/trilhas');
+    await expect(page.getByTestId('recovery-code')).toHaveText(CODIGO);
     expect(chamadas).toBe(1);
   });
 
@@ -175,15 +238,20 @@ test.describe('recuperar senha (/recuperar-senha)', () => {
     await expect(page.getByRole('heading', { name: 'Recuperar acesso' })).toBeVisible();
   });
 
-  test('204 leva ao login com o aviso e envia valores normalizados', async ({ page }) => {
+  test('200 mostra o novo código, leva ao login com o aviso e envia valores normalizados', async ({ page }) => {
     let corpo: unknown;
     await page.route('**/api/auth/password/recover', (route) => {
       corpo = route.request().postDataJSON();
-      return route.fulfill({ status: 204 });
+      return route.fulfill({ status: 200, json: { recoveryCode: 'MNPQ-RSTV-WXYZ' } });
     });
     await page.goto('/recuperar-senha');
     await preencher(page);
     await enviar(page);
+    await expect(page.getByRole('heading', { name: 'Guarde o novo código' })).toBeFocused();
+    await expect(page.getByTestId('recovery-code')).toHaveText('MNPQ-RSTV-WXYZ');
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    await page.getByLabel('Guardei o código').check();
+    await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page).toHaveURL('/login?recuperada=1');
     await expect(page.locator('[role="alert"][data-tone="ok"]')).toContainText(
       'Senha alterada. Entre com a nova senha.',
@@ -216,23 +284,24 @@ test.describe('recuperar senha (/recuperar-senha)', () => {
     );
   });
 
-  test('404 diz que a recuperação não está disponível', async ({ page }) => {
+  test('429 pede para esperar', async ({ page }) => {
     await page.route('**/api/auth/password/recover', (route) =>
-      route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'x' } } }),
+      route.fulfill({
+        status: 429,
+        json: { error: { code: 'TOO_MANY_REQUESTS', message: 'x' } },
+      }),
     );
     await page.goto('/recuperar-senha');
     await preencher(page);
     await enviar(page);
-    await expect(page.locator('[role="alert"][data-tone]')).toContainText(
-      'Recuperação de senha ainda não está disponível.',
-    );
+    await expect(page.locator('[role="alert"][data-tone]')).toContainText('Muitas tentativas');
   });
 
   test('código inválido mostra o erro do campo e não chama a API', async ({ page }) => {
     let chamadas = 0;
     await page.route('**/api/auth/password/recover', (route) => {
       chamadas += 1;
-      return route.fulfill({ status: 204 });
+      return route.fulfill({ status: 200, json: { recoveryCode: CODIGO } });
     });
     await page.goto('/recuperar-senha');
     await preencher(page, 'ABCD-EFGH-JKMU');
@@ -241,6 +310,18 @@ test.describe('recuperar senha (/recuperar-senha)', () => {
       page.getByText('Informe o código de 12 caracteres (XXXX-XXXX-XXXX).'),
     ).toBeVisible();
     expect(chamadas).toBe(0);
+  });
+
+  test('o passo do novo código não tem violações serious/critical no axe', async ({ page }) => {
+    await page.route('**/api/auth/password/recover', (route) =>
+      route.fulfill({ status: 200, json: { recoveryCode: CODIGO } }),
+    );
+    await page.goto('/recuperar-senha');
+    await preencher(page);
+    await enviar(page);
+    await expect(page.getByTestId('recovery-code')).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(await axeGraves(page)).toEqual([]);
   });
 
   test('o campo do código tem os atributos de entrada', async ({ page }) => {

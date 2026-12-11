@@ -4,7 +4,7 @@
 
 | Nome             | URL                                                                   |
 | ---------------- | --------------------------------------------------------------------- |
-| `API_URL`        | _preencher depois do 1º deploy (domínio do serviço `api` no Railway)_ |
+| `API_URL`        | https://code-pioneers-production.up.railway.app                       |
 | `PUBLIC_WEB_URL` | _preencher quando o web estiver na Vercel_                            |
 
 Aqui só entram URLs. Nenhum segredo vai para este arquivo.

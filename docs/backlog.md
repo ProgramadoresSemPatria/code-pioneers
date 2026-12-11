@@ -40,6 +40,8 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 27 | P23 | E2E: jornada completa + smoke das 3 trilhas | T23 | A | P08–P22 todas mergeadas | P25–P27 (smoke das trilhas) | a fazer |
 | 28 | P24 | Deploy final, segurança, docs | T24 | A + todos | P23, P25–P27 completas (`content:check --require-complete`) | nada | a fazer |
 
+**Follow-ups de segurança da P08 (ADR 0015):** M2 (API sem ingresso público ou header secreto do proxy), M3 (backoff progressivo de login por conta, com migration), B2 (logout derruba todas as sessões), B4 (lista de senhas comuns), B5 (auditoria persistente, aviso ao aluno e MFA do admin), B6 (`JwtGuard` global via `APP_GUARD` + `@Public`).
+
 **Caminho crítico** (atraso em qualquer elo atrasa a demo):
 - Avaliação: P01 → P01B → P07 → P08 → P13 → P14 → P16 → P22 (T22a) → P23 → P24.
 - Certificado: P04 + P05 → P17 → P18 → P22 (T22b) → P23.

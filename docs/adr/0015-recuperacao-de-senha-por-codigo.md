@@ -42,3 +42,13 @@ Não há e-mail na plataforma (ADR 0010), então o fluxo clássico "enviar link 
 - O throttle em memória vale por instância. Com várias instâncias da API o limite efetivo é multiplicado; o bloqueio por usuário (banco) continua exato.
 - `TRUST_PROXY` errado quebra o throttle (todos dividem um IP, ou o IP é forjável). A configuração e a verificação estão em `docs/deploy.md`.
 - Toda requisição autenticada faz uma consulta a `User` pela chave primária.
+- O cadastro responde 409 `EMAIL_TAKEN`, então revela se um e-mail já tem conta. É uma escolha de UX (sem e-mail para confirmar, o aluno precisa saber), mitigada pelo throttle de 10/min por IP. Login e recuperação não revelam.
+- Endurecimentos da auditoria: a API aceita só JSON (415 `UNSUPPORTED_MEDIA_TYPE` nos demais tipos); respostas de `/auth/*` e da rota admin de código levam `Cache-Control: no-store`; o cookie é sempre `Secure` com `NODE_ENV=production`; `JWT_SECRET` precisa de variedade e o valor de exemplo é recusado em produção; o bloqueio usa o relógio do banco; os parâmetros do argon2id são fixos em `passwords.ts` (memória 65536, tempo 3, paralelismo 4).
+
+## Follow-ups (backlog)
+- **M2:** a API sem ingresso público, ou com header secreto do proxy (deploy). Hoje `TRUST_PROXY` depende de a API só ser alcançada pelo proxy.
+- **M3:** backoff progressivo de login por conta (precisa de migration).
+- **B2:** logout derrubar todas as sessões (`sessionVersion`).
+- **B4:** lista de senhas comuns no cadastro e na troca.
+- **B5:** auditoria persistente das ações de admin, aviso ao aluno e MFA para admin.
+- **B6:** `JwtGuard` global via `APP_GUARD` com `@Public()` (negar por padrão).

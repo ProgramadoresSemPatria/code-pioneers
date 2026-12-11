@@ -82,6 +82,13 @@ describe('auth (e2e)', () => {
       expect(cookie).toMatch(/Max-Age=604800|Expires=/);
     });
 
+    it('responde com Cache-Control: no-store (sucesso e erro)', async () => {
+      const { res } = await register();
+      expect(res.headers['cache-control']).toBe('no-store');
+      const err = await post('/auth/login', { email: 'x@example.com', password: 'qualquer-senha' }).expect(401);
+      expect(err.headers['cache-control']).toBe('no-store');
+    });
+
     it('guarda só o argon2id do senha e do código (nunca em claro)', async () => {
       const { email, recoveryCode } = await register();
       const u = await getTestPrisma().user.findUniqueOrThrow({ where: { email } });
@@ -123,6 +130,20 @@ describe('auth (e2e)', () => {
       expect(a.body).toEqual(b.body);
       expect(body(a).error.code).toBe('INVALID_CREDENTIALS');
       expect(setCookies(a)).toEqual([]);
+    });
+
+    it('corpo que não é JSON (form-urlencoded, text/plain) → 415 e sem cookie', async () => {
+      const user = await createUser({ password: PASSWORD });
+      const form = await request(http)
+        .post('/auth/login')
+        .set('X-Forwarded-For', ip)
+        .type('form')
+        .send({ email: user.email, password: PASSWORD });
+      expect(form.status).toBe(415);
+      expectError(form, 'UNSUPPORTED_MEDIA_TYPE');
+      expect(setCookies(form)).toEqual([]);
+      const text = await request(http).post('/auth/login').set('X-Forwarded-For', ip).type('text/plain').send('oi');
+      expect(text.status).toBe(415);
     });
 
     it('o 11º login em 1 minuto → 429 no formato de erro', async () => {
@@ -180,6 +201,7 @@ describe('auth (e2e)', () => {
 
     it('logout → 204 e limpa o cookie com as mesmas opções', async () => {
       const res = await post('/auth/logout', undefined).expect(204);
+      expect(res.headers['cache-control']).toBe('no-store');
       const c = setCookies(res).find((x) => x.startsWith('cp_session='))!;
       expect(c).toMatch(/cp_session=;/);
       expect(c).toMatch(/Expires=Thu, 01 Jan 1970/);
@@ -357,6 +379,13 @@ describe('auth (e2e)', () => {
       expect(logged).toContain(u.id);
       expect(logged).not.toContain(body(res).recoveryCode);
       await get('/auth/me', studentCookie).expect(200);
+    });
+
+    it('Cache-Control: no-store', async () => {
+      const { cookie } = await asAdmin();
+      const { email } = await register();
+      const res = await post('/admin/users/recovery-code', { email }, cookie).expect(200);
+      expect(res.headers['cache-control']).toBe('no-store');
     });
 
     it('aluno → 403; sem sessão → 401', async () => {

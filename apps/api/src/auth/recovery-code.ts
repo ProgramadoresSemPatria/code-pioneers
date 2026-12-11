@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
-import argon2 from 'argon2';
 import { CROCKFORD } from '@cp/shared/public-code';
 import { normalizeRecoveryCode } from '@cp/shared/dto/auth';
+import { argonHash } from './passwords';
 
 const LENGTH = 12;
 
@@ -21,5 +21,5 @@ export async function createRecoveryCode(): Promise<{ code: string; hash: string
 export function hashRecoveryCode(code: string): Promise<string> {
   const normalized = normalizeRecoveryCode(code);
   if (normalized === null) throw new Error('código de recuperação inválido');
-  return argon2.hash(normalized, { type: argon2.argon2id });
+  return argonHash(normalized);
 }

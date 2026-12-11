@@ -57,11 +57,10 @@ export class AuthService {
    * código: um código vale para um único uso, mesmo com requisições concorrentes.
    */
   async recover(input: RecoverInput): Promise<{ recoveryCode: string }> {
-    const lockUntil = new Date(Date.now() + RECOVERY_LOCK_MINUTES * 60_000);
     const rows = await this.prisma.$queryRaw<{ id: string; recoveryCodeHash: string }[]>`
       UPDATE "User"
       SET "recoveryAttempts" = CASE WHEN "recoveryAttempts" + 1 >= ${MAX_RECOVERY_ATTEMPTS} THEN 0 ELSE "recoveryAttempts" + 1 END,
-          "recoveryLockedUntil" = CASE WHEN "recoveryAttempts" + 1 >= ${MAX_RECOVERY_ATTEMPTS} THEN ${lockUntil} ELSE "recoveryLockedUntil" END
+          "recoveryLockedUntil" = CASE WHEN "recoveryAttempts" + 1 >= ${MAX_RECOVERY_ATTEMPTS} THEN now() + make_interval(mins => ${RECOVERY_LOCK_MINUTES}) ELSE "recoveryLockedUntil" END
       WHERE "email" = ${input.email}
         AND "recoveryCodeHash" IS NOT NULL
         AND ("recoveryLockedUntil" IS NULL OR "recoveryLockedUntil" <= now())

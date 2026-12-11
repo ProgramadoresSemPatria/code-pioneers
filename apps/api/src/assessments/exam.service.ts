@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ExamStartResponse } from '@cp/shared/dto/assessment';
+import type { ExamStartResponse, ExamSubmitInput, ExamSubmitResult } from '@cp/shared/dto/assessment';
 import { buildExamVariant, type Difficulty, type ExamPoolItem } from '@cp/shared/exam-variant';
-import { STAGE_MAX } from '@cp/shared/score';
+import { STAGE_MAX, scoreExam } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
 import { AppError } from '../common/errors';
 import { PrismaClient, type Prisma } from '../prisma/prisma';
@@ -102,6 +102,89 @@ export class ExamService {
     }
 
     return response;
+  }
+
+  async submitExam(
+    userId: string,
+    assessmentId: string,
+    input: ExamSubmitInput,
+  ): Promise<ExamSubmitResult> {
+    const assessment = await this.prisma.assessment.findFirst({
+      where: { id: assessmentId, type: 'EXAM', enrollment: { userId } },
+      select: {
+        id: true,
+        status: true,
+        seed: true,
+        enrollment: { select: { trailId: true } },
+      },
+    });
+    if (!assessment) {
+      throw new AppError(404, 'NOT_FOUND', 'Avaliação não encontrada.');
+    }
+    if (assessment.status === 'COMPLETED') {
+      throw new AppError(409, 'ALREADY_SUBMITTED', 'Prova já enviada.');
+    }
+    assertTransition('assessment', assessment.status, 'COMPLETED');
+
+    if (assessment.seed === null) {
+      throw new AppError(500, 'INTERNAL', 'Avaliação sem seed registrada.');
+    }
+
+    const seed = Number(assessment.seed);
+    const questions = await this.loadReviewedQuestions(assessment.enrollment.trailId);
+    const pool: ExamPoolItem[] = questions.map((q) => ({
+      id: q.id,
+      difficulty: q.difficulty,
+      optionCount: q.options.length,
+    }));
+    const variant = buildExamVariant(seed, pool);
+    if (input.answers.length !== variant.length) {
+      throw new AppError(
+        422,
+        'UNPROCESSABLE',
+        `A prova exige exatamente ${variant.length} respostas.`,
+      );
+    }
+    const questionById = new Map(questions.map((q) => [q.id, q]));
+    const variantByQuestionId = new Map(variant.map((item) => [item.questionId, item]));
+
+    const rows: Prisma.AssessmentAnswerCreateManyInput[] = [];
+    for (const ans of input.answers) {
+      const variantItem = variantByQuestionId.get(ans.questionId);
+      if (!variantItem) {
+        throw new AppError(422, 'UNPROCESSABLE', 'Questão não pertence à variante desta prova.');
+      }
+      const originalIndex = variantItem.optionOrder[ans.optionIndex];
+      if (originalIndex === undefined) {
+        throw new AppError(422, 'UNPROCESSABLE', 'Índice de alternativa inválido.');
+      }
+      const question = questionById.get(ans.questionId)!;
+      rows.push({
+        assessmentId: assessment.id,
+        questionId: ans.questionId,
+        response: originalIndex,
+        isCorrect: originalIndex === question.answer,
+        timeSpentMs: ans.timeSpentMs,
+      });
+    }
+
+    const correct = rows.filter((r) => r.isCorrect).length;
+    const total = variant.length;
+    const score = scoreExam(correct, total);
+
+    await this.prisma.$transaction(async (tx) => {
+      // Trava atômica contra duplo submit concorrente (Foco 4).
+      const updated = await tx.assessment.updateMany({
+        where: { id: assessment.id, status: 'IN_PROGRESS' },
+        data: { status: 'COMPLETED', score, finishedAt: new Date() },
+      });
+      if (updated.count === 0) {
+        throw new AppError(409, 'ALREADY_SUBMITTED', 'Prova já enviada.');
+      }
+      await tx.assessmentAnswer.createMany({ data: rows });
+    });
+
+    return { score, correct, total };
   }
 
   private async resolveExistingExam(

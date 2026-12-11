@@ -1,4 +1,4 @@
-# 0013 — Exclusão de usuário com matrícula ou certificado (`onDelete: Restrict`)
+# 0014 — Exclusão de usuário com matrícula ou certificado (`onDelete: Restrict`)
 
 - **Status:** aceita · 2026-12-09
 

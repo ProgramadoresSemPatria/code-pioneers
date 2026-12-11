@@ -1,0 +1,56 @@
+import type { z } from 'zod';
+import { apiErrorSchema } from '@cp/shared/dto/auth';
+
+export class ApiErrorWeb extends Error {
+  readonly code: string;
+  readonly status: number;
+  constructor(code: string, status: number, message?: string) {
+    super(message ?? code);
+    this.name = 'ApiErrorWeb';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function api<T = unknown>(
+  path: string,
+  init: RequestInit & { schema?: z.ZodType<T> } = {},
+): Promise<T> {
+  const { schema, ...rest } = init;
+  const headers = new Headers(rest.headers);
+  if (typeof rest.body === 'string' && !headers.has('content-type')) {
+    headers.set('content-type', 'application/json');
+  }
+
+  let res: Response;
+  try {
+    res = await fetch('/api' + path, { ...rest, headers, credentials: 'include' });
+  } catch {
+    throw new ApiErrorWeb('NETWORK', 0);
+  }
+
+  const text = await res.text();
+
+  if (!res.ok) {
+    const parsed = apiErrorSchema.safeParse(parseJson(text));
+    if (parsed.success) {
+      // A message é só para debug; a UI mapeia por `code`.
+      throw new ApiErrorWeb(parsed.data.error.code, res.status, parsed.data.error.message);
+    }
+    throw new ApiErrorWeb(`HTTP_${res.status}`, res.status);
+  }
+
+  const data = text === '' ? undefined : parseJson(text);
+  if (!schema) return data as T;
+  const result = schema.safeParse(data);
+  if (!result.success) throw new ApiErrorWeb('INVALID_RESPONSE', res.status);
+  return result.data;
+}

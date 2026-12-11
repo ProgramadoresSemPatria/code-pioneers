@@ -11,6 +11,14 @@ test-results/
 .DS_Store
 *.pem
 *.key
+# mockups do brainstorming
+.superpowers/
+
+# gerado pelo Next
+apps/web/next-env.d.ts
+apps/web/AGENTS.md
+
+# ferramentas locais / IDE
 .agents
 .idea
 skills-lock.json

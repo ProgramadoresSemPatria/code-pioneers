@@ -101,7 +101,7 @@ code-pioneers/
 │   │   ├── playwright.config.ts          # projetos 1440 / 768 / 390
 │   │   ├── e2e/                          # auth, aulas, avaliação, resultado, verify, jornada-completa
 │   │   └── src/
-│   │       ├── middleware.ts             # rotas privadas sem sessão → /login
+│   │       ├── proxy.ts                  # rotas privadas sem sessão → /login
 │   │       ├── app/
 │   │       │   ├── (auth)/login/  (auth)/cadastro/
 │   │       │   ├── trilhas/  painel/  aulas/[lessonId]/

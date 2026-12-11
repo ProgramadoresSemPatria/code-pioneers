@@ -282,7 +282,7 @@ expect(normalizePublicCode('lixo')).toBeNull();
 
 ### Tarefa 5: JSON canônico, payload e assinatura Ed25519 [A · backend-engineer]
 
-**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.spec.ts`
+**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.test.ts`
 
 **Interfaces (produz):**
 ```ts
@@ -703,24 +703,25 @@ A API remonta o payload a partir das colunas do certificado (não de um JSON gra
 
 ### Tarefa 19: web: base, design system e autenticação [T19a: A · frontend-engineer · T19b: B · frontend-engineer]
 
-**Divisão:** **T19a (A, F0)** = `next.config.ts`, `layout.tsx`, `globals.css`, `components/ui/**`, `lib/api.ts`, `lib/poll.ts` (a interface da T20 vem para cá), `middleware.ts` e o teste de `api()`. **T19b (B, F1)** = `(auth)/login`, `(auth)/cadastro` e `e2e/auth.spec.ts`.
+**Divisão:** **T19a (A, F0)** = `next.config.ts`, `layout.tsx`, `globals.css`, `components/ui/**`, `lib/api.ts`, `lib/poll.ts` (a interface da T20 vem para cá), `proxy.ts` e o teste de `api()`. **T19b (B, F1)** = `(auth)/login`, `(auth)/cadastro` e `e2e/auth.spec.ts`.
 
-**Arquivos:** criar `apps/web` (Next App Router + Tailwind), `next.config.ts` (rewrites `/api/:path*` → `${API_URL}/:path*` e `/.well-known/:path*` → `${API_URL}/.well-known/:path*`), `src/app/layout.tsx`, `globals.css` (tokens escuros), `src/app/(auth)/{login,cadastro}/page.tsx`, `src/lib/api.ts`, `src/middleware.ts` (rotas privadas sem `cp_session` → `/login`); testes em `apps/web/e2e/auth.spec.ts` e `src/lib/api.test.ts`
+**Arquivos:** criar `apps/web` (Next App Router + Tailwind), `next.config.ts` (rewrites `/api/:path*` → `${API_URL}/:path*` e `/.well-known/:path*` → `${API_URL}/.well-known/:path*`), `src/app/layout.tsx`, `globals.css` (tokens escuros), `src/app/(auth)/{login,cadastro}/page.tsx`, `src/lib/api.ts`, `src/proxy.ts` (rotas privadas sem `cp_session` → `/login`); testes em `apps/web/e2e/auth.spec.ts` e `src/lib/api.test.ts`
 
 **Interfaces (produz):**
 ```ts
-export class ApiError extends Error { code: string; status: number }
-export async function api<T>(path: string, init?: RequestInit & { schema?: z.ZodType<T> }): Promise<T>; // fetch('/api'+path, credentials 'include'); erro → ApiError(code do body)
+export class ApiErrorWeb extends Error { code: string; status: number }
+export async function api<T>(path: string, init?: RequestInit & { schema?: z.ZodType<T> }): Promise<T>; // fetch('/api'+path, credentials 'include'); erro → ApiErrorWeb(code do body)
 ```
+**Nota:** renomeado em 2026-12-09 para não colidir com o tipo `ApiError` de `@cp/shared/dto/auth`; Next 16 usa `proxy.ts`.
 - Visual "Borderless": fundo quase preto, uma cor de acento, tipografia grande e forte, sem cards dentro de cards. Antes de desenhar, rode as skills `frontend-design` e `emil-design-eng`.
 - Deploy do web na Vercel com `API_URL` configurada no painel (humano). `PUBLIC_WEB_URL` vai para o `docs/deploy.md`.
 
-- [ ] **Passo 1: Testes:** `api()` transforma `{error:{code:'EMAIL_TAKEN'}}` com 409 em `ApiError` com `code 'EMAIL_TAKEN'`. Playwright (API mockada com `page.route`): cadastro → redireciona para `/trilhas`; e-mail duplicado mostra "Este e-mail já tem conta"; `/painel` sem sessão → `/login`; axe sem `serious`/`critical` em 1440, 768 e 390.
+- [ ] **Passo 1: Testes:** `api()` transforma `{error:{code:'EMAIL_TAKEN'}}` com 409 em `ApiErrorWeb` com `code 'EMAIL_TAKEN'`. Playwright (API mockada com `page.route`): cadastro → redireciona para `/trilhas`; e-mail duplicado mostra "Este e-mail já tem conta"; `/painel` sem sessão → `/login`; axe sem `serious`/`critical` em 1440, 768 e 390.
 - [ ] **Passos 2–4:** FAIL → implementar → `pnpm --filter web test && pnpm --filter web e2e` PASS. **Passo 5: Commit** `feat(web): base visual e autenticação`
 
 ### Tarefa 20: web: trilhas, painel, aulas, checagem e captura de integridade [B · frontend-engineer]
 
-**Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts` (`pollUntil` já vem da T19a; o teste dele também)
+**Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts` (`pollUntil` já está pronto e testado na T19a, em `src/lib/poll.ts`; não reimplementar)
 
 **Interfaces (produz):**
 ```ts

@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
+import { recoverResponseSchema, recoverSchema } from '@cp/shared/dto/auth';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { RecoveryCodeStep } from '@/components/RecoveryCodeStep';
 import { Reveal } from '@/components/ui/Reveal';
 import { api } from '@/lib/api';
 import { authErrorMessage, type AuthMessage } from '@/lib/auth-messages';
 import { fieldErrors, firstInvalid } from '@/lib/field-errors';
-import { recoverSchema } from '@/lib/recover';
 
 const FIELD_MESSAGES = {
   email: 'Informe um e-mail válido.',
@@ -23,6 +24,7 @@ export function RecoverForm() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof typeof FIELD_MESSAGES, string>>>({});
   const [alert, setAlert] = useState<AuthMessage | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const sending = useRef(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -50,18 +52,29 @@ export function RecoverForm() {
     setAlert(null);
     setLoading(true);
     try {
-      await api('/auth/password/recover', {
+      const res = await api('/auth/password/recover', {
         method: 'POST',
         body: JSON.stringify(parsed.data),
+        schema: recoverResponseSchema,
       });
-      router.replace('/login?recuperada=1');
+      setRecoveryCode(res.recoveryCode);
+      setLoading(false);
     } catch (err) {
-      setAlert(
-        authErrorMessage(err, { notFound: 'Recuperação de senha ainda não está disponível.' }),
-      );
+      setAlert(authErrorMessage(err));
       sending.current = false;
       setLoading(false);
     }
+  }
+
+  if (recoveryCode) {
+    return (
+      <RecoveryCodeStep
+        title="Guarde o novo código"
+        code={recoveryCode}
+        continueLabel="Continuar"
+        onContinue={() => router.replace('/login?recuperada=1')}
+      />
+    );
   }
 
   return (

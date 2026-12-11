@@ -14,6 +14,10 @@ describe('routeDecision', () => {
       redirect: '/login?next=%2Fpainel%2Fqualquer-coisa',
     });
   });
+  it('/conta é privada', () => {
+    expect(routeDecision('/conta', '', false)).toEqual({ redirect: '/login?next=%2Fconta' });
+    expect(routeDecision('/conta', '', true)).toBeNull();
+  });
   it('prefixo só vale com / ou fim', () => {
     expect(routeDecision('/painelx', '', false)).toBeNull();
   });

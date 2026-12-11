@@ -38,11 +38,10 @@ it('INVALID_RECOVERY (422)', () => {
   });
 });
 
-it('404 só vira "não disponível" quando a tela pede (opção notFound)', () => {
-  const text = 'Recuperação de senha ainda não está disponível.';
-  expect(authErrorMessage(new ApiErrorWeb('HTTP_404', 404), { notFound: text })).toEqual({ text });
+it('TOO_MANY_REQUESTS (429) pede para esperar', () => {
+  expect(authErrorMessage(new ApiErrorWeb('TOO_MANY_REQUESTS', 429)).text).toContain('Muitas tentativas');
 });
 
-it('404 sem a opção (login/cadastro) continua na mensagem genérica', () => {
+it('404 cai na mensagem genérica', () => {
   expect(authErrorMessage(new ApiErrorWeb('HTTP_404', 404))).toEqual({ text: CONECTAR });
 });

@@ -17,7 +17,8 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 5 | P04 | Código público com verificador | T4 | A | P01 | nada | a fazer |
 | 6 | P06 | Variante por HMAC (T6a), integridade (T6b) | T6 | C (T6a) · B (T6b) | P01B | nada | a fazer |
 | 7 | P05 | Payload canônico e assinatura Ed25519 | T5 | A | P03, P04 (tipos do payload) | nada | a fazer |
-| 8 | P08 | Autenticação | T8 | B | P07 | nada | a fazer |
+| 8 | P08 | Autenticação | T8 | B | P07 | nada | feito (API) |
+| 8b | P08b | Recuperação de senha por código: cadastro devolve o código, `recover` (o código gira), regenerar logado, admin gera código, `sessionVersion` (ADR 0015) | — | B | P08 | web: telas de código e `/conta` (frontend) | API feita; web a fazer |
 | 9 | P19 | Web: base visual (T19a) e autenticação (T19b) | T19 | A (T19a) · B (T19b) | T19a: P01B · T19b: T19a | T19b: P08 | a fazer |
 | 10 | P02 | Deploy do esqueleto | T2 | A | P07, T19a | nada | a fazer |
 | 11 | P09 | Trilhas, matrícula única, desbloqueio | T9 | B | P08 | nada | a fazer |

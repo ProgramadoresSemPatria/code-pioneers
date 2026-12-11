@@ -97,6 +97,13 @@ model User {
   role         UserRole     @default(STUDENT)
   createdAt    DateTime     @default(now())
   enrollments  Enrollment[]
+
+  /// argon2id do código de recuperação normalizado; nulo = sem código (admin do seed, usuários antigos).
+  recoveryCodeHash    String?
+  recoveryAttempts    Int       @default(0)
+  recoveryLockedUntil DateTime?
+  /// Incrementa ao trocar a senha (recover); o JWT leva `sv` e o JwtGuard confere (ADR 0015).
+  sessionVersion      Int       @default(0)
 }
 
 model Trail {

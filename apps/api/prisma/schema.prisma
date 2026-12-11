@@ -1,0 +1,338 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum LessonType {
+  VIDEO
+  TEXT
+}
+
+enum EnrollmentStatus {
+  IN_PROGRESS
+  ASSESSING
+  APPROVED
+  CERTIFIED
+  FAILED
+  REVOKED
+}
+
+enum ComprehensionMode {
+  TEXT
+  VOICE
+}
+
+enum CheckStatus {
+  PENDING
+  DONE
+  FAILED_AI
+}
+
+enum QuestionDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QuestionSource {
+  AI
+  HUMAN
+}
+
+enum AssessmentType {
+  EXAM
+  PRACTICAL
+  INTERVIEW
+}
+
+enum AssessmentStatus {
+  PENDING
+  IN_PROGRESS
+  AWAITING_AI
+  COMPLETED
+  FAILED_AI
+}
+
+enum InterviewSpeaker {
+  AI
+  CANDIDATE
+}
+
+enum IntegritySeverity {
+  LOW
+  MED
+  HIGH
+}
+
+enum CertificateLevel {
+  APPROVED
+  DISTINCTION
+}
+
+enum CertificateStatus {
+  VALID
+  REVOKED
+}
+
+enum VerificationMethod {
+  QR
+  LINK
+  CODE
+}
+
+model User {
+  id           String       @id @default(uuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         UserRole     @default(STUDENT)
+  createdAt    DateTime     @default(now())
+  enrollments  Enrollment[]
+}
+
+model Trail {
+  id           String       @id @default(uuid())
+  slug         String       @unique
+  name         String
+  description  String
+  passingScore Int          @default(70)
+  modules      Module[]
+  enrollments  Enrollment[]
+  questions    Question[]
+}
+
+model Module {
+  id                     String     @id @default(uuid())
+  key                    String     @unique
+  trailId                String
+  title                  String
+  position               Int
+  unlockRequiresModuleId String?
+  unlockMinScore         Float?
+  trail                  Trail      @relation(fields: [trailId], references: [id], onDelete: Cascade)
+  unlockRequiresModule   Module?    @relation("ModuleUnlockRequirement", fields: [unlockRequiresModuleId], references: [id], onDelete: SetNull)
+  unlockedByModules      Module[]   @relation("ModuleUnlockRequirement")
+  lessons                Lesson[]
+  questions              Question[]
+
+  @@index([trailId, position])
+}
+
+model Lesson {
+  id                  String               @id @default(uuid())
+  key                 String               @unique
+  moduleId            String
+  title               String
+  type                LessonType
+  contentUrl          String?
+  durationSec         Int
+  position            Int
+  module              Module               @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress            LessonProgress[]
+  comprehensionChecks ComprehensionCheck[]
+
+  @@index([moduleId, position])
+}
+
+model Enrollment {
+  id                  String               @id @default(uuid())
+  userId              String
+  trailId             String
+  status              EnrollmentStatus     @default(IN_PROGRESS)
+  shareEvidence       Boolean              @default(false)
+  startedAt           DateTime             @default(now())
+  finishedAt          DateTime?
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  trail               Trail                @relation(fields: [trailId], references: [id], onDelete: Restrict)
+  lessonProgress      LessonProgress[]
+  comprehensionChecks ComprehensionCheck[]
+  assessments         Assessment[]
+  integrityEvents     IntegrityEvent[]
+  certificate         Certificate?
+  certificateRelease  CertificateRelease?
+
+  // Regra de negócio: no máximo 1 matrícula ativa por aluno (ADR 0001 / ADR 0010).
+  // Expressão na forma normalizada do PostgreSQL para evitar drift no `prisma migrate dev`.
+  @@unique([userId], map: "one_active_enrollment", where: raw("status = ANY (ARRAY['IN_PROGRESS'::\"EnrollmentStatus\", 'ASSESSING'::\"EnrollmentStatus\", 'APPROVED'::\"EnrollmentStatus\", 'CERTIFIED'::\"EnrollmentStatus\"])"))
+  @@index([userId, status])
+  @@index([trailId])
+}
+
+model LessonProgress {
+  enrollmentId   String
+  lessonId       String
+  watchedSeconds Int        @default(0)
+  completedAt    DateTime?
+  enrollment     Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson         Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([enrollmentId, lessonId])
+}
+
+model ComprehensionCheck {
+  id           String            @id @default(uuid())
+  enrollmentId String
+  lessonId     String
+  mode         ComprehensionMode @default(TEXT)
+  status       CheckStatus       @default(PENDING)
+  responseText String
+  audioUrl     String?
+  aiLevel      Int?
+  aiFeedback   String?
+  createdAt    DateTime          @default(now())
+  enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson       Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([enrollmentId, lessonId])
+}
+
+model Question {
+  id         String             @id @default(uuid())
+  key        String             @unique
+  trailId    String
+  moduleId   String?
+  difficulty QuestionDifficulty
+  statement  String
+  options    Json
+  answer     Int
+  source     QuestionSource     @default(AI)
+  reviewed   Boolean            @default(false)
+  trail      Trail              @relation(fields: [trailId], references: [id], onDelete: Cascade)
+  module     Module?            @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  answers    AssessmentAnswer[]
+
+  @@index([trailId, difficulty, reviewed])
+}
+
+model Assessment {
+  id                  String               @id @default(uuid())
+  enrollmentId        String
+  type                AssessmentType
+  status              AssessmentStatus     @default(PENDING)
+  seed                String?
+  score               Float?
+  maxScore            Float
+  rubricVersion       String?
+  aiModel             String?
+  startedAt           DateTime             @default(now())
+  finishedAt          DateTime?
+  enrollment          Enrollment           @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  answers             AssessmentAnswer[]
+  practicalSubmission PracticalSubmission?
+  interviewTurns      InterviewTurn[]
+  integrityEvents     IntegrityEvent[]
+
+  @@unique([enrollmentId, type])
+}
+
+model AssessmentAnswer {
+  id           String     @id @default(uuid())
+  assessmentId String
+  questionId   String
+  response     Int
+  isCorrect    Boolean
+  timeSpentMs  Int
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  question     Question   @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentId, questionId])
+}
+
+model PracticalSubmission {
+  id           String     @id @default(uuid())
+  assessmentId String     @unique
+  repoUrl      String
+  commitSha    String?
+  testResults  Json?
+  aiReview     Json?
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+}
+
+model InterviewTurn {
+  id           String           @id @default(uuid())
+  assessmentId String
+  turnNo       Int
+  speaker      InterviewSpeaker
+  text         String
+  audioUrl     String?
+  rubricScores Json?
+  createdAt    DateTime         @default(now())
+  assessment   Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, turnNo])
+}
+
+model IntegrityEvent {
+  id           String            @id @default(uuid())
+  enrollmentId String
+  assessmentId String?
+  type         String
+  severity     IntegritySeverity
+  payload      Json
+  createdAt    DateTime          @default(now())
+  enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  assessment   Assessment?       @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+
+  @@index([enrollmentId, createdAt])
+}
+
+model Certificate {
+  id               String            @id @default(uuid())
+  enrollmentId     String            @unique
+  publicCode       String            @unique
+  finalScore       Float
+  level            CertificateLevel
+  scoreBreakdown   Json
+  integrityLevel   String
+  payloadHash      String
+  signature        String
+  keyId            String
+  status           CertificateStatus @default(VALID)
+  revokedReason    String?
+  issuedAt         DateTime          @default(now())
+  expiresAt        DateTime?
+  enrollment       Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  signingKey       SigningKey        @relation(fields: [keyId], references: [keyId], onDelete: Restrict)
+  verificationLogs VerificationLog[]
+}
+
+model CertificateRelease {
+  id           String     @id @default(uuid())
+  enrollmentId String     @unique
+  tokenHash    String     @unique
+  codeHash     String
+  expiresAt    DateTime
+  attempts     Int        @default(0)
+  usedAt       DateTime?
+  createdAt    DateTime   @default(now())
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+}
+
+model SigningKey {
+  keyId        String        @id
+  publicKey    String
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  certificates Certificate[]
+}
+
+model VerificationLog {
+  id            String             @id @default(uuid())
+  certificateId String
+  method        VerificationMethod
+  ipHash        String
+  userAgent     String
+  verifiedAt    DateTime           @default(now())
+  certificate   Certificate        @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  @@index([certificateId, verifiedAt])
+}

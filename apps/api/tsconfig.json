@@ -7,5 +7,5 @@
     "emitDecoratorMetadata": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "scripts", "prisma", "*.mts"]
+  "include": ["src", "test", "scripts", "prisma", "prisma.config.ts", "*.mts"]
 }

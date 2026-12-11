@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 
-const api = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+const api = (process.env.API_URL?.trim() || 'http://localhost:4000').replace(/\/+$/, '');
 
 const config: NextConfig = {
   transpilePackages: ['@cp/shared'],

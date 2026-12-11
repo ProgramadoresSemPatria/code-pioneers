@@ -1,11 +1,26 @@
-import { Controller, Get, Post, NotImplementedException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  NotImplementedException,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import type { ExamStartResponse } from '@cp/shared/dto/assessment';
+import { CurrentUser, type AuthUser } from '../common/auth/auth-user';
+import { JwtGuard } from '../common/auth/jwt.guard';
+import { ExamService } from './exam.service';
 
-/** Stub (T1B): as rotas existem para o contrato, mas respondem 501 até a T12-T14. */
 @Controller('assessments')
 export class AssessmentsController {
+  constructor(@Inject(ExamService) private readonly exam: ExamService) {}
+
   @Post('exam/start')
-  startExam(): never {
-    throw new NotImplementedException();
+  @HttpCode(200)
+  @UseGuards(JwtGuard)
+  startExam(@CurrentUser() user: AuthUser): Promise<ExamStartResponse> {
+    return this.exam.startExam(user.id);
   }
 
   @Post('practical')

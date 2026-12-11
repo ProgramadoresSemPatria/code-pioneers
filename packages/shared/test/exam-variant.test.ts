@@ -90,6 +90,25 @@ describe('buildExamVariant', () => {
     expect(v3).not.toEqual(v1);
   });
 
+  it('é determinístico independente da ordem do pool', () => {
+    const pool = makeFullPool();
+    const reversed = [...pool].reverse();
+    const interleaved = pool.filter((_, idx) => idx % 2 === 1).concat(pool.filter((_, idx) => idx % 2 === 0));
+
+    const base = buildExamVariant(42, pool);
+
+    expect(buildExamVariant(42, reversed)).toEqual(base);
+    expect(buildExamVariant(42, interleaved)).toEqual(base);
+  });
+
+  it('lança erro quando há IDs duplicados no pool', () => {
+    const pool = makeFullPool();
+    const duplicateId = pool[0]!.id;
+    const withDuplicate = [...pool, { ...pool[0]! }];
+
+    expect(() => buildExamVariant(42, withDuplicate)).toThrow(`questão duplicada no pool: "${duplicateId}"`);
+  });
+
   it('gera optionOrder como permutação válida de 0..optionCount-1 para cada item', () => {
     const pool = makeFullPool(4);
     const variant = buildExamVariant(42, pool);

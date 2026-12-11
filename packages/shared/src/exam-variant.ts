@@ -54,13 +54,21 @@ export function buildExamVariant(seed: number, pool: readonly ExamPoolItem[]): E
     throw new RangeError(`seed deve ser um número finito: ${seed}`);
   }
 
+  const sortedPool = [...pool].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
   const buckets: Record<Difficulty, ExamPoolItem[]> = {
     EASY: [],
     MEDIUM: [],
     HARD: [],
   };
 
-  for (const item of pool) {
+  let prevId: string | undefined;
+  for (const item of sortedPool) {
+    if (item.id === prevId) {
+      throw new Error(`questão duplicada no pool: "${item.id}"`);
+    }
+    prevId = item.id;
+
     if (!Number.isInteger(item.optionCount) || item.optionCount < 2) {
       throw new RangeError(
         `optionCount inválido na questão "${item.id}": esperado inteiro >= 2, recebeu ${item.optionCount}`,

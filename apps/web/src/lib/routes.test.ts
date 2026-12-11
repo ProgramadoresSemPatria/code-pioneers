@@ -53,6 +53,15 @@ describe('safeNext', () => {
   it('não confunde prefixo parecido com rota de auth', () => {
     expect(safeNext('/loginx')).toBe('/loginx');
   });
+  it.each(['/./login', '/a/../login', '/painel/../cadastro', '/%2e/login', '/./recuperar-senha'])(
+    'recusa caminho que normaliza para rota de auth %j',
+    (raw) => {
+      expect(safeNext(raw)).toBe('/painel');
+    },
+  );
+  it('aceita /./painel e devolve o raw', () => {
+    expect(safeNext('/./painel')).toBe('/./painel');
+  });
   it('usa o fallback informado', () => {
     expect(safeNext('//x', '/trilhas')).toBe('/trilhas');
   });

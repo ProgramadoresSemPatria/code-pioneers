@@ -33,7 +33,9 @@ export function safeNext(raw: string | null | undefined, fallback = '/painel'): 
   if (/[\\\p{Cc}]/u.test(raw)) return fallback;
   if (isAuthRoute(raw)) return fallback; // evita laço login -> login
   try {
-    if (new URL(raw, 'http://x').origin !== 'http://x') return fallback;
+    const url = new URL(raw, 'http://x');
+    if (url.origin !== 'http://x') return fallback;
+    if (isAuthRoute(url.pathname)) return fallback; // '/./login', '/a/../login'
   } catch {
     return fallback;
   }

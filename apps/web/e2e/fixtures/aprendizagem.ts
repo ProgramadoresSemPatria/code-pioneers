@@ -124,8 +124,37 @@ export async function mockLesson(page: Page, lesson: LessonView) {
 }
 
 // Regex: o glob "**/youtube-nocookie.com/**" não casa www.youtube-nocookie.com.
+// A página do "player" só registra as mensagens recebidas em window.__got e é a origem
+// youtube-nocookie real do iframe, de onde os testes postam mensagens para o pai.
+const PLAYER_HTML = `<!doctype html><title>player</title><script>
+window.__got = [];
+window.addEventListener('message', (e) => window.__got.push(e.data));
+</script>`;
+
 export async function bloquearYoutube(page: Page) {
   await page.route(/^https:\/\/([^/]*\.)?youtube(-nocookie)?\.com\//, (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+    route.fulfill({ status: 200, contentType: 'text/html', body: PLAYER_HTML }),
+  );
+}
+
+/** Frame do player (origem youtube-nocookie). */
+export function playerFrame(page: Page) {
+  const frame = page.frames().find((f) => f.url().startsWith('https://www.youtube-nocookie.com/'));
+  if (!frame) throw new Error('iframe do player não carregou');
+  return frame;
+}
+
+/** Posta, de dentro do iframe, mensagens `infoDelivery` com currentTime e playerState. */
+export async function playerEnviar(page: Page, tempos: number[], playerState = 1) {
+  await playerFrame(page).evaluate(
+    ({ tempos, playerState }) => {
+      for (const t of tempos) {
+        parent.postMessage(
+          JSON.stringify({ event: 'infoDelivery', info: { currentTime: t, playerState } }),
+          '*',
+        );
+      }
+    },
+    { tempos, playerState },
   );
 }

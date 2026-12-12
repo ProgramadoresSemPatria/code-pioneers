@@ -8,6 +8,8 @@ import {
   mockLesson,
   mockOverview,
   mockTrilhas,
+  playerEnviar,
+  playerFrame,
   overview,
   TRILHAS,
 } from './fixtures/aprendizagem';
@@ -288,4 +290,93 @@ test.describe('/aulas', () => {
       await expectSemViolacoes(page);
     });
   }
+
+  test.describe('progresso do vídeo', () => {
+    async function abrir(page: import('@playwright/test').Page, resposta: { completed: boolean } = { completed: false }) {
+      await page.clock.install();
+      await mockLesson(page, lessonVideo());
+      await mockOverview(page);
+      const corpos: unknown[] = [];
+      await page.route('**/api/lessons/l2/progress', (route) => {
+        corpos.push(route.request().postDataJSON());
+        return route.fulfill({ status: 200, json: resposta });
+      });
+      await page.goto('/aulas/l2');
+      await expect(page.locator('iframe')).toBeVisible();
+      await expect.poll(() => page.frames().some((f) => f.url().startsWith('https://www.youtube-nocookie.com/'))).toBe(true);
+      return corpos;
+    }
+
+    test('envia { watchedSeconds } a cada 15 s só quando mudou e atualiza o texto', async ({ page }) => {
+      const corpos = await abrir(page);
+      await playerEnviar(page, [10, 11, 12]);
+      await expect(page.getByText('Assistido: 0:02 de 10:00')).toBeVisible();
+      await page.clock.runFor(15_000);
+      await expect.poll(() => corpos.length).toBe(1);
+      await page.clock.runFor(15_000); // nada mudou: não envia
+      await playerEnviar(page, [13]);
+      await expect(page.getByText('Assistido: 0:03 de 10:00')).toBeVisible();
+      await page.clock.runFor(15_000);
+      await expect.poll(() => corpos.length).toBe(2);
+      expect(corpos).toEqual([{ watchedSeconds: 2 }, { watchedSeconds: 3 }]);
+    });
+
+    test('ignora mensagens que não vêm do iframe', async ({ page }) => {
+      await abrir(page);
+      await page.evaluate(() => {
+        for (const t of [10, 11, 12]) {
+          window.postMessage(JSON.stringify({ event: 'infoDelivery', info: { currentTime: t, playerState: 1 } }), '*');
+        }
+      });
+      await playerEnviar(page, [20, 21]);
+      await expect(page.getByText('Assistido: 0:01 de 10:00')).toBeVisible();
+    });
+
+    test('completed: true na resposta revela Explique com suas palavras', async ({ page }) => {
+      await abrir(page, { completed: true });
+      await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toHaveCount(0);
+      await playerEnviar(page, [10, 11, 12]);
+      await expect(page.getByText('Assistido: 0:02 de 10:00')).toBeVisible();
+      await page.clock.runFor(15_000);
+      await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toBeVisible();
+    });
+
+    test('ao sair da aula envia o progresso pendente (keepalive)', async ({ page }) => {
+      const corpos = await abrir(page);
+      await playerEnviar(page, [10, 11, 12]);
+      await expect(page.getByText('Assistido: 0:02 de 10:00')).toBeVisible();
+      await page.getByRole('link', { name: 'Painel', exact: true }).click();
+      await expect(page).toHaveURL('/painel');
+      await expect.poll(() => corpos).toEqual([{ watchedSeconds: 2 }]);
+    });
+
+    test('pagehide e visibilitychange (hidden) salvam sem esperar os 15 s, sem duplicar', async ({ page }) => {
+      const corpos = await abrir(page);
+      await playerEnviar(page, [10, 11, 12]);
+      await expect(page.getByText('Assistido: 0:02 de 10:00')).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      await expect.poll(() => corpos).toEqual([{ watchedSeconds: 2 }]);
+      await playerEnviar(page, [13]);
+      await expect(page.getByText('Assistido: 0:03 de 10:00')).toBeVisible();
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect.poll(() => corpos).toEqual([{ watchedSeconds: 2 }, { watchedSeconds: 3 }]);
+    });
+
+    test('reenvia listening (id e channel widget) até o player responder', async ({ page }) => {
+      await abrir(page);
+      const recebidas = () => playerFrame(page).evaluate(() => (window as unknown as { __got: string[] }).__got);
+      await page.clock.runFor(750);
+      const antes = await recebidas();
+      expect(antes.length).toBeGreaterThanOrEqual(3);
+      for (const m of antes) expect(JSON.parse(m)).toEqual({ event: 'listening', id: 1, channel: 'widget' });
+      await playerEnviar(page, [1]);
+      await expect(page.getByText('Assistido: 0:00 de 10:00')).toBeVisible();
+      const n = (await recebidas()).length;
+      await page.clock.runFor(2_000);
+      expect((await recebidas()).length).toBe(n);
+    });
+  });
 });

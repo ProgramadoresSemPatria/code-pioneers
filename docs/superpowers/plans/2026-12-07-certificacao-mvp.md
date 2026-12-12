@@ -449,7 +449,7 @@ export function allLessonsDone(mods: ModuleState[]): boolean;
 ```
 Aula concluída = `LessonProgress.completedAt != null` **e** existe uma `ComprehensionCheck` `DONE`. O módulo libera quando não tem pré-requisito, ou quando o pré-requisito tem todas as aulas concluídas e média de `aiLevel` ≥ `unlockMinScore`.
 - `GET /trails` → `[{ slug, name, description }]` (público).
-- `GET /trails/:slug/challenge` → `{ desafio: string (markdown), rubrica: string, amostras: { name, url }[] }` via `ContentService.loadChallenge` (público: o desafio não tem nada reservado). O web usa esta rota; ele nunca lê o disco.
+- `GET /trails/:slug/challenge` → `{ desafio: string (markdown), rubrica: string, amostras: { name, url }[] }` via `ContentService.loadChallenge` (público; a seção "Foco da entrevista" da rubrica é cortada, ADR 0016). O web usa esta rota; ele nunca lê o disco.
 - `POST /enrollments { trailSlug }` → 201 `{ id, status }`; captura P2002 → 409 `ACTIVE_ENROLLMENT`.
 - `GET /enrollments/me` → `EnrollmentOverview` (em `dto.ts`): `{ enrollment: { id, status, trail: { slug, name } } | null, modules: [{ id, title, position, unlocked, lessons: [{ id, title, type, durationSec, completed, comprehension: { status, aiLevel, aiFeedback } | null }] }], assessments: { exam, practical, interview: { id, status, score } | null }, canStartExam: boolean }`.
 

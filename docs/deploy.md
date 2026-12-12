@@ -2,10 +2,10 @@
 
 ## URLs públicas
 
-| Nome             | URL                                                                   |
-| ---------------- | --------------------------------------------------------------------- |
-| `API_URL`        | https://code-pioneers-production.up.railway.app                       |
-| `PUBLIC_WEB_URL` | _preencher quando o web estiver na Vercel_                            |
+| Nome             | URL                                             |
+| ---------------- | ----------------------------------------------- |
+| `API_URL`        | https://code-pioneers-production.up.railway.app |
+| `PUBLIC_WEB_URL` | _preencher quando o web estiver na Vercel_      |
 
 Aqui só entram URLs. Nenhum segredo vai para este arquivo.
 
@@ -46,7 +46,7 @@ Para conferir o build no seu computador: `docker build -f apps/api/Dockerfile .`
 | `TRUST_PROXY`                                      |  ✓  |      | P08       | Número de proxies na frente da API.                                                                                                                                                                        |
 | `PUBLIC_WEB_URL`                                   |  ✓  |  ✓   | P24       | Links do certificado e QR code.                                                                                                                                                                            |
 | `VARIANT_SECRET`                                   |  ✓  |      | P24       | HMAC da seed da variante da prova.                                                                                                                                                                         |
-| `CERT_SIGNING_PRIVATE_KEY` · `CERT_SIGNING_KEY_ID` |     |  ✓   | P24       | Assinatura Ed25519 do certificado. Gere com `pnpm keys:generate`, na sua máquina.                                                                                                                          |
+| `CERT_SIGNING_PRIVATE_KEY` · `CERT_SIGNING_KEY_ID` |  ✓  |      | P24       | Assinatura Ed25519 do certificado, feita no request da api (ADR 0010). Só a api tem a chave. Gere com `pnpm keys:generate`, na sua máquina.                                                                |
 | `IP_HASH_SALT`                                     |  ✓  |      | P24       | Hash do IP no log de verificação.                                                                                                                                                                          |
 | `GITHUB_TOKEN` · `GITHUB_API_URL`                  |     |  ✓   | P24       | Leitura do repositório do desafio (o token é opcional).                                                                                                                                                    |
 | `SEED_ADMIN_EMAIL` · `SEED_ADMIN_PASSWORD`         |  ✓  |      | P24       | Usadas só no seed.                                                                                                                                                                                         |
@@ -71,6 +71,7 @@ No log do serviço `jobs` deve aparecer `job system.ping #<id> concluído: pong`
 ### Avisos
 
 - **Migrations e seed ainda não rodam no deploy:** isso entra na P24. O esqueleto não depende do banco para responder `/health`.
+- **OpenSSL na imagem (P24):** o `prisma generate` do build avisa que não achou o `libssl`. Hoje não afeta nada, porque as queries usam o `@prisma/adapter-pg`. Antes de rodar `prisma migrate deploy` dentro do container, instale o `openssl` na imagem.
 - **API exposta:** no esqueleto a `api` tem domínio público, e isso basta para `/health` e os stubs. **Antes de o auth (P08) chegar ao ambiente público**, resolva a issue #12 (M2): a API só deve ser alcançada pelo proxy do web (rede privada do Railway sem domínio público, ou header secreto do proxy).
 - A imagem roda como o usuário `node`, com os arquivos só para leitura. O `.dockerignore` tira `.env*`, `*.pem`, `*.key` e `.npmrc` do contexto do build em qualquer pasta (`**/`). Mesmo assim, não deixe segredo dentro do repositório.
 

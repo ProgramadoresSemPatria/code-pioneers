@@ -19,3 +19,7 @@
 .agents
 .idea
 **/.DS_Store
+
+# O web não entra na imagem da api: só o manifest, que o pnpm install do workspace exige.
+apps/web/**
+!apps/web/package.json

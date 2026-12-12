@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { trailSlugSchema } from '../public-code.ts';
+import { httpsUrl } from '../safe-schemas.ts';
 import { ASSESSMENT_STATUSES, CHECK_STATUSES, ENROLLMENT_STATUSES } from '../transitions.ts';
 
 export const createEnrollmentSchema = z.strictObject({ trailSlug: trailSlugSchema });
@@ -31,6 +32,24 @@ export const comprehensionViewSchema = z.strictObject({
   aiFeedback: z.string().nullable(),
 });
 export type ComprehensionView = z.infer<typeof comprehensionViewSchema>;
+
+/** Aula completa para o player (`GET /lessons/:id`, ADR 0017). Sem gabarito nem resumo para a IA. */
+export const lessonViewSchema = z.strictObject({
+  id: z.string(),
+  title: z.string(),
+  type: z.enum(['VIDEO', 'TEXT']),
+  durationSec: z.number().int().min(0),
+  contentUrl: httpsUrl.nullable(),
+  markdown: z.string(),
+  explainPrompt: z.string(),
+  module: z.strictObject({ id: z.string(), title: z.string() }),
+  progress: z.strictObject({
+    watchedSeconds: z.number().int().min(0),
+    completed: z.boolean(),
+  }),
+  comprehension: comprehensionViewSchema.extend({ checkId: z.string() }).nullable(),
+});
+export type LessonView = z.infer<typeof lessonViewSchema>;
 
 const assessmentSummarySchema = z
   .strictObject({

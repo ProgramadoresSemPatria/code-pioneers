@@ -7,6 +7,7 @@ import {
   enrollmentCreatedSchema,
   enrollmentOverviewSchema,
   lessonProgressSchema,
+  lessonViewSchema,
   trailSummarySchema,
 } from '../../src/dto/enrollment.ts';
 
@@ -109,5 +110,53 @@ describe('dto/enrollment', () => {
     expect(enrollmentCreatedSchema.safeParse({ id: 'e1', status: 'IN_PROGRESS' }).success).toBe(true);
     expect(enrollmentCreatedSchema.safeParse({ id: 'e1', status: 'X' }).success).toBe(false);
     expect(enrollmentCreatedSchema.safeParse({ id: 'e1', status: 'IN_PROGRESS', userId: 'u' }).success).toBe(false);
+  });
+});
+
+describe('lessonViewSchema', () => {
+  const base = {
+    id: 'l1',
+    title: 'Aula 1',
+    type: 'TEXT',
+    durationSec: 300,
+    contentUrl: null,
+    markdown: '# Aula',
+    explainPrompt: 'Explique com suas palavras o que aprendeu.',
+    module: { id: 'm1', title: 'Módulo 1' },
+    progress: { watchedSeconds: 0, completed: false },
+    comprehension: null,
+  };
+
+  it('aceita aula TEXT sem vídeo e sem checagem', () => {
+    expect(lessonViewSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('aceita VIDEO com checagem pendente', () => {
+    const v = {
+      ...base,
+      type: 'VIDEO',
+      contentUrl: 'https://www.youtube.com/watch?v=abc',
+      comprehension: { checkId: 'c1', status: 'PENDING', aiLevel: null, aiFeedback: null },
+    };
+    expect(lessonViewSchema.safeParse(v).success).toBe(true);
+  });
+
+  it('recusa chave extra', () => {
+    expect(lessonViewSchema.safeParse({ ...base, gabarito: 'x' }).success).toBe(false);
+  });
+
+  it('recusa contentUrl não https', () => {
+    expect(
+      lessonViewSchema.safeParse({ ...base, type: 'VIDEO', contentUrl: 'http://youtube.com/watch?v=abc' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('recusa aiLevel fora de 1..5', () => {
+    const v = {
+      ...base,
+      comprehension: { checkId: 'c1', status: 'DONE', aiLevel: 6, aiFeedback: 'ok' },
+    };
+    expect(lessonViewSchema.safeParse(v).success).toBe(false);
   });
 });

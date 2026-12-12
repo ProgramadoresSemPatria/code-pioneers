@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const port = Number(process.env.E2E_PORT ?? 3000);
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -7,7 +9,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'list' : [['list']],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: `http://localhost:${port}`,
     trace: 'retain-on-failure',
   },
   projects: [
@@ -25,9 +27,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm build && pnpm start',
+    command: `pnpm build && pnpm exec next start -p ${port}`,
     timeout: 180_000,
-    port: 3000,
+    port,
+    // Isola os E2E da API real: rota não mockada cai numa porta sem nada (erro), nunca no servidor de dev.
+    env: { ...process.env, API_URL: 'http://127.0.0.1:9' },
     reuseExistingServer: !process.env.CI,
   },
 });

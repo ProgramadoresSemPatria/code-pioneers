@@ -534,6 +534,7 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 **Interfaces:**
 - `POST /lessons/:id/progress { watchedSeconds?: int ≥0, completed?: true }` → 200 `{ completed: boolean }`. Guarda o maior `watchedSeconds`; define `completedAt` quando VIDEO tem `watchedSeconds ≥ 0.8 × durationSec` ou quando TEXT recebe `completed: true`. Aula de módulo travado → 403 `MODULE_LOCKED`.
 - `POST /lessons/:id/comprehension { responseText: 30..3000 }` → 202 `{ checkId }`; cria um check `PENDING` e enfileira `comprehension.evaluate`. Exige `completedAt` (senão 409 `LESSON_NOT_COMPLETED`). Uma nova tentativa substitui a anterior.
+- `GET /lessons/:id` → 200 `LessonView` (`lessonViewSchema`, `@cp/shared/dto/enrollment`; ADR 0017): aula com `markdown` sem as seções "Explique com suas palavras" e "Resumo para a IA", `explainPrompt`, `contentUrl`, `module`, `progress` e `comprehension` atual. Aula de módulo travado → 403 `MODULE_LOCKED`; aula inexistente ou de trilha sem matrícula do aluno → 404 `NOT_FOUND`.
 - `GET /comprehension/:checkId` → `{ status, aiLevel, aiFeedback }` (só para o dono; senão 404).
 - Processor: `AiService.run('comprehension', { system: { lessonTitle, lessonSummary: lessonSummary(markdownDaAula) }, submission: responseText })` → `DONE` com `aiLevel`/`aiFeedback`. Na falha final → `FAILED_AI`.
 
@@ -720,6 +721,8 @@ export async function api<T>(path: string, init?: RequestInit & { schema?: z.Zod
 - [ ] **Passos 2–4:** FAIL → implementar → `pnpm --filter web test && pnpm --filter web e2e` PASS. **Passo 5: Commit** `feat(web): base visual e autenticação`
 
 ### Tarefa 20: web: trilhas, painel, aulas, checagem e captura de integridade [B · frontend-engineer]
+
+Plano detalhado: [2026-12-11-p20-web-aprendizagem.md](2026-12-11-p20-web-aprendizagem.md).
 
 **Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts` (`pollUntil` já está pronto e testado na T19a, em `src/lib/poll.ts`; não reimplementar)
 

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import type { ClipboardEvent, FormEvent } from 'react';
-import { FastTypingWindow, insertedChars } from './detect';
+import { FastTypingWindow, inputKind, insertedChars } from './detect';
 import { beaconSend, createIntegrityQueue, type ClientEvent } from './queue';
 
 const FLUSH_MS = 10_000;
+const MAX_BLUR_MS = 86_400_000;
 
 export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean }) {
   const { assessmentId, enabled } = o;
@@ -32,7 +33,7 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 
     const closeBlur = () => {
       if (hiddenAt.current === null) return;
-      const durationMs = Math.max(0, Date.now() - hiddenAt.current);
+      const durationMs = Math.min(MAX_BLUR_MS, Math.max(0, Date.now() - hiddenAt.current));
       hiddenAt.current = null;
       addRef.current('tab_blur', { durationMs });
     };
@@ -40,8 +41,9 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
       if (document.visibilityState === 'hidden') hiddenAt.current ??= Date.now();
       else closeBlur();
     };
+    // Sair da página (recarregar, fechar, navegar) não é saída de aba: descarta o blur aberto.
     const onPageHide = () => {
-      closeBlur();
+      hiddenAt.current = null;
       queue.flush();
     };
     const timer = setInterval(() => queue.flush(), FLUSH_MS);
@@ -52,7 +54,7 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
-      closeBlur();
+      hiddenAt.current = null;
       queue.flush();
       queueRef.current = null;
     };
@@ -71,10 +73,10 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
     const len = target.value.length;
     lastLen.current.set(target, len);
     const inputType = (e.nativeEvent as InputEvent).inputType;
-    const viaPaste = inputType === 'insertFromPaste' || inputType === 'insertFromDrop';
+    const kind = inputKind(inputType);
     const inserted = insertedChars({ prevLen: prev, newLen: len, data: (e.nativeEvent as InputEvent).data });
-    if (inserted <= 0) return;
-    const hit = windowRef.current.push(inserted, viaPaste);
+    if (inserted <= 0 || kind === 'other') return;
+    const hit = windowRef.current.push(inserted, kind === 'paste');
     if (hit) addRef.current('fast_typing', { chars: hit.chars, ms: hit.ms });
   };
 

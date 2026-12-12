@@ -36,3 +36,23 @@ export function insertedChars(i: { prevLen: number | undefined; newLen: number; 
   if (i.prevLen === undefined) return i.data ? i.data.length : 0;
   return Math.max(0, i.newLen - i.prevLen);
 }
+
+/**
+ * Classifica o `inputType` de um evento de input. "paste" (colar/arrastar) tem evento
+ * próprio; "other" (desfazer, refazer, substituição do corretor, yank) não é digitação e
+ * não entra na janela de digitação rápida; o resto é digitação.
+ */
+export function inputKind(inputType: string | undefined): 'typing' | 'paste' | 'other' {
+  switch (inputType) {
+    case 'insertFromPaste':
+    case 'insertFromDrop':
+      return 'paste';
+    case 'historyUndo':
+    case 'historyRedo':
+    case 'insertReplacementText':
+    case 'insertFromYank':
+      return 'other';
+    default:
+      return 'typing';
+  }
+}

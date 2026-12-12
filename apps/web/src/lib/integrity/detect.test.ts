@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FastTypingWindow, insertedChars, isFastTyping } from './detect';
+import { FastTypingWindow, inputKind, insertedChars, isFastTyping } from './detect';
 
 describe('isFastTyping', () => {
   it('limites', () => {
@@ -59,5 +59,22 @@ describe('insertedChars', () => {
   it('depois da 1ª vez usa a diferença positiva', () => {
     expect(insertedChars({ prevLen: 10, newLen: 15 })).toBe(5);
     expect(insertedChars({ prevLen: 10, newLen: 8 })).toBe(0);
+  });
+});
+
+describe('inputKind', () => {
+  it('colar e arrastar são "paste"', () => {
+    expect(inputKind('insertFromPaste')).toBe('paste');
+    expect(inputKind('insertFromDrop')).toBe('paste');
+  });
+  it('desfazer, refazer e substituições do sistema não são digitação', () => {
+    for (const t of ['historyUndo', 'historyRedo', 'insertReplacementText', 'insertFromYank']) {
+      expect(inputKind(t)).toBe('other');
+    }
+  });
+  it('digitação comum (ou tipo ausente) é "typing"', () => {
+    expect(inputKind('insertText')).toBe('typing');
+    expect(inputKind('insertCompositionText')).toBe('typing');
+    expect(inputKind(undefined)).toBe('typing');
   });
 });

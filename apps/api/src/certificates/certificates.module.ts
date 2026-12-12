@@ -1,9 +1,16 @@
 import { Inject, Module, Optional, type OnModuleInit } from '@nestjs/common';
+import { IntegrityModule } from '../integrity/integrity.module';
 import { PrismaClient } from '../prisma/prisma';
 import { CertificatesController } from './certificates.controller';
+import { ReleaseService } from './release.service';
 import { ensureSigningKey } from './signing-key';
 
-@Module({ controllers: [CertificatesController] })
+@Module({
+  imports: [IntegrityModule],
+  controllers: [CertificatesController],
+  providers: [ReleaseService],
+  exports: [ReleaseService],
+})
 export class CertificatesModule implements OnModuleInit {
   constructor(@Optional() @Inject(PrismaClient) private readonly prisma?: PrismaClient) {}
 

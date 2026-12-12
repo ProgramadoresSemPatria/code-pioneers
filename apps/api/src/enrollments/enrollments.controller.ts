@@ -1,15 +1,30 @@
-import { Controller, Get, Post, NotImplementedException } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, UseGuards } from '@nestjs/common';
+import {
+  createEnrollmentSchema,
+  type CreateEnrollmentInput,
+  type EnrollmentCreated,
+  type EnrollmentOverview,
+} from '@cp/shared/dto/enrollment';
+import { type AuthUser, CurrentUser } from '../common/auth/auth-user';
+import { JwtGuard } from '../common/auth/jwt.guard';
+import { ZodPipe } from '../common/zod.pipe';
+import { EnrollmentsService } from './enrollments.service';
 
-/** Stub (T1B): as rotas existem para o contrato, mas respondem 501 até a T9. */
 @Controller('enrollments')
+@UseGuards(JwtGuard)
 export class EnrollmentsController {
+  constructor(@Inject(EnrollmentsService) private readonly enrollments: EnrollmentsService) {}
+
   @Post()
-  create(): never {
-    throw new NotImplementedException();
+  create(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodPipe(createEnrollmentSchema)) body: CreateEnrollmentInput,
+  ): Promise<EnrollmentCreated> {
+    return this.enrollments.create(user.id, body.trailSlug);
   }
 
   @Get('me')
-  overview(): never {
-    throw new NotImplementedException();
+  overview(@CurrentUser() user: AuthUser): Promise<EnrollmentOverview> {
+    return this.enrollments.overview(user.id);
   }
 }

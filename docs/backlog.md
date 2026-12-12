@@ -21,7 +21,7 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 8b | P08b | Recuperação de senha por código: cadastro devolve o código, `recover` (o código gira), regenerar logado, admin gera código, `sessionVersion` (ADR 0015) | — | B | P08 | web: telas de código e `/conta` (frontend) | API feita; web a fazer |
 | 9 | P19 | Web: base visual (T19a) e autenticação (T19b) | T19 | A (T19a) · B (T19b) | T19a: P01B · T19b: T19a | T19b: P08 | a fazer |
 | 10 | P02 | Deploy do esqueleto | T2 | A | P07, T19a | nada | a fazer |
-| 11 | P09 | Trilhas, matrícula única, desbloqueio | T9 | B | P08 | nada | a fazer |
+| 11 | P09 | Trilhas, matrícula única, desbloqueio (+ download de amostras; "Foco da entrevista" fora da rubrica pública, ADR 0016) | T9 | B | P08 | nada | feito (API) |
 | 12 | P10 | Filas, AiService live, geração de questões | T10 | B | P01B (interface do mock) | nada | a fazer |
 | 13 | P11 | Progresso e checagem de entendimento | T11 | B | P09 | P10 (IA live) | a fazer |
 | 14 | P12 | Prova com variante | T12 | C | P03, P06 (T6a), P08 | P11 (aulas concluídas de verdade), questões revisadas (P25–P27) | a fazer |

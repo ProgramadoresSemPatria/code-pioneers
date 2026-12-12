@@ -23,9 +23,14 @@ export function jsonOnly(req: Request, res: Response, next: NextFunction): void 
   next();
 }
 
-/** Respostas com credenciais e códigos nunca podem ser guardadas em cache. */
+/** Respostas com credenciais, códigos e dados do aluno nunca podem ser guardadas em cache. */
 export function noStore(req: Request, res: Response, next: NextFunction): void {
-  if (req.path.startsWith('/auth/') || req.path === '/admin/users/recovery-code') {
+  if (
+    req.path.startsWith('/auth/') ||
+    req.path === '/enrollments' ||
+    req.path.startsWith('/enrollments/') ||
+    req.path === '/admin/users/recovery-code'
+  ) {
     res.setHeader('Cache-Control', 'no-store');
   }
   next();

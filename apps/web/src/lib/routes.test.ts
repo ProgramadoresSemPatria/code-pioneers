@@ -76,7 +76,17 @@ describe('matcher do proxy', () => {
   it.each(['/api/x', '/_next/static/a.js', '/.well-known/x', '/favicon.ico'])('não casa %s', (p) => {
     expect(re.test(p)).toBe(false);
   });
-  it.each(['/painel', '/aulas/123'])('casa %s', (p) => {
-    expect(re.test(p)).toBe(true);
+  it.each(['/_next/image', '/.well-known/jwks.json', '/api/auth/me'])('não casa %s', (p) => {
+    expect(re.test(p)).toBe(false);
+  });
+  it.each(['/painel', '/aulas/123', '/aulas/l1.x', '/nao-existe.php', '/apiqualquer', '/_nextx', '/verify/ABC.DEF'])(
+    'casa %s',
+    (p) => {
+      expect(re.test(p)).toBe(true);
+    },
+  );
+  it('routeDecision aguenta caminhos com ponto', () => {
+    expect(routeDecision('/aulas/l1.x', '', false)).toEqual({ redirect: '/login?next=%2Faulas%2Fl1.x' });
+    expect(routeDecision('/verify/ABC.DEF', '', false)).toBeNull();
   });
 });

@@ -47,6 +47,10 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
   const controller = useRef<AbortController | null>(null);
   const busy = useRef(false);
   const unmounted = useRef(false);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const prevPhase = useRef<Phase | null>(null);
+  const focusField = useRef(false);
 
   const toLogin = useCallback(() => router.replace(loginUrl(pathname)), [router, pathname]);
 
@@ -112,6 +116,19 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
     }
   }
 
+  // O botão focado some ao enviar/reverificar: leva o foco à região de status.
+  // Em "Enviar nova explicação" o campo reaparece e recebe o foco. Não age na montagem.
+  useEffect(() => {
+    const prev = prevPhase.current;
+    prevPhase.current = phase;
+    if (prev === null || prev === phase) return;
+    if (phase === 'polling') statusRef.current?.focus();
+    if (phase === 'idle' && focusField.current) {
+      focusField.current = false;
+      textareaRef.current?.focus();
+    }
+  }, [phase]);
+
   const editing = phase === 'idle' || phase === 'sending' || phase === 'failed' || phase === 'timeout';
   const locked = phase === 'sending' || phase === 'polling';
   const tooShort = text.length < MIN;
@@ -127,6 +144,7 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
         <div className="mt-5">
           <textarea
             {...bind}
+            ref={textareaRef}
             aria-labelledby={labelledBy}
             aria-describedby={`explique-dica explique-contador${needsRewrite ? ' explique-reescreva' : ''}`}
             className="cp-input min-h-[140px] resize-y leading-relaxed"
@@ -143,7 +161,13 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
         </div>
       ) : null}
 
-      <div aria-live="polite" className="mt-4">
+      <div
+        ref={statusRef}
+        id="explique-status"
+        tabIndex={-1}
+        aria-live="polite"
+        className="mt-4 outline-none"
+      >
         {phase === 'polling' ? <p className="text-[15px] text-muted">Avaliando sua explicação…</p> : null}
         {phase === 'failed' ? (
           <p className="text-[15px] font-medium text-text">Avaliação pendente</p>
@@ -193,6 +217,7 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
             variant="ghost"
             onClick={() => {
               setText('');
+              focusField.current = true;
               setPhase('idle');
             }}
           >

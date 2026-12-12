@@ -34,10 +34,20 @@ function LoadProblem({ error }: { error: Error }) {
   return <Alert tone="danger">Não foi possível carregar a aula. Recarregue a página.</Alert>;
 }
 
+/** O segmento da rota chega codificado (ex.: `a%2Fb`); decodifica e recodifica uma vez só. */
+function encodedId(raw: string): string {
+  try {
+    return encodeURIComponent(decodeURIComponent(raw));
+  } catch {
+    return encodeURIComponent(raw);
+  }
+}
+
 export function AulaView({ lessonId }: { lessonId: string }) {
+  const apiId = encodedId(lessonId);
   const router = useRouter();
   const pathname = usePathname();
-  const { data, error } = useApiResource(`/lessons/${lessonId}`, lessonViewSchema);
+  const { data, error } = useApiResource(`/lessons/${apiId}`, lessonViewSchema);
   const [marked, setMarked] = useState(false);
   const [sending, setSending] = useState(false);
   const [markError, setMarkError] = useState(false);
@@ -51,7 +61,7 @@ export function AulaView({ lessonId }: { lessonId: string }) {
     setSending(true);
     setMarkError(false);
     try {
-      await api(`/lessons/${lessonId}/progress`, {
+      await api(`/lessons/${apiId}/progress`, {
         method: 'POST',
         body: JSON.stringify({ completed: true }),
         schema: lessonProgressResultSchema,

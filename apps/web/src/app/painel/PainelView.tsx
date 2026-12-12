@@ -38,7 +38,8 @@ function lessonNote(l: Lesson): string | null {
   const c = l.comprehension;
   if (!c) return null;
   if (c.status === 'DONE' && c.aiLevel) return `Nível ${c.aiLevel}`;
-  if (c.status === 'PENDING') return 'Avaliação pendente';
+  if (c.status === 'PENDING') return 'Em avaliação';
+  if (c.status === 'FAILED_AI') return 'Avaliação pendente';
   return null;
 }
 

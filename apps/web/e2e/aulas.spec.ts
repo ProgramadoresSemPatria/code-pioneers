@@ -136,6 +136,30 @@ test.describe('/painel', () => {
     await expect(page.getByText('Nível 4')).toBeVisible();
   });
 
+  test('rótulos da checagem: PENDING "Em avaliação", FAILED_AI "Avaliação pendente"', async ({ page }) => {
+    const base = overview();
+    await mockOverview(page, {
+      ...base,
+      modules: base.modules.map((m) =>
+        m.id !== 'm1'
+          ? m
+          : {
+              ...m,
+              lessons: m.lessons.map((l) =>
+                l.id === 'l2'
+                  ? { ...l, comprehension: { status: 'PENDING' as const, aiLevel: null, aiFeedback: null } }
+                  : l.id === 'l3'
+                    ? { ...l, comprehension: { status: 'FAILED_AI' as const, aiLevel: null, aiFeedback: null } }
+                    : l,
+              ),
+            },
+      ),
+    });
+    await page.goto('/painel');
+    await expect(page.getByRole('link', { name: /HTML semântico/ })).toContainText('Em avaliação');
+    await expect(page.getByRole('link', { name: /CSS essencial/ })).toContainText('Avaliação pendente');
+  });
+
   test('Iniciar prova fica desabilitado sem canStartExam', async ({ page }) => {
     await mockOverview(page, overview({ canStartExam: false }));
     await page.goto('/painel');
@@ -270,6 +294,17 @@ test.describe('/aulas', () => {
     await expect(page.getByText('Aula não encontrada.')).toBeVisible();
   });
 
+  test('lessonId é codificado nas rotas da API', async ({ page }) => {
+    const urls: string[] = [];
+    await page.route('**/api/lessons/**', (route) => {
+      urls.push(new URL(route.request().url()).pathname);
+      return route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'x' } } });
+    });
+    await page.goto('/aulas/a%2F..%2Fb');
+    await expect(page.getByText('Aula não encontrada.')).toBeVisible();
+    expect(urls).toEqual(['/api/lessons/a%2F..%2Fb']);
+  });
+
   test('401 leva ao login', async ({ page }) => {
     await page.route('**/api/lessons/l1', (route) =>
       route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }),
@@ -350,6 +385,22 @@ test.describe('/aulas', () => {
       await expect.poll(() => corpos).toEqual([{ watchedSeconds: 2 }]);
     });
 
+    test('completed na resposta do keepalive (visibilitychange) libera a checagem', async ({ page }) => {
+      await abrir(page, { completed: true });
+      await playerEnviar(page, [10, 11, 12]);
+      await expect(page.getByText('Assistido: 0:02 de 10:00')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toHaveCount(0);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toBeVisible();
+    });
+
     test('pagehide e visibilitychange (hidden) salvam sem esperar os 15 s, sem duplicar', async ({ page }) => {
       const corpos = await abrir(page);
       await playerEnviar(page, [10, 11, 12]);
@@ -363,6 +414,25 @@ test.describe('/aulas', () => {
         document.dispatchEvent(new Event('visibilitychange'));
       });
       await expect.poll(() => corpos).toEqual([{ watchedSeconds: 2 }, { watchedSeconds: 3 }]);
+    });
+
+    test('o progresso do vídeo usa o id da aula codificado', async ({ page }) => {
+      await page.clock.install();
+      await bloquearYoutube(page);
+      await page.route('**/api/lessons/v1', (route) =>
+        route.fulfill({ status: 200, json: lessonVideo({ id: 'x/y' }) }),
+      );
+      const caminhos: string[] = [];
+      await page.route('**/api/lessons/**/progress', (route) => {
+        caminhos.push(new URL(route.request().url()).pathname);
+        return route.fulfill({ status: 200, json: { completed: false } });
+      });
+      await page.goto('/aulas/v1');
+      await expect.poll(() => page.frames().some((f) => f.url().startsWith('https://www.youtube-nocookie.com/'))).toBe(true);
+      await playerEnviar(page, [10, 11, 12]);
+      await expect(page.getByText('Assistido: 0:02 de 10:00')).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      await expect.poll(() => caminhos).toEqual(['/api/lessons/x%2Fy/progress']);
     });
 
     test('reenvia listening (id e channel widget) até o player responder', async ({ page }) => {
@@ -561,6 +631,73 @@ test.describe('checagem de entendimento', () => {
     await page.clock.runFor(5_000);
     expect(gets).toBe(0);
     await expect(page).toHaveURL('/painel');
+  });
+
+  test('depois de enviar, o foco vai para a região de status', async ({ page }) => {
+    await mockLesson(page, concluida());
+    await mockSubmit(page);
+    await mockCheck(page, 'c1', [PENDING]);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(page.getByText('Avaliando sua explicação…')).toBeVisible();
+    await expect(page.locator('#explique-status')).toBeFocused();
+  });
+
+  test('Enviar nova explicação devolve o foco ao campo', async ({ page }) => {
+    await mockLesson(page, { ...concluida(), comprehension: { checkId: 'c9', ...DONE } });
+    await page.goto('/aulas/l1');
+    await page.getByRole('button', { name: 'Enviar nova explicação' }).click();
+    await expect(page.getByRole('textbox', { name: 'Explique com suas palavras' })).toBeFocused();
+  });
+
+  test.describe('integridade: saída da aba', () => {
+    type Evt = { type: string; payload?: { durationMs?: number } };
+    async function abrir(page: Page) {
+      await page.clock.install();
+      await mockLesson(page, concluida());
+      const eventos: Evt[] = [];
+      await page.route('**/api/integrity-events', (route) => {
+        eventos.push(...((route.request().postDataJSON() as { events?: Evt[] }).events ?? []));
+        return route.fulfill({ status: 204 });
+      });
+      await page.goto('/aulas/l1');
+      await expect(page.getByRole('textbox', { name: 'Explique com suas palavras' })).toBeVisible();
+      return eventos;
+    }
+    const visibilidade = (page: Page, v: 'hidden' | 'visible') =>
+      page.evaluate((estado) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => estado });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, v);
+
+    test('hidden, 12 s e visible geram um tab_blur de ~12000 ms no flush de 10 s', async ({ page }) => {
+      const eventos = await abrir(page);
+      await visibilidade(page, 'hidden');
+      await page.clock.runFor(12_000);
+      await visibilidade(page, 'visible');
+      await page.clock.runFor(10_000);
+      await expect.poll(() => eventos.filter((e) => e.type === 'tab_blur').length).toBe(1);
+      const ms = eventos.find((e) => e.type === 'tab_blur')?.payload?.durationMs ?? 0;
+      expect(ms).toBeGreaterThanOrEqual(11_900);
+      expect(ms).toBeLessThanOrEqual(12_100);
+    });
+
+    test('hidden seguido de pagehide (sair da página) não gera tab_blur', async ({ page }) => {
+      const eventos = await abrir(page);
+      await visibilidade(page, 'hidden');
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      // sentinela: um paste depois do pagehide prova que o lote seguinte foi enviado
+      await page.getByRole('textbox', { name: 'Explique com suas palavras' }).evaluate((el) => {
+        const dt = new DataTransfer();
+        dt.setData('text/plain', 'x');
+        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      });
+      await visibilidade(page, 'visible');
+      await page.clock.runFor(10_000);
+      await expect.poll(() => eventos.some((e) => e.type === 'paste')).toBe(true);
+      expect(eventos.filter((e) => e.type === 'tab_blur')).toHaveLength(0);
+    });
   });
 
   test('axe sem violações com o resultado na tela', async ({ page }) => {

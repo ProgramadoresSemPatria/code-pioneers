@@ -330,6 +330,16 @@
     display: none;
   }
 
+  /* Pista estática de carregamento (sem animação): reticências após o rótulo + cursor de progresso. */
+  .cp-btn[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .cp-btn[aria-busy="true"] .cp-btn-label::after {
+    content: "…";
+    content: "…" / "";
+  }
+
   .cp-glow {
     display: none;
   }

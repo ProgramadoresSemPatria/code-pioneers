@@ -48,7 +48,15 @@ export async function api<T = unknown>(
     throw new ApiErrorWeb(`HTTP_${res.status}`, res.status);
   }
 
-  const data = text === '' ? undefined : parseJson(text);
+  let data: unknown;
+  if (text !== '') {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // 2xx com corpo que não é JSON (ex.: HTML de proxy): não finge sucesso.
+      throw new ApiErrorWeb('INVALID_RESPONSE', res.status);
+    }
+  }
   if (!schema) return data as T;
   const result = schema.safeParse(data);
   if (!result.success) throw new ApiErrorWeb('INVALID_RESPONSE', res.status);

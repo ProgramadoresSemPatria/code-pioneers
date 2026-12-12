@@ -131,6 +131,10 @@ export function TrilhasView() {
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
           Você só pode cursar uma trilha. Confirmar?
         </p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          Durante as aulas e as avaliações, registramos sinais de integridade (colar texto, digitação muito
+          rápida e saída da aba) para proteger o valor do certificado.
+        </p>
         <div className="mt-7 flex flex-wrap justify-end gap-3">
           <button type="button" className={buttonClass('ghost')} onClick={close} disabled={sending}>
             <span className="cp-btn-label">Cancelar</span>

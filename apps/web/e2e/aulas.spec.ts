@@ -94,6 +94,18 @@ test.describe('/trilhas', () => {
     expect(posts).toBe(1);
   });
 
+  test('o diálogo informa a captura de sinais de integridade; axe sem violações', async ({ page }) => {
+    await page.goto('/trilhas');
+    await page.getByRole('button', { name: /Escolher/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Você só pode cursar uma trilha. Confirmar?');
+    await expect(dialog).toContainText(
+      'Durante as aulas e as avaliações, registramos sinais de integridade (colar texto, digitação muito rápida e saída da aba) para proteger o valor do certificado.',
+    );
+    await expect(dialog.getByRole('button', { name: /Entendi/ })).toHaveCount(0);
+    await expectSemViolacoes(page);
+  });
+
   test('axe sem violações com o diálogo aberto', async ({ page }) => {
     await page.goto('/trilhas');
     await expect(page.getByRole('article')).toHaveCount(3);
@@ -765,6 +777,19 @@ test.describe('checagem de entendimento', () => {
     await page.getByRole('button', { name: 'Enviar explicação' }).click();
     await expect(page.getByText('Muitos envios seguidos. Aguarde um minuto e tente de novo.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enviar explicação' })).toBeEnabled();
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await expectSemViolacoes(page);
+  });
+
+  test('aviso de captura associado ao campo por aria-describedby; axe sem violações', async ({ page }) => {
+    await mockLesson(page, concluida());
+    await page.goto('/aulas/l1');
+    const campo = page.getByRole('textbox', { name: 'Explique com suas palavras' });
+    const aviso =
+      'Para proteger o seu certificado, registramos quando você cola texto, digita muito rápido ou sai da aba. Desses sinais guardamos só números (tamanho e tempo), nunca o conteúdo. Sua resposta é salva para a correção.';
+    await expect(page.getByText(aviso)).toBeVisible();
+    await expect(campo).toHaveAccessibleDescription(new RegExp(aviso.slice(0, 40)));
+    await expect(campo).toHaveAttribute('aria-describedby', /explique-dica.*explique-captura.*explique-contador/);
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     await expectSemViolacoes(page);
   });

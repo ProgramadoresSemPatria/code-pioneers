@@ -27,3 +27,11 @@ A tela de aula (P20) precisa do texto da aula, da URL do vídeo, do progresso e 
 - Sair da página (recarregar, fechar, navegar) nunca gera evento: no `pagehide` e ao desmontar, o blur aberto é descartado e só a fila é enviada.
 - Um blur real (hidden → visible) tem `durationMs` limitado a 86 400 000 ms, para um valor absurdo não invalidar o lote inteiro.
 - O envio de progresso por `keepalive` lê a resposta: se o servidor marcou a aula como concluída, a checagem é liberada.
+
+## Adendo (2026-12-12): aviso de captura de integridade
+- **Onde aparece:** (1) no painel "Explique com suas palavras", logo abaixo do campo e ligado a ele por `aria-describedby`; (2) no diálogo de inscrição, depois de "Você só pode cursar uma trilha. Confirmar?".
+- **Informativo:** é só texto (`muted`, 13 px), sem botão "Entendi" e sem bloquear nada; o consentimento não é pré-condição técnica da captura.
+- **O que é registrado** (conferido em `apps/web/src/lib/integrity/` e no schema `@cp/shared/dto/integrity`): `paste` (tamanho do trecho colado), `fast_typing` (contagem e janela de tempo) e `tab_blur` (duração em ms). **O que não é:** o texto digitado ou colado, nem o conteúdo da área de transferência.
+- **A resposta da checagem é salva:** o texto enviado fica em `ComprehensionCheck.responseText` e vai para a IA corrigir. O aviso do painel diz isso ("Sua resposta é salva para a correção") e limita a captura de integridade a números (tamanho e tempo), nunca o conteúdo.
+- O aviso da inscrição cita "avaliações" porque antecipa a captura na tela de prova, que ainda não existe.
+- Se a captura passar a registrar outro sinal, o texto do aviso muda junto.

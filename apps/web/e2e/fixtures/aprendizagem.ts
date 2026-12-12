@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import type { TrailSummary } from '@cp/shared/dto/enrollment';
+import type { EnrollmentOverview, TrailSummary } from '@cp/shared/dto/enrollment';
 
 export const USUARIO = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 
@@ -43,4 +43,48 @@ export async function expectSemViolacoes(page: Page) {
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   expect(graves).toEqual([]);
+}
+
+function aula(id: string, title: string, extra: Partial<EnrollmentOverview['modules'][number]['lessons'][number]> = {}) {
+  return { id, title, type: 'TEXT' as const, durationSec: 300, completed: false, comprehension: null, ...extra };
+}
+
+/** Fundamentos liberado (3 aulas, a 1ª concluída com Nível 4); Nível 1 travado por padrão. */
+export function overview(opts: { nivel1Unlocked?: boolean; canStartExam?: boolean } = {}): EnrollmentOverview {
+  return {
+    enrollment: {
+      id: 'e1',
+      status: 'IN_PROGRESS',
+      trail: { slug: 'full-stack-engineer', name: 'Full Stack Engineer' },
+    },
+    modules: [
+      {
+        id: 'm2',
+        title: 'Nível 1: Interfaces',
+        position: 2,
+        unlocked: opts.nivel1Unlocked ?? false,
+        lessons: [aula('l4', 'Flexbox na prática'), aula('l5', 'Grid na prática'), aula('l6', 'Formulários acessíveis')],
+      },
+      {
+        id: 'm1',
+        title: 'Fundamentos',
+        position: 1,
+        unlocked: true,
+        lessons: [
+          aula('l1', 'Como a web funciona', {
+            completed: true,
+            comprehension: { status: 'DONE', aiLevel: 4, aiFeedback: 'Boa explicação.' },
+          }),
+          aula('l2', 'HTML semântico'),
+          aula('l3', 'CSS essencial'),
+        ],
+      },
+    ],
+    assessments: { exam: null, practical: null, interview: null },
+    canStartExam: opts.canStartExam ?? false,
+  };
+}
+
+export async function mockOverview(page: Page, o: EnrollmentOverview = overview()) {
+  await page.route('**/api/enrollments/me', (route) => route.fulfill({ status: 200, json: o }));
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { comSessao, expectSemViolacoes, mockTrilhas, TRILHAS } from './fixtures/aprendizagem';
+import { comSessao, expectSemViolacoes, mockOverview, mockTrilhas, overview, TRILHAS } from './fixtures/aprendizagem';
 
 test.describe('/trilhas', () => {
   test.beforeEach(async ({ page }) => {
@@ -88,6 +88,76 @@ test.describe('/trilhas', () => {
     await expectSemViolacoes(page);
     await page.getByRole('button', { name: /Escolher/ }).first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expectSemViolacoes(page);
+  });
+});
+
+test.describe('/painel', () => {
+  test.beforeEach(async ({ page }) => {
+    await comSessao(page);
+  });
+
+  test('o Nível 1 aparece travado e suas aulas não são links', async ({ page }) => {
+    await mockOverview(page);
+    await page.goto('/painel');
+    const modulo = page.getByRole('region', { name: /Nível 1: Interfaces/ });
+    await expect(modulo).toContainText('Travado');
+    await expect(page.getByRole('link', { name: /Flexbox na prática/ })).toHaveCount(0);
+    await expect(modulo.getByText('Flexbox na prática')).toBeVisible();
+  });
+
+  test('aulas do módulo liberado são links para /aulas/<id>', async ({ page }) => {
+    await mockOverview(page);
+    await page.goto('/painel');
+    await expect(page.getByRole('link', { name: /HTML semântico/ })).toHaveAttribute('href', '/aulas/l2');
+    await expect(page.getByRole('link', { name: /Como a web funciona/ })).toHaveAttribute('href', '/aulas/l1');
+  });
+
+  test('mostra o progresso e o nível da checagem', async ({ page }) => {
+    await mockOverview(page);
+    await page.goto('/painel');
+    await expect(page.getByText('1 de 6 aulas concluídas')).toBeVisible();
+    const barra = page.getByRole('progressbar');
+    await expect(barra).toHaveAttribute('aria-valuenow', '1');
+    await expect(barra).toHaveAttribute('aria-valuemax', '6');
+    await expect(page.getByText('Nível 4')).toBeVisible();
+  });
+
+  test('Iniciar prova fica desabilitado sem canStartExam', async ({ page }) => {
+    await mockOverview(page, overview({ canStartExam: false }));
+    await page.goto('/painel');
+    const botao = page.getByRole('button', { name: 'Iniciar prova' });
+    await expect(botao).toBeDisabled();
+    await expect(botao).toHaveAccessibleDescription('Conclua todas as aulas para liberar a prova.');
+  });
+
+  test('Iniciar prova vira link com canStartExam', async ({ page }) => {
+    await mockOverview(page, overview({ nivel1Unlocked: true, canStartExam: true }));
+    await page.goto('/painel');
+    await expect(page.getByRole('link', { name: 'Iniciar prova' })).toHaveAttribute('href', '/avaliacao/prova');
+  });
+
+  test('sem matrícula convida a escolher uma trilha', async ({ page }) => {
+    await mockOverview(page, { ...overview(), enrollment: null, modules: [] });
+    await page.goto('/painel');
+    await expect(page.getByText('Você ainda não escolheu uma trilha')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Escolher uma trilha/ })).toHaveAttribute('href', '/trilhas');
+  });
+
+  test('401 leva ao login', async ({ page }) => {
+    await page.route('**/api/enrollments/me', (route) =>
+      route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }),
+    );
+    await page.goto('/painel');
+    await expect(page).toHaveURL(/\/login\?next=%2Fpainel/);
+  });
+
+  test('axe sem violações', async ({ page }) => {
+    await mockOverview(page);
+    await page.goto('/painel');
+    await expect(page.getByText('1 de 6 aulas concluídas')).toBeVisible();
+    await expect(page.getByRole('link', { name: /HTML semântico/ })).toBeVisible();
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     await expectSemViolacoes(page);
   });
 });

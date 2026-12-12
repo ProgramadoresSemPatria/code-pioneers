@@ -1,0 +1,163 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { practicalReviewSchema } from '@cp/shared/ai-schemas/practical';
+import type { AssessmentView } from '@cp/shared/dto/assessment';
+import type { JobName } from '@cp/shared/queues';
+import { parseGithubUrl } from '@cp/shared/repo';
+import { assertTransition } from '@cp/shared/transitions';
+import { AppError } from '../common/errors';
+import { AI_QUEUE, type AiJobQueue } from '../jobs/ai-queue';
+import { Prisma, type EnrollmentStatus } from '@prisma/client';
+import { PrismaClient } from '../prisma/prisma';
+import { GithubClient, GithubError } from './github.client';
+
+const PRACTICAL_MAX_SCORE = 30;
+
+/** Job a reenfileirar no retry, por tipo. A prova (EXAM) é corrigida na hora, sem IA: nunca fica em FAILED_AI. */
+const RETRY_JOB: Partial<Record<string, JobName>> = {
+  PRACTICAL: 'practical.review',
+  INTERVIEW: 'interview.advance',
+};
+
+const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
+const queueDown = (): AppError =>
+  new AppError(503, 'QUEUE_UNAVAILABLE', 'Não foi possível iniciar a correção agora. Tente novamente em instantes.');
+
+const ACTIVE_ENROLLMENT: EnrollmentStatus[] = ['IN_PROGRESS', 'ASSESSING'];
+
+@Injectable()
+export class PracticalService {
+  private readonly logger = new Logger(PracticalService.name);
+
+  constructor(
+    @Inject(PrismaClient) private readonly prisma: PrismaClient,
+    @Inject(GithubClient) private readonly github: GithubClient,
+    @Inject(AI_QUEUE) private readonly queue: AiJobQueue,
+  ) {}
+
+  async submit(userId: string, repoUrl: string): Promise<{ assessmentId: string }> {
+    const enrollment = await this.prisma.enrollment.findFirst({
+      where: { userId, status: { in: ACTIVE_ENROLLMENT } },
+      select: { id: true, assessments: { where: { type: { in: ['EXAM', 'PRACTICAL'] } }, select: { type: true, status: true } } },
+    });
+    if (!enrollment) throw new AppError(404, 'ENROLLMENT_NOT_FOUND', 'Matrícula não encontrada.');
+    if (!enrollment.assessments.some((a) => a.type === 'EXAM' && a.status === 'COMPLETED')) {
+      throw new AppError(409, 'EXAM_PENDING', 'Conclua a prova antes de enviar o desafio prático.');
+    }
+    if (enrollment.assessments.some((a) => a.type === 'PRACTICAL')) throw alreadySubmitted();
+
+    const parsed = parseGithubUrl(repoUrl);
+    const invalid = (): AppError =>
+      new AppError(422, 'REPO_INVALID', 'Use a URL de um repositório público: https://github.com/{usuário}/{repositório}.');
+    if (!parsed) throw invalid();
+    let head;
+    try {
+      head = await this.github.headCommit(parsed);
+    } catch (e) {
+      throw githubDown(e, this.logger);
+    }
+    if (!head) throw invalid();
+
+    let assessment;
+    try {
+      // uma só escrita aninhada = uma transação; a unicidade (enrollmentId, type) vem do banco
+      assessment = await this.prisma.assessment.create({
+        data: {
+          enrollmentId: enrollment.id,
+          type: 'PRACTICAL',
+          status: 'AWAITING_AI',
+          maxScore: PRACTICAL_MAX_SCORE,
+          practicalSubmission: {
+            create: {
+              repoUrl: `https://github.com/${parsed.owner}/${parsed.repo}`,
+              commitSha: head.sha,
+              testResults: { status: 'skipped' },
+            },
+          },
+        },
+        select: { id: true },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw alreadySubmitted();
+      throw e;
+    }
+    await this.enqueueOrFail(assessment.id, 'practical.review');
+    return { assessmentId: assessment.id };
+  }
+
+  async retry(userId: string, assessmentId: string): Promise<{ assessmentId: string }> {
+    const a = await this.owned(userId, assessmentId, true);
+    const job = RETRY_JOB[a.type];
+    if (a.status !== 'FAILED_AI' || !job) {
+      throw new AppError(409, 'NOT_RETRYABLE', 'Só é possível tentar de novo uma avaliação que falhou na correção.');
+    }
+    assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI');
+    // condicional: duas chamadas simultâneas enfileiram uma vez só
+    const { count } = await this.prisma.assessment.updateMany({
+      where: { id: a.id, status: 'FAILED_AI' },
+      data: { status: 'AWAITING_AI' },
+    });
+    if (count === 0) {
+      throw new AppError(409, 'NOT_RETRYABLE', 'Só é possível tentar de novo uma avaliação que falhou na correção.');
+    }
+    await this.enqueueOrFail(a.id, job);
+    return { assessmentId: a.id };
+  }
+
+  async view(userId: string, assessmentId: string): Promise<AssessmentView> {
+    const a = await this.owned(userId, assessmentId);
+    const done = a.status === 'COMPLETED';
+    const review = done ? practicalReviewSchema.safeParse(a.practicalSubmission?.aiReview) : null;
+    return {
+      id: a.id,
+      type: a.type,
+      status: a.status,
+      score: done ? a.score : null,
+      maxScore: a.maxScore,
+      ...(review?.success
+        ? { review: { rubric: review.data.rubric, comments: review.data.comments, skills: review.data.skills } }
+        : {}),
+    };
+  }
+
+  /** Avaliação do próprio aluno; de outro aluno ou inexistente → 404 (sem revelar qual). */
+  private async owned(userId: string, id: string, activeOnly = false) {
+    const a = await this.prisma.assessment.findFirst({
+      // activeOnly (retry): matrícula encerrada (ex.: REVOKED) não pode reabrir avaliação
+      where: { id, enrollment: { userId, ...(activeOnly ? { status: { in: ACTIVE_ENROLLMENT } } : {}) } },
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        score: true,
+        maxScore: true,
+        practicalSubmission: { select: { aiReview: true } },
+      },
+    });
+    if (!a) throw notFound();
+    return a;
+  }
+
+  /** Se a fila cair, o aluno não pode ficar preso em AWAITING_AI: volta para FAILED_AI e pode tentar de novo. */
+  private async enqueueOrFail(assessmentId: string, job: JobName): Promise<void> {
+    try {
+      await this.queue.add(job, { assessmentId });
+    } catch {
+      assertTransition('assessment', 'AWAITING_AI', 'FAILED_AI');
+      await this.prisma.assessment.updateMany({
+        where: { id: assessmentId, status: 'AWAITING_AI' },
+        data: { status: 'FAILED_AI' },
+      });
+      this.logger.error(`falha ao enfileirar ${job}`);
+      throw queueDown();
+    }
+  }
+}
+
+const alreadySubmitted = (): AppError =>
+  new AppError(409, 'PRACTICAL_ALREADY_SUBMITTED', 'Você já enviou o desafio prático.');
+
+function githubDown(e: unknown, logger: Logger): AppError {
+  // GithubError.message nunca traz token nem corpo; qualquer outro erro vira o mesmo 502
+  logger.warn(e instanceof GithubError ? e.message : 'erro inesperado ao consultar o GitHub');
+  return new AppError(502, 'GITHUB_UNAVAILABLE', 'Não foi possível consultar o GitHub agora. Tente novamente em instantes.');
+}

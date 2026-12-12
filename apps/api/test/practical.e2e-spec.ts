@@ -210,6 +210,22 @@ describe('desafio prático (e2e)', () => {
       expect(jobs).toEqual([{ name: 'practical.review', data: { assessmentId: a.id } }]);
     });
 
+    it.each(['REVOKED', 'FAILED', 'APPROVED', 'CERTIFIED'] as const)(
+      'matrícula %s não reabre a avaliação: 404, sem enfileirar e sem mudar o status',
+      async (enrollmentStatus) => {
+        const { cookie, enrollment } = await student();
+        await submit(cookie).expect(202);
+        const a = (await practicalOf(enrollment.id))!;
+        await prisma.assessment.update({ where: { id: a.id }, data: { status: 'FAILED_AI' } });
+        await prisma.enrollment.update({ where: { id: enrollment.id }, data: { status: enrollmentStatus } });
+        jobs.length = 0;
+
+        expect(code(await call('post', `/assessments/${a.id}/retry`, cookie).expect(404))).toBe('NOT_FOUND');
+        expect((await practicalOf(enrollment.id))!.status).toBe('FAILED_AI');
+        expect(jobs).toEqual([]);
+      },
+    );
+
     it.each(['AWAITING_AI', 'COMPLETED', 'IN_PROGRESS', 'PENDING'] as const)('status %s → 409, sem enfileirar', async (status) => {
       const { cookie, enrollment } = await student();
       await submit(cookie).expect(202);

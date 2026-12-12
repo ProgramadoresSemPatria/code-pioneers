@@ -6,7 +6,7 @@ import { parseGithubUrl } from '@cp/shared/repo';
 import { assertTransition } from '@cp/shared/transitions';
 import { AppError } from '../common/errors';
 import { AI_QUEUE, type AiJobQueue } from '../jobs/ai-queue';
-import { Prisma } from '@prisma/client';
+import { Prisma, type EnrollmentStatus } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
 import { GithubClient, GithubError } from './github.client';
 
@@ -22,6 +22,8 @@ const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não en
 const queueDown = (): AppError =>
   new AppError(503, 'QUEUE_UNAVAILABLE', 'Não foi possível iniciar a correção agora. Tente novamente em instantes.');
 
+const ACTIVE_ENROLLMENT: EnrollmentStatus[] = ['IN_PROGRESS', 'ASSESSING'];
+
 @Injectable()
 export class PracticalService {
   private readonly logger = new Logger(PracticalService.name);
@@ -34,7 +36,7 @@ export class PracticalService {
 
   async submit(userId: string, repoUrl: string): Promise<{ assessmentId: string }> {
     const enrollment = await this.prisma.enrollment.findFirst({
-      where: { userId, status: { in: ['IN_PROGRESS', 'ASSESSING'] } },
+      where: { userId, status: { in: ACTIVE_ENROLLMENT } },
       select: { id: true, assessments: { where: { type: { in: ['EXAM', 'PRACTICAL'] } }, select: { type: true, status: true } } },
     });
     if (!enrollment) throw new AppError(404, 'ENROLLMENT_NOT_FOUND', 'Matrícula não encontrada.');
@@ -83,7 +85,7 @@ export class PracticalService {
   }
 
   async retry(userId: string, assessmentId: string): Promise<{ assessmentId: string }> {
-    const a = await this.owned(userId, assessmentId);
+    const a = await this.owned(userId, assessmentId, true);
     const job = RETRY_JOB[a.type];
     if (a.status !== 'FAILED_AI' || !job) {
       throw new AppError(409, 'NOT_RETRYABLE', 'Só é possível tentar de novo uma avaliação que falhou na correção.');
@@ -118,9 +120,10 @@ export class PracticalService {
   }
 
   /** Avaliação do próprio aluno; de outro aluno ou inexistente → 404 (sem revelar qual). */
-  private async owned(userId: string, id: string) {
+  private async owned(userId: string, id: string, activeOnly = false) {
     const a = await this.prisma.assessment.findFirst({
-      where: { id, enrollment: { userId } },
+      // activeOnly (retry): matrícula encerrada (ex.: REVOKED) não pode reabrir avaliação
+      where: { id, enrollment: { userId, ...(activeOnly ? { status: { in: ACTIVE_ENROLLMENT } } : {}) } },
       select: {
         id: true,
         type: true,

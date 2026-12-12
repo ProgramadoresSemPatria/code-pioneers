@@ -20,6 +20,8 @@ export interface PracticalReviewDeps {
 
 // ponytail: um GET por arquivo, em série. Com o teto de 80 KB são poucos; paralelizar se o tempo do job incomodar.
 const MAX_FILES = 60;
+// mesmo teto do selectFiles (80 KB), mas contado sobre os bytes realmente lidos: o tamanho da árvore pode divergir do conteúdo
+const MAX_TOTAL_BYTES = 80_000;
 
 const logger = new Logger('practical-review');
 
@@ -67,7 +69,13 @@ export function createPracticalReview(deps: PracticalReviewDeps) {
     const sha = sub.commitSha;
     const paths = selectFiles(await deps.github.tree(repo, sha)).slice(0, MAX_FILES);
     const files: { path: string; content: string }[] = [];
-    for (const path of paths) files.push({ path, content: await deps.github.file(repo, sha, path) });
+    let total = 0;
+    for (const path of paths) {
+      const content = await deps.github.file(repo, sha, path);
+      total += Buffer.byteLength(content);
+      if (total > MAX_TOTAL_BYTES) break; // a ordem do selectFiles põe o mais importante primeiro
+      files.push({ path, content });
+    }
 
     const { data, model, rubricVersion } = await deps.ai.run(
       'practical-review',

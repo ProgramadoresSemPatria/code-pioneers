@@ -4,22 +4,36 @@ import { GithubClient, GithubError } from './github.client';
 const SHA = 'c'.repeat(40);
 const O = { owner: 'aluno', repo: 'projeto' };
 
-type Reply = { status?: number; body?: string; headers?: Record<string, string> };
+type Reply = { status?: number; body?: string; stream?: ReadableStream<Uint8Array>; headers?: Record<string, string> };
 
 /** fetch falso: responde pela primeira rota cujo pedaço de URL casar e guarda as chamadas. */
 function fakeFetch(routes: Record<string, Reply | Error>) {
-  const calls: { url: string; headers: Record<string, string> }[] = [];
-  const impl = ((url: string, init: { headers: Record<string, string> }) => {
-    calls.push({ url, headers: init.headers });
+  const calls: { url: string; headers: Record<string, string>; redirect?: string }[] = [];
+  const impl = ((url: string, init: { headers: Record<string, string>; redirect?: string }) => {
+    calls.push({ url, headers: init.headers, redirect: init.redirect });
     const key = Object.keys(routes).find((k) => url.includes(k));
     const r = key ? routes[key]! : { status: 404 };
     if (r instanceof Error) return Promise.reject(r);
-    return Promise.resolve(new Response(r.body ?? '', { status: r.status ?? 200, headers: r.headers }));
+    return Promise.resolve(new Response(r.stream ?? r.body ?? '', { status: r.status ?? 200, headers: r.headers }));
   }) as unknown as typeof fetch;
   return { calls, impl };
 }
 const json = (v: unknown, status = 200): Reply => ({ status, body: JSON.stringify(v) });
 const client = (impl: typeof fetch, token?: string) => new GithubClient(token, 'http://github.test', impl);
+
+/** Corpo que avisa quando o cliente o cancela (soltar o socket) e, opcionalmente, falha no meio da leitura. */
+function watchedBody(o: { failOnRead?: boolean } = {}) {
+  const state = { cancelled: false };
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (o.failOnRead) controller.error(new Error('connection reset'));
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  });
+  return { state, stream };
+}
 
 describe('GithubClient', () => {
   it('headCommit: repositório público → sha do commit e branch padrão', async () => {
@@ -104,5 +118,42 @@ describe('GithubClient', () => {
     await expect(client(declared.impl).file(O, SHA, 'a.ts')).rejects.toBeInstanceOf(GithubError);
     await expect(client(fakeFetch({ '/contents/': { body: big } }).impl).file(O, SHA, 'a.ts')).rejects.toBeInstanceOf(GithubError);
     await expect(client(fakeFetch({}).impl).file(O, SHA, 'a.ts')).rejects.toBeInstanceOf(GithubError);
+  });
+
+  it('não segue redirect: pede redirect manual e trata 3xx como falha', async () => {
+    const { impl, calls } = fakeFetch({
+      '/contents/': { status: 302, headers: { location: 'https://evil.test/x' } },
+    });
+    await expect(client(impl, 'tok').file(O, SHA, 'a.ts')).rejects.toBeInstanceOf(GithubError);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.redirect).toBe('manual');
+  });
+
+  it('baseUrl com barra final não gera // na URL', async () => {
+    const { impl, calls } = fakeFetch({ '/contents/': { body: 'ok' } });
+    await new GithubClient(undefined, 'http://github.test///', impl).file(O, SHA, 'a.ts');
+    expect(calls[0]!.url).toBe(`http://github.test/repos/aluno/projeto/contents/a.ts?ref=${SHA}`);
+  });
+
+  it('resposta não-200 cancela o corpo (não segura o socket) em file() e em chamadas JSON', async () => {
+    const f = watchedBody();
+    await expect(client(fakeFetch({ '/contents/': { status: 500, stream: f.stream } }).impl).file(O, SHA, 'a.ts')).rejects.toBeInstanceOf(
+      GithubError,
+    );
+    expect(f.state.cancelled).toBe(true);
+    const t = watchedBody();
+    await expect(client(fakeFetch({ '/git/trees/': { status: 502, stream: t.stream } }).impl).tree(O, SHA)).rejects.toBeInstanceOf(
+      GithubError,
+    );
+    expect(t.state.cancelled).toBe(true);
+  });
+
+  it('erro no meio do corpo vira GithubError, sem repassar a mensagem original', async () => {
+    const { stream } = watchedBody({ failOnRead: true });
+    const err = await client(fakeFetch({ '/contents/': { stream } }).impl)
+      .file(O, SHA, 'a.ts')
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GithubError);
+    expect((err as Error).message).not.toContain('connection reset');
   });
 });

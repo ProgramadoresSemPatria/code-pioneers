@@ -67,7 +67,7 @@ export class GithubClient {
     if (segments.some((s) => s === '' || s === '.' || s === '..')) return fail('caminho inválido');
     const url = `/repos/${enc(o.owner)}/${enc(o.repo)}/contents/${segments.map(enc).join('/')}?ref=${sha}`;
     const res = await this.get(url, 'application/vnd.github.raw+json');
-    if (res.status !== 200) return fail(`GitHub respondeu ${res.status}`);
+    if (res.status !== 200) return reject(res);
     return readCapped(res, MAX_FILE_BYTES);
   }
 
@@ -77,7 +77,7 @@ export class GithubClient {
       await res.body?.cancel();
       return null;
     }
-    if (res.status !== 200) return fail(`GitHub respondeu ${res.status}`);
+    if (res.status !== 200) return reject(res);
     try {
       return JSON.parse(await readCapped(res, MAX_JSON_BYTES)) as unknown;
     } catch (e) {
@@ -89,7 +89,12 @@ export class GithubClient {
     const headers: Record<string, string> = { Accept: accept, 'X-GitHub-Api-Version': '2022-11-28' };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     try {
-      return await this.fetchImpl(`${this.baseUrl}${path}`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      // redirect manual: um 3xx inesperado é falha, nunca um segundo pedido (nem com o token) para outro destino
+      return await this.fetchImpl(`${this.baseUrl.replace(/\/+$/, '')}${path}`, {
+        headers,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
     } catch {
       // a mensagem original pode citar a URL; não repassamos
       return fail('falha de rede ao falar com o GitHub');
@@ -101,6 +106,12 @@ const enc = encodeURIComponent;
 
 function fail(message: string): never {
   throw new GithubError(message);
+}
+
+/** Resposta que não é 200 (inclusive 3xx): solta o socket antes de falhar. */
+async function reject(res: Response): Promise<never> {
+  await res.body?.cancel();
+  return fail(`GitHub respondeu ${res.status}`);
 }
 
 function assertSha(sha: string): void {
@@ -118,15 +129,20 @@ async function readCapped(res: Response, max: number): Promise<string> {
   if (!reader) return '';
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel();
-      return fail('resposta grande demais');
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > max) {
+        await reader.cancel();
+        return fail('resposta grande demais');
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch (e) {
+    // reset/timeout no meio do corpo: mesmo contrato da classe, sem repassar a mensagem original
+    return e instanceof GithubError ? fail(e.message) : fail('falha ao ler a resposta do GitHub');
   }
   return Buffer.concat(chunks).toString('utf8');
 }

@@ -1,8 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import {
   enrollmentOverviewSchema,
   type EnrollmentOverview,
@@ -11,9 +9,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Brand } from '@/components/ui/Brand';
 import { ArrowIcon, buttonClass } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
-import { api, ApiErrorWeb } from '@/lib/api';
-
-const LOGIN = '/login?next=' + encodeURIComponent('/painel');
+import { useApiResource } from '@/lib/useApiResource';
 
 type Lesson = EnrollmentOverview['modules'][number]['lessons'][number];
 
@@ -78,23 +74,8 @@ function LessonRow({ lesson, unlocked }: { lesson: Lesson; unlocked: boolean }) 
 }
 
 export function PainelView() {
-  const router = useRouter();
-  const [data, setData] = useState<EnrollmentOverview | null>(null);
-  const [loadError, setLoadError] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    api('/enrollments/me', { schema: enrollmentOverviewSchema })
-      .then((o) => alive && setData(o))
-      .catch((err) => {
-        if (!alive) return;
-        if (err instanceof ApiErrorWeb && err.status === 401) router.replace(LOGIN);
-        else setLoadError(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [router]);
+  const { data, error } = useApiResource('/enrollments/me', enrollmentOverviewSchema);
+  const loadError = error !== null;
 
   const modules = data ? [...data.modules].sort((a, b) => a.position - b.position) : [];
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   enrollmentCreatedSchema,
@@ -14,33 +14,20 @@ import { Brand } from '@/components/ui/Brand';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
 import { api, ApiErrorWeb } from '@/lib/api';
+import { loginUrl, useApiResource } from '@/lib/useApiResource';
 
-const LOGIN = '/login?next=' + encodeURIComponent('/trilhas');
+const LOGIN = loginUrl('/trilhas');
 const trailsSchema = z.array(trailSummarySchema);
 
 export function TrilhasView() {
   const router = useRouter();
-  const [trails, setTrails] = useState<TrailSummary[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const { data: trails, error } = useApiResource('/trails', trailsSchema);
+  const loadError = error !== null;
   const [selected, setSelected] = useState<TrailSummary | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<'active' | 'generic' | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const busy = useRef(false);
-
-  useEffect(() => {
-    let alive = true;
-    api('/trails', { schema: trailsSchema })
-      .then((list) => alive && setTrails(list))
-      .catch((err) => {
-        if (!alive) return;
-        if (err instanceof ApiErrorWeb && err.status === 401) router.replace(LOGIN);
-        else setLoadError(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [router]);
 
   function open(trail: TrailSummary) {
     setProblem(null);

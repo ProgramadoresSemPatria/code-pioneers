@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { comSessao, expectSemViolacoes, mockOverview, mockTrilhas, overview, TRILHAS } from './fixtures/aprendizagem';
+import {
+  bloquearYoutube,
+  comSessao,
+  expectSemViolacoes,
+  lessonText,
+  lessonVideo,
+  mockLesson,
+  mockOverview,
+  mockTrilhas,
+  overview,
+  TRILHAS,
+} from './fixtures/aprendizagem';
 
 test.describe('/trilhas', () => {
   test.beforeEach(async ({ page }) => {
@@ -160,4 +171,121 @@ test.describe('/painel', () => {
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     await expectSemViolacoes(page);
   });
+});
+
+test.describe('/aulas', () => {
+  test.beforeEach(async ({ page }) => {
+    await comSessao(page);
+    await bloquearYoutube(page);
+  });
+
+  test('aula TEXT mostra título, markdown e Marcar como lida; clicar revela a explicação', async ({ page }) => {
+    await mockLesson(page, lessonText());
+    let corpo: unknown;
+    await page.route('**/api/lessons/l1/progress', (route) => {
+      corpo = route.request().postDataJSON();
+      return route.fulfill({ status: 200, json: { completed: true } });
+    });
+    await page.goto('/aulas/l1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Como a web funciona' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cliente e servidor' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Marcar como lida' }).click();
+    await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toBeVisible();
+    expect(corpo).toEqual({ completed: true });
+  });
+
+  test('[FR 1] duplo clique em Marcar como lida envia 1 POST', async ({ page }) => {
+    await mockLesson(page, lessonText());
+    let posts = 0;
+    await page.route('**/api/lessons/l1/progress', async (route) => {
+      posts += 1;
+      await new Promise((r) => setTimeout(r, 300));
+      await route.fulfill({ status: 200, json: { completed: true } });
+    });
+    await page.goto('/aulas/l1');
+    await page.getByRole('button', { name: 'Marcar como lida' }).dblclick();
+    await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toBeVisible();
+    expect(posts).toBe(1);
+  });
+
+  test('markdown não executa script nem gera href javascript:', async ({ page }) => {
+    await mockLesson(
+      page,
+      lessonText({
+        markdown: '## Seguro\n\n<script>window.__xss = 1</script>\n\n[clique](javascript:alert(1))\n\n[site](https://exemplo.com)',
+      }),
+    );
+    await page.goto('/aulas/l1');
+    await expect(page.getByRole('heading', { name: 'Seguro' })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+    await expect(page.locator('main script')).toHaveCount(0);
+    await expect(page.locator('main a[href^="javascript:" i]')).toHaveCount(0);
+    const externo = page.getByRole('link', { name: 'site' });
+    await expect(externo).toHaveAttribute('target', '_blank');
+    await expect(externo).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  test('aula VIDEO mostra o iframe do youtube-nocookie com o título da aula', async ({ page }) => {
+    await mockLesson(page, lessonVideo());
+    await page.goto('/aulas/l2');
+    const frame = page.locator('iframe');
+    await expect(frame).toHaveAttribute('title', 'HTML semântico');
+    await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+    await expect(page.getByText('Assistido: 0:00 de 10:00')).toBeVisible();
+    await expect(page.getByText('Assista a pelo menos 80% para continuar.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Marcar como lida' })).toHaveCount(0);
+  });
+
+  test('VIDEO sem id válido mostra Vídeo indisponível e nenhum iframe', async ({ page }) => {
+    await mockLesson(page, lessonVideo({ contentUrl: 'https://exemplo.com/video' }));
+    await page.goto('/aulas/l2');
+    await expect(page.getByText('Vídeo indisponível.')).toBeVisible();
+    await expect(page.locator('iframe')).toHaveCount(0);
+  });
+
+  test('aula já concluída abre direto com o campo de explicação', async ({ page }) => {
+    await mockLesson(page, lessonText({ progress: { watchedSeconds: 0, completed: true } }));
+    await page.goto('/aulas/l1');
+    await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Marcar como lida' })).toHaveCount(0);
+  });
+
+  test('403 MODULE_LOCKED mostra aviso e link para o painel', async ({ page }) => {
+    await page.route('**/api/lessons/l9', (route) =>
+      route.fulfill({ status: 403, json: { error: { code: 'MODULE_LOCKED', message: 'x' } } }),
+    );
+    await page.goto('/aulas/l9');
+    await expect(page.getByText('Este módulo ainda está travado.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Voltar ao painel' })).toHaveAttribute('href', '/painel');
+  });
+
+  test('404 mostra Aula não encontrada', async ({ page }) => {
+    await page.route('**/api/lessons/l9', (route) =>
+      route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'x' } } }),
+    );
+    await page.goto('/aulas/l9');
+    await expect(page.getByText('Aula não encontrada.')).toBeVisible();
+  });
+
+  test('401 leva ao login', async ({ page }) => {
+    await page.route('**/api/lessons/l1', (route) =>
+      route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }),
+    );
+    await page.goto('/aulas/l1');
+    await expect(page).toHaveURL(/\/login\?next=%2Faulas%2Fl1/);
+  });
+
+  for (const [nome, lesson, id] of [
+    ['TEXT', lessonText(), 'l1'],
+    ['VIDEO', lessonVideo(), 'l2'],
+  ] as const) {
+    test(`axe sem violações (${nome})`, async ({ page }) => {
+      await mockLesson(page, lesson);
+      await page.goto(`/aulas/${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: lesson.title })).toBeVisible();
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+      await expectSemViolacoes(page);
+    });
+  }
 });

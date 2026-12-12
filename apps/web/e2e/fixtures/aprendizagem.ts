@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import type { EnrollmentOverview, TrailSummary } from '@cp/shared/dto/enrollment';
+import type { EnrollmentOverview, LessonView, TrailSummary } from '@cp/shared/dto/enrollment';
 
 export const USUARIO = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 
@@ -87,4 +87,45 @@ export function overview(opts: { nivel1Unlocked?: boolean; canStartExam?: boolea
 
 export async function mockOverview(page: Page, o: EnrollmentOverview = overview()) {
   await page.route('**/api/enrollments/me', (route) => route.fulfill({ status: 200, json: o }));
+}
+
+export function lessonText(o: Partial<LessonView> = {}): LessonView {
+  return {
+    id: 'l1',
+    title: 'Como a web funciona',
+    type: 'TEXT',
+    durationSec: 300,
+    contentUrl: null,
+    markdown: '## Cliente e servidor\n\nO navegador pede, o servidor responde.\n',
+    explainPrompt: 'Explique o caminho de uma requisição.',
+    module: { id: 'm1', title: 'Fundamentos' },
+    progress: { watchedSeconds: 0, completed: false },
+    comprehension: null,
+    ...o,
+  };
+}
+
+export function lessonVideo(o: Partial<LessonView> = {}): LessonView {
+  return lessonText({
+    id: 'l2',
+    title: 'HTML semântico',
+    type: 'VIDEO',
+    durationSec: 600,
+    contentUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    markdown: 'Resumo da aula em vídeo.',
+    ...o,
+  });
+}
+
+/** Responde `GET /api/lessons/:id` e impede qualquer requisição ao YouTube. */
+export async function mockLesson(page: Page, lesson: LessonView) {
+  await bloquearYoutube(page);
+  await page.route(`**/api/lessons/${lesson.id}`, (route) => route.fulfill({ status: 200, json: lesson }));
+}
+
+// Regex: o glob "**/youtube-nocookie.com/**" não casa www.youtube-nocookie.com.
+export async function bloquearYoutube(page: Page) {
+  await page.route(/^https:\/\/([^/]*\.)?youtube(-nocookie)?\.com\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+  );
 }

@@ -1,0 +1,110 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { PrismaClient } from '../prisma/prisma';
+import { CertificatesModule } from './certificates.module';
+import { publicKeyFromPrivate } from './signing';
+import { ensureSigningKey, type SigningKeyStore } from './signing-key';
+
+function createEd25519PrivatePem(): string {
+  const { privateKey } = generateKeyPairSync('ed25519');
+  return privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+}
+
+function createFakeStore() {
+  const rows = new Map<string, { keyId: string; publicKey: string; active: boolean }>();
+  const store: SigningKeyStore = {
+    signingKey: {
+      upsert(args) {
+        const existing = rows.get(args.where.keyId);
+        const next = existing
+          ? { keyId: args.where.keyId, ...args.update }
+          : { ...args.create };
+        rows.set(args.where.keyId, next);
+        return Promise.resolve(next);
+      },
+    },
+  };
+  return { rows, store };
+}
+
+describe('ensureSigningKey', () => {
+  it('faz upsert da SigningKey ativa com a chave pública derivada e nunca grava a privada', async () => {
+    const privatePem = createEd25519PrivatePem();
+    const expectedPublicKey = publicKeyFromPrivate(privatePem);
+    const { rows, store } = createFakeStore();
+
+    await ensureSigningKey(store, privatePem, 'key-2026-01');
+
+    expect(rows.size).toBe(1);
+    const saved = rows.get('key-2026-01');
+    expect(saved).toEqual({
+      keyId: 'key-2026-01',
+      publicKey: expectedPublicKey,
+      active: true,
+    });
+    expect(JSON.stringify(saved)).not.toContain('PRIVATE KEY');
+    expect(JSON.stringify(saved)).not.toContain(privatePem);
+  });
+
+  it('é idempotente ao rodar duas vezes', async () => {
+    const privatePem = createEd25519PrivatePem();
+    const expectedPublicKey = publicKeyFromPrivate(privatePem);
+    const { rows, store } = createFakeStore();
+
+    await ensureSigningKey(store, privatePem, 'key-2026-01');
+    await ensureSigningKey(store, privatePem, 'key-2026-01');
+
+    expect(rows.size).toBe(1);
+    expect(rows.get('key-2026-01')).toEqual({
+      keyId: 'key-2026-01',
+      publicKey: expectedPublicKey,
+      active: true,
+    });
+  });
+
+  it('recusa keyId vazio ou chave privada inválida', async () => {
+    const privatePem = createEd25519PrivatePem();
+    const { store } = createFakeStore();
+
+    await expect(ensureSigningKey(store, privatePem, '   ')).rejects.toThrow(/keyId/i);
+    await expect(ensureSigningKey(store, 'not-a-pem', 'key-2026-01')).rejects.toThrow();
+  });
+});
+
+describe('CertificatesModule.onModuleInit', () => {
+  const originalKey = process.env.CERT_SIGNING_PRIVATE_KEY;
+  const originalKeyId = process.env.CERT_SIGNING_KEY_ID;
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.CERT_SIGNING_PRIVATE_KEY;
+    else process.env.CERT_SIGNING_PRIVATE_KEY = originalKey;
+    if (originalKeyId === undefined) delete process.env.CERT_SIGNING_KEY_ID;
+    else process.env.CERT_SIGNING_KEY_ID = originalKeyId;
+  });
+
+  it('registra SigningKey no boot quando variáveis de assinatura estão definidas', async () => {
+    const privatePem = createEd25519PrivatePem();
+    process.env.CERT_SIGNING_PRIVATE_KEY = privatePem;
+    process.env.CERT_SIGNING_KEY_ID = 'key-boot-01';
+    const { rows, store } = createFakeStore();
+
+    const mod = new CertificatesModule(store as unknown as PrismaClient);
+    await mod.onModuleInit();
+
+    expect(rows.get('key-boot-01')).toEqual({
+      keyId: 'key-boot-01',
+      publicKey: publicKeyFromPrivate(privatePem),
+      active: true,
+    });
+  });
+
+  it('não falha no boot quando variáveis de assinatura estão ausentes', async () => {
+    delete process.env.CERT_SIGNING_PRIVATE_KEY;
+    delete process.env.CERT_SIGNING_KEY_ID;
+    const { rows, store } = createFakeStore();
+
+    const mod = new CertificatesModule(store as unknown as PrismaClient);
+    await expect(mod.onModuleInit()).resolves.toBeUndefined();
+    expect(rows.size).toBe(0);
+  });
+});

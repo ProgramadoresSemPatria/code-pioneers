@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
+import { redactSensitiveText } from './redact-log';
 
 /** Erro de negócio com status e código estável. A mensagem é a que o cliente vê. */
 export class AppError extends HttpException {
@@ -60,7 +61,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (status >= 500 && status !== 501) {
       // Só o erro (nunca o corpo da requisição) vai para o log; o cliente não recebe nada disso.
       this.logger.error(
-        exception instanceof Error ? (exception.stack ?? exception.message) : 'Exceção não-Error lançada',
+        redactSensitiveText(
+          exception instanceof Error ? (exception.stack ?? exception.message) : 'Exceção não-Error lançada',
+        ),
       );
     }
     host.switchToHttp().getResponse<Response>().status(status).json(body);

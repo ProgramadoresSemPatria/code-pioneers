@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
   assessmentViewSchema,
+  examStartResponseSchema,
   type AssessmentView,
   type ExamStartResponse,
   type ExamSubmitInput,
@@ -24,9 +25,13 @@ type ReviewedQuestion = {
   answer: number;
 };
 
-function parseOptions(raw: Prisma.JsonValue, questionId: string): string[] {
-  if (!Array.isArray(raw) || !raw.every((x): x is string => typeof x === 'string')) {
-    throw new AppError(500, 'INTERNAL', `Alternativas inválidas na questão ${questionId}.`);
+function parseOptions(raw: Prisma.JsonValue): string[] {
+  if (
+    !Array.isArray(raw) ||
+    raw.length !== 4 ||
+    !raw.every((x): x is string => typeof x === 'string')
+  ) {
+    throw new Error('Alternativas inválidas na questão.');
   }
   return raw;
 }
@@ -36,8 +41,18 @@ function isUniqueViolation(err: unknown): boolean {
 }
 
 @Injectable()
-export class ExamService {
+export class ExamService implements OnModuleInit {
+  private variantSecret = '';
+
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
+
+  onModuleInit(): void {
+    const secret = process.env.VARIANT_SECRET ?? '';
+    if (secret.length === 0) {
+      throw new Error('VARIANT_SECRET não definida');
+    }
+    this.variantSecret = secret;
+  }
 
   async startExam(userId: string): Promise<ExamStartResponse> {
     const enrollment = await this.prisma.enrollment.findFirst({
@@ -65,7 +80,7 @@ export class ExamService {
       throw new AppError(403, 'LESSONS_INCOMPLETE', 'Conclua todas as aulas antes de iniciar a prova.');
     }
 
-    const secret = process.env.VARIANT_SECRET ?? '';
+    const secret = this.variantSecret || (process.env.VARIANT_SECRET ?? '');
     if (secret.length === 0) {
       throw new Error('VARIANT_SECRET não definida');
     }
@@ -121,7 +136,7 @@ export class ExamService {
         id: true,
         status: true,
         seed: true,
-        enrollment: { select: { trailId: true } },
+        enrollment: { select: { trailId: true, status: true } },
       },
     });
     if (!assessment) {
@@ -129,6 +144,9 @@ export class ExamService {
     }
     if (assessment.status === 'COMPLETED') {
       throw new AppError(409, 'ALREADY_SUBMITTED', 'Prova já enviada.');
+    }
+    if (assessment.enrollment.status !== 'ASSESSING') {
+      throw new AppError(409, 'ENROLLMENT_NOT_ASSESSING', 'A matrícula não está em avaliação.');
     }
     assertTransition('assessment', assessment.status, 'COMPLETED');
 
@@ -291,7 +309,7 @@ export class ExamService {
       id: q.id,
       difficulty: q.difficulty,
       statement: q.statement,
-      options: parseOptions(q.options, q.id),
+      options: parseOptions(q.options),
       answer: q.answer,
     }));
   }
@@ -309,7 +327,7 @@ export class ExamService {
     const variant = buildExamVariant(seed, pool);
     const byId = new Map(questions.map((q) => [q.id, q]));
 
-    return {
+    return examStartResponseSchema.parse({
       assessmentId,
       questions: variant.map((item) => {
         const q = byId.get(item.questionId)!;
@@ -319,6 +337,6 @@ export class ExamService {
           options: item.optionOrder.map((origIdx) => q.options[origIdx]!),
         };
       }),
-    };
+    });
   }
 }

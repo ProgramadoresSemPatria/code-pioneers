@@ -9,6 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   examSubmitSchema,
   type AssessmentView,
@@ -18,9 +19,12 @@ import {
 import { CurrentUser, type AuthUser } from '../common/auth/auth-user';
 import { JwtGuard } from '../common/auth/jwt.guard';
 import { AppError } from '../common/errors';
+import { THROTTLE_TTL_MS } from '../common/throttle.module';
 import { ExamService } from './exam.service';
 
 @Controller('assessments')
+@UseGuards(ThrottlerGuard)
+@Throttle({ default: { limit: 60, ttl: THROTTLE_TTL_MS } })
 export class AssessmentsController {
   constructor(@Inject(ExamService) private readonly exam: ExamService) {}
 

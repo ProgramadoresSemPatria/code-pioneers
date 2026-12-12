@@ -438,6 +438,35 @@ describe('POST /assessments/:id/submit (e2e)', () => {
       })
       .expect(422);
   });
+
+  it('matrícula fora de ASSESSING → 409 ENROLLMENT_NOT_ASSESSING sem alterar a prova', async () => {
+    const { enrollment, cookie, started } = await startReadyExam();
+    const answers = await buildCorrectAnswers(started);
+    const prisma = getTestPrisma();
+
+    await prisma.enrollment.update({
+      where: { id: enrollment.id },
+      data: { status: 'FAILED' },
+    });
+
+    const res = await request(http)
+      .post(`/assessments/${started.assessmentId}/submit`)
+      .set('Cookie', cookie)
+      .send({ answers })
+      .expect(409);
+
+    expect(res.body).toMatchObject({
+      error: { code: 'ENROLLMENT_NOT_ASSESSING' },
+    });
+    expect(typeof (res.body as { error: { message: unknown } }).error.message).toBe('string');
+
+    const assessment = await prisma.assessment.findUniqueOrThrow({
+      where: { id: started.assessmentId },
+      include: { answers: true },
+    });
+    expect(assessment.status).toBe('IN_PROGRESS');
+    expect(assessment.answers).toHaveLength(0);
+  });
 });
 
 describe('GET /assessments/:id (e2e)', () => {

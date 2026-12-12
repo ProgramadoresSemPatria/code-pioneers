@@ -36,7 +36,6 @@ describe('stubs de rota (T1B)', () => {
     ['post', '/assessments/a1/retry'],
     ['post', '/assessments/interview/start'],
     ['post', '/assessments/interview/a1/turn'],
-    ['post', '/integrity-events'],
     ['post', '/certificates/release'],
     ['get', '/certificates/TLFS26-AAAA-AAAA-AAAA/pdf'],
     ['get', '/verify/TLFS26-AAAA-AAAA-AAAA'],

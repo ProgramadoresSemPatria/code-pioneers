@@ -15,15 +15,18 @@ describe('ContentService (conteúdo real do repositório)', () => {
     expect(service.listTrailSlugs().sort()).toEqual([...SLUGS].sort());
   });
 
-  it('loadTrail lê os 3 esqueletos (2 módulos × 3 aulas, sem aulas escritas)', () => {
+  // Estes testes leem content/ de verdade e não podem supor trilhas vazias: cada dono preenche
+  // a sua. O caso "trilha incompleta" fica nos testes de raiz temporária, mais abaixo.
+  it('loadTrail lê as 3 trilhas (2 módulos × 3 aulas; só aulas do manifesto)', () => {
     for (const slug of SLUGS) {
       const t = service.loadTrail(slug);
       expect(t.manifest.slug).toBe(slug);
       expect(t.manifest.modules).toHaveLength(2);
       expect(t.manifest.modules.flatMap((m) => m.lessons)).toHaveLength(6);
       expect(t.manifest.modules[1]!.unlockMinScore).toBe(3);
-      expect(t.lessons).toEqual({});
-      expect(t.questions).toBeNull();
+      const lessonKeys = t.manifest.modules.flatMap((m) => m.lessons.map((l) => l.key));
+      for (const key of Object.keys(t.lessons)) expect(lessonKeys).toContain(key);
+      expect(t.questions === null || Array.isArray(t.questions.questions)).toBe(true);
     }
   });
 
@@ -31,8 +34,8 @@ describe('ContentService (conteúdo real do repositório)', () => {
     for (const slug of SLUGS) {
       const c = service.loadChallenge(slug);
       for (const s of CHALLENGE_SECTIONS) expect(c.desafio).toContain(`## ${s}`);
-      expect(c.rubrica).toBeNull();
-      expect(c.amostras).toEqual([]);
+      expect(c.rubrica === null || typeof c.rubrica === 'string').toBe(true);
+      expect(Array.isArray(c.amostras)).toBe(true);
     }
   });
 
@@ -42,12 +45,11 @@ describe('ContentService (conteúdo real do repositório)', () => {
     for (const x of r) expect(x.problems).toEqual([]);
   });
 
-  it('checkContent({ requireComplete: true }) acusa aulas, questões e rubrica', () => {
+  it('checkContent({ requireComplete: true }) só acusa pendências de aulas, questões e rubrica', () => {
     const r = service.checkContent({ requireComplete: true });
+    expect(r.map((x) => x.slug).sort()).toEqual([...SLUGS].sort());
     for (const x of r) {
-      expect(x.problems.filter((p) => p.includes('aulas/')).length).toBe(6);
-      expect(x.problems.some((p) => p.includes('questoes.json'))).toBe(true);
-      expect(x.problems.some((p) => p.includes('rubrica.md'))).toBe(true);
+      for (const p of x.problems) expect(p).toMatch(/aulas\/|questoes\.json|rubrica\.md/);
     }
   });
 
@@ -109,6 +111,13 @@ describe('ContentService (raiz temporária)', () => {
     const [r] = s.checkContent({ requireComplete: false });
     expect(r!.problems).toHaveLength(1);
     expect(r!.problems[0]).toContain('Explicação');
+  });
+
+  it('requireComplete acusa as 6 aulas, as questões e a rubrica que faltam', () => {
+    const [r] = setup({}).checkContent({ requireComplete: true });
+    expect(r!.problems.filter((p) => p.includes('aulas/'))).toHaveLength(6);
+    expect(r!.problems.some((p) => p.includes('questoes.json'))).toBe(true);
+    expect(r!.problems.some((p) => p.includes('rubrica.md'))).toBe(true);
   });
 
   it('aula completa não gera problema', () => {

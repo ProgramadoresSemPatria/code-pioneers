@@ -12,7 +12,7 @@
         "HEAD"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -22,12 +22,12 @@
       "statement": "Uma API responde com o status 404. O que isso indica?",
       "options": [
         "O recurso pedido não existe (ou não está disponível para quem pediu)",
-        "O corpo da requisição é um JSON malformado",
-        "A pessoa não fez login",
-        "O servidor falhou por um erro interno"
+        "O corpo da requisição é um JSON malformado e não pôde ser interpretado",
+        "A pessoa não fez login e precisa se identificar antes de pedir de novo",
+        "O servidor falhou por um erro interno ao processar uma requisição válida"
       ],
       "answer": 0,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -36,13 +36,13 @@
       "difficulty": "EASY",
       "statement": "Qual é a forma correta de guardar a senha de uma pessoa no banco de dados?",
       "options": [
-        "Em texto, em uma coluna que só a aplicação consegue ler",
+        "Em texto puro, em uma coluna que só a aplicação consegue ler e escrever",
         "Criptografada com uma chave da aplicação, para poder recuperá-la depois",
         "Como hash lento com sal, calculado por argon2id, scrypt ou bcrypt",
-        "Como SHA-256 sem sal, que é rápido e padronizado"
+        "Como SHA-256 sem sal, que é rápido, padronizado e muito bem documentado"
       ],
       "answer": 2,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -51,13 +51,13 @@
       "difficulty": "EASY",
       "statement": "Qual restrição do banco de dados impede que uma tarefa aponte para um projeto que não existe?",
       "options": [
-        "UNIQUE na coluna projeto_id",
-        "Chave estrangeira (FOREIGN KEY) em projeto_id, apontando para a tabela de projetos",
-        "NOT NULL na coluna titulo",
-        "CHECK no tamanho do título"
+        "UNIQUE na coluna projeto_id, para que cada projeto tenha apenas uma tarefa",
+        "FOREIGN KEY em projeto_id, referenciando a tabela de projetos",
+        "NOT NULL na coluna titulo, para que toda tarefa tenha um título preenchido",
+        "CHECK no tamanho do título, para limitar o texto a um número de caracteres"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -72,7 +72,7 @@
         "409, porque há conflito com o estado atual"
       ],
       "answer": 0,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -87,7 +87,7 @@
         "DELETE /tarefas/5"
       ],
       "answer": 3,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -96,13 +96,13 @@
       "difficulty": "MEDIUM",
       "statement": "Qual é a principal vantagem da sessão guardada no servidor sobre um JWT usado sem nenhuma lista de revogação?",
       "options": [
-        "Dispensa o uso de cookies",
-        "Qualquer serviço consegue validar a sessão sem consultar nada",
-        "O servidor pode invalidar a sessão na hora, no logout ou na troca de senha",
-        "Não precisa de nenhum armazenamento no servidor"
+        "Dispensa o uso de cookies, porque a sessão viaja em outro lugar",
+        "Qualquer serviço consegue validar a sessão sem consultar nada no servidor",
+        "O servidor invalida a sessão na hora, no logout ou na troca de senha",
+        "Não precisa de nenhum armazenamento no servidor para cada sessão aberta"
       ],
       "answer": 2,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -111,13 +111,13 @@
       "difficulty": "MEDIUM",
       "statement": "Uma tarefa pode ter várias etiquetas, e cada etiqueta pode estar em várias tarefas. Como modelar isso no banco relacional?",
       "options": [
-        "Com uma tabela de junção que tem chave estrangeira para a tarefa e para a etiqueta",
+        "Com uma tabela de junção, com chave estrangeira para a tarefa e para a etiqueta",
         "Com uma coluna de texto na tarefa, com as etiquetas separadas por vírgula",
-        "Com uma coluna etiqueta_id na tabela de tarefas",
-        "Duplicando a tarefa em uma linha para cada etiqueta"
+        "Com uma coluna etiqueta_id na tabela de tarefas, apontando para a etiqueta principal",
+        "Duplicando a tarefa em uma linha para cada etiqueta que ela possui no sistema"
       ],
       "answer": 0,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -126,13 +126,13 @@
       "difficulty": "HARD",
       "statement": "O login devolve a mesma mensagem 401 para e-mail inexistente e para senha errada, mas leva cerca de 300 ms quando o e-mail existe e 2 ms quando não existe. Qual é o problema e a correção?",
       "options": [
-        "Nenhum problema: a mensagem igual já basta para não revelar as contas",
-        "Dá para descobrir quais e-mails têm conta medindo o tempo; a correção é conferir a senha contra um hash falso quando o e-mail não existe, gastando tempo parecido",
-        "A senha vaza pelo tempo de resposta; a correção é trocar o scrypt por SHA-256, que é mais rápido",
-        "Dá para forçar a senha por tentativa; a correção é responder 404 quando o e-mail não existe"
+        "Nenhum problema: como a mensagem de erro é igual nos dois casos, ninguém consegue descobrir quais e-mails têm conta, então não há o que corrigir",
+        "Dá para descobrir quais e-mails têm conta medindo o tempo; a correção é conferir a senha contra um hash falso quando o e-mail não existe",
+        "A senha vaza pelo tempo de resposta; a correção é trocar o scrypt por SHA-256, que é mais rápido e deixa os dois casos com o mesmo tempo",
+        "Dá para forçar a senha por tentativa e erro; a correção é responder 404 quando o e-mail não existe, em vez de 401, para o atacante desistir"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -141,13 +141,13 @@
       "difficulty": "HARD",
       "statement": "Duas requisições simultâneas tentam cadastrar o mesmo e-mail. O código faz um SELECT para ver se o e-mail existe e, se não existir, faz o INSERT. O que pode acontecer e qual é a correção mais confiável?",
       "options": [
-        "Nada, porque o SELECT e o INSERT em sequência são sempre atômicos",
-        "As duas passam pelo SELECT e a segunda grava um duplicado; a correção é uma restrição UNIQUE no banco e tratar o erro de violação",
-        "As duas passam pelo SELECT; a correção é repetir o SELECT antes do INSERT",
-        "As duas falham; a correção é gravar o e-mail em letras minúsculas"
+        "Nada de errado: o SELECT e o INSERT em sequência são sempre atômicos, então a segunda requisição enxerga o e-mail da primeira",
+        "As duas passam pelo SELECT e gravam um duplicado; a correção é um UNIQUE no banco, tratando o erro de violação",
+        "As duas passam pelo SELECT e gravam duplicado; a correção é repetir o SELECT logo antes do INSERT para ter certeza de que o e-mail não existe",
+        "As duas requisições falham com erro de banco; a correção é gravar o e-mail sempre em letras minúsculas antes de consultar e de inserir"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -156,13 +156,13 @@
       "difficulty": "EASY",
       "statement": "O que é uma injeção de SQL (SQL injection)?",
       "options": [
-        "Quando o texto enviado por quem usa o sistema é interpretado como parte do comando SQL",
-        "Quando o banco de dados fica fora do ar por excesso de consultas",
-        "Quando uma senha é guardada sem hash",
-        "Quando um índice é criado na coluna errada"
+        "Quando o texto digitado por quem usa o sistema vira parte do comando SQL",
+        "Quando o banco de dados fica fora do ar por excesso de consultas simultâneas",
+        "Quando uma senha é guardada no banco sem passar por nenhum hash",
+        "Quando um índice é criado na coluna errada e deixa as consultas mais lentas"
       ],
       "answer": 0,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -171,13 +171,13 @@
       "difficulty": "EASY",
       "statement": "Na pirâmide de testes, que tipo de teste deve existir em maior quantidade?",
       "options": [
-        "Ponta a ponta, porque são os mais realistas",
+        "Ponta a ponta, porque são os mais realistas e cobrem tudo",
         "Unitários, porque são rápidos e baratos de manter",
-        "Manuais, porque encontram mais problemas",
-        "De carga, porque simulam o uso real"
+        "Manuais, porque encontram mais problemas que os automáticos",
+        "De carga, porque simulam o uso real do sistema em produção"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -186,13 +186,13 @@
       "difficulty": "EASY",
       "statement": "Para que serve um índice em uma coluna de uma tabela?",
       "options": [
-        "Validar o formato dos valores que entram na coluna",
-        "Criptografar os valores da coluna",
-        "Acelerar as buscas e ordenações que usam a coluna, ao custo de espaço e de escritas mais lentas",
-        "Garantir que a coluna nunca receba valores nulos"
+        "Validar o formato dos valores que entram na coluna e rejeitar os inválidos",
+        "Criptografar os valores da coluna para que ninguém consiga lê-los no disco",
+        "Acelerar buscas e ordenações pela coluna, ao custo de espaço e escritas mais lentas",
+        "Garantir que a coluna nunca receba valores nulos nem valores repetidos entre as linhas"
       ],
       "answer": 2,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -201,13 +201,13 @@
       "difficulty": "EASY",
       "statement": "Por que cada teste automatizado deve criar o próprio estado em vez de aproveitar os dados de outro teste?",
       "options": [
-        "Para aumentar a porcentagem de cobertura de linhas",
-        "Para o resultado não depender da ordem de execução nem de outro teste ter rodado antes",
-        "Porque o banco de dados não permite dados compartilhados entre testes",
-        "Para dispensar o uso de dublês"
+        "Para aumentar a porcentagem de cobertura de linhas do projeto nos relatórios",
+        "Para o resultado não depender da ordem de execução nem de outros testes",
+        "Porque o banco de dados não permite dados compartilhados entre testes diferentes",
+        "Para dispensar o uso de dublês nos testes que falam com serviços externos"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -216,13 +216,13 @@
       "difficulty": "MEDIUM",
       "statement": "A rota GET /tarefas/:id devolve a tarefa de qualquer pessoa logada que souber o id. Qual é a correção adequada?",
       "options": [
-        "Esconder o botão de acesso na interface para quem não é dono",
-        "Trocar os ids numéricos por números maiores e manter a rota como está",
-        "Filtrar a consulta pelo dono da tarefa e responder 404 quando ela não for da pessoa logada",
-        "Exigir HTTPS em todas as requisições"
+        "Esconder o botão de acesso na interface para quem não é dono da tarefa",
+        "Trocar os ids numéricos por números maiores e manter a rota sem conferir o dono da tarefa",
+        "Filtrar a consulta pelo dono da tarefa e responder 404 se não for da pessoa logada",
+        "Exigir HTTPS em todas as requisições e bloquear o acesso por conexões inseguras"
       ],
       "answer": 2,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -231,13 +231,13 @@
       "difficulty": "MEDIUM",
       "statement": "Qual é a defesa principal contra XSS ao exibir, em uma página, um texto digitado por outra pessoa?",
       "options": [
-        "Validar o texto apenas no formulário do front-end",
+        "Validar o texto apenas no formulário do front-end, antes de enviar",
         "Escapar o texto na saída, ou usar o escape padrão do framework",
-        "Usar consultas SQL parametrizadas",
-        "Trocar as requisições GET por POST"
+        "Usar consultas SQL parametrizadas em todas as consultas ao banco",
+        "Trocar as requisições GET por POST em todos os formulários do site"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -246,13 +246,13 @@
       "difficulty": "MEDIUM",
       "statement": "Como testar o envio do e-mail de confirmação de um pedido sem enviar e-mails de verdade?",
       "options": [
-        "Trocar o serviço de e-mail por um dublê e verificar que o envio foi solicitado com os dados certos",
-        "Enviar e-mails de verdade para uma caixa de testes a cada execução",
-        "Não testar essa parte, porque ela depende de um serviço externo",
-        "Comentar o código de envio durante os testes"
+        "Trocar o envio por um dublê e checar que foi pedido com os dados certos",
+        "Enviar e-mails de verdade para uma caixa de testes a cada execução da suíte automatizada",
+        "Não testar essa parte, porque ela depende de um serviço externo fora do nosso controle",
+        "Comentar o código de envio durante os testes e descomentar antes de publicar"
       ],
       "answer": 0,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -261,13 +261,13 @@
       "difficulty": "MEDIUM",
       "statement": "O resumo do painel de cada usuário é guardado no cache com a chave fixa \"resumo\". Qual é o problema?",
       "options": [
-        "O cache fica sem espaço, porque a chave é muito curta",
-        "O resumo nunca expira, porque a chave não tem TTL",
-        "As escritas no banco ficam mais lentas",
+        "O cache fica sem espaço, porque a chave é curta demais para tantos dados",
+        "O resumo nunca expira, porque a chave fixa não permite definir um TTL",
+        "As escritas no banco ficam mais lentas, porque o cache precisa ser invalidado",
         "Todos os usuários recebem o resumo de quem o gerou primeiro"
       ],
       "answer": 3,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -282,7 +282,7 @@
         "Nenhum índice ajuda, porque a consulta tem filtro e ordenação ao mesmo tempo"
       ],
       "answer": 0,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     },
     {
@@ -291,13 +291,13 @@
       "difficulty": "HARD",
       "statement": "Um worker envia um e-mail e a fila reentrega o mesmo job depois de uma falha de rede. Como evitar o e-mail duplicado?",
       "options": [
-        "Desligar as novas tentativas e aceitar perder alguns jobs",
+        "Desligar as novas tentativas da fila e aceitar perder alguns jobs quando houver falha",
         "Tornar o job idempotente: conferir no banco se o envio já foi feito antes de enviar",
-        "Aumentar o número de workers",
-        "Enviar o e-mail antes de gravar o resultado no banco"
+        "Aumentar o número de workers para que o job seja processado mais depressa",
+        "Enviar o e-mail antes de gravar o resultado no banco, para reduzir a janela de falha"
       ],
       "answer": 1,
-      "source": "HUMAN",
+      "source": "AI",
       "reviewed": true
     }
   ]

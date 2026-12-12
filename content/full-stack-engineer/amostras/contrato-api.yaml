@@ -111,7 +111,7 @@ components:
       type: object
       required: [mes, totalCentavos, porCategoria]
       properties:
-        mes: { type: string, example: 2026-12 }
+        mes: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-12 }
         totalCentavos: { type: integer }
         porCategoria:
           type: array
@@ -240,7 +240,7 @@ paths:
       summary: Lista as despesas da pessoa logada, paginadas, da mais recente para a mais antiga
       security: [{ sessao: [] }]
       parameters:
-        - { name: mes, in: query, required: false, schema: { type: string, example: 2026-12 }, description: Filtra por mês (AAAA-MM). }
+        - { name: mes, in: query, required: false, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-12 }, description: Filtra por mês (AAAA-MM). }
         - { name: categoriaId, in: query, required: false, schema: { type: integer }, description: Filtra por categoria. Categoria inexistente ou de outra pessoa dá lista vazia, nunca dados alheios. }
         - { name: pagina, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: porPagina, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
@@ -318,7 +318,7 @@ paths:
       summary: Total gasto no mês, por categoria
       security: [{ sessao: [] }]
       parameters:
-        - { name: mes, in: query, required: true, schema: { type: string, example: 2026-12 }, description: Mês no formato AAAA-MM. }
+        - { name: mes, in: query, required: true, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-12 }, description: Mês no formato AAAA-MM. }
       responses:
         '200':
           description: Total do mês e soma por categoria (só categorias com despesa no mês).

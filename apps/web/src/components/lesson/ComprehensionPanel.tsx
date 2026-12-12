@@ -1,0 +1,192 @@
+'use client';
+
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  comprehensionAcceptedSchema,
+  comprehensionViewSchema,
+  type ComprehensionView,
+  type LessonView,
+} from '@cp/shared/dto/enrollment';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { api, ApiErrorWeb } from '@/lib/api';
+import { useIntegrityCapture } from '@/lib/integrity/capture';
+import { PollTimeoutError, pollUntil } from '@/lib/poll';
+import { loginUrl } from '@/lib/useApiResource';
+
+const MIN = 30;
+const MAX = 3000;
+
+type Phase = 'idle' | 'sending' | 'polling' | 'done' | 'failed' | 'timeout';
+
+type Props = {
+  lessonId: string;
+  prompt: string;
+  initial: LessonView['comprehension'];
+  /** id do título visível da seção; rotula o campo. */
+  labelledBy: string;
+};
+
+function initialPhase(initial: Props['initial']): Phase {
+  if (!initial) return 'idle';
+  if (initial.status === 'DONE') return 'done';
+  if (initial.status === 'FAILED_AI') return 'failed';
+  return 'polling';
+}
+
+export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Props) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { bind } = useIntegrityCapture({ enabled: true });
+  const [text, setText] = useState('');
+  const [phase, setPhase] = useState<Phase>(() => initialPhase(initial));
+  const [result, setResult] = useState<ComprehensionView | null>(initial);
+  const [problem, setProblem] = useState<string | null>(null);
+  const checkId = useRef<string | null>(initial?.checkId ?? null);
+  const controller = useRef<AbortController | null>(null);
+  const busy = useRef(false);
+
+  const toLogin = useCallback(() => router.replace(loginUrl(pathname)), [router, pathname]);
+
+  const poll = useCallback(async () => {
+    const id = checkId.current;
+    if (!id) return;
+    controller.current?.abort();
+    const ctrl = new AbortController();
+    controller.current = ctrl;
+    setProblem(null);
+    setPhase('polling');
+    try {
+      const view = await pollUntil(
+        () => api(`/comprehension/${encodeURIComponent(id)}`, { schema: comprehensionViewSchema }),
+        (v) => v.status !== 'PENDING',
+        { signal: ctrl.signal },
+      );
+      setResult(view);
+      setPhase(view.status === 'DONE' ? 'done' : 'failed');
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      if (err instanceof ApiErrorWeb && err.status === 401) return toLogin();
+      if (!(err instanceof PollTimeoutError)) setProblem('Não foi possível consultar a avaliação.');
+      setPhase('timeout');
+    }
+  }, [toLogin]);
+
+  useEffect(() => {
+    if (initial?.status === 'PENDING') void poll();
+    return () => controller.current?.abort();
+    // Só na montagem: `initial` é o estado da aula ao abrir.
+  }, []);
+
+  async function submit() {
+    if (busy.current || text.length < MIN) return;
+    busy.current = true;
+    setPhase('sending');
+    setProblem(null);
+    try {
+      const accepted = await api(`/lessons/${encodeURIComponent(lessonId)}/comprehension`, {
+        method: 'POST',
+        body: JSON.stringify({ responseText: text }),
+        schema: comprehensionAcceptedSchema,
+      });
+      checkId.current = accepted.checkId;
+      busy.current = false;
+      await poll();
+    } catch (err) {
+      busy.current = false;
+      if (err instanceof ApiErrorWeb && err.status === 401) return toLogin();
+      setProblem(
+        err instanceof ApiErrorWeb && err.code === 'LESSON_NOT_COMPLETED'
+          ? 'Conclua a aula antes de enviar.'
+          : 'Não foi possível enviar. Tente de novo.',
+      );
+      setPhase('idle');
+    }
+  }
+
+  const editing = phase === 'idle' || phase === 'sending' || phase === 'failed' || phase === 'timeout';
+  const locked = phase === 'sending' || phase === 'polling';
+  const tooShort = text.length < MIN;
+
+  return (
+    <div className="mt-3">
+      <p id="explique-dica" className="text-[15px] leading-relaxed text-muted">
+        {prompt}
+      </p>
+
+      {phase !== 'done' ? (
+        <div className="mt-5">
+          <textarea
+            {...bind}
+            aria-labelledby={labelledBy}
+            aria-describedby="explique-dica explique-contador"
+            className="cp-input min-h-[140px] resize-y leading-relaxed"
+            rows={5}
+            maxLength={MAX}
+            value={text}
+            readOnly={locked}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <p id="explique-contador" className="mt-1.5 text-xs tabular-nums text-muted">
+            {text.length}/{MAX}
+            {tooShort ? ` (mínimo ${MIN})` : ''}
+          </p>
+        </div>
+      ) : null}
+
+      <div aria-live="polite" className="mt-4">
+        {phase === 'polling' ? <p className="text-[15px] text-muted">Avaliando sua explicação…</p> : null}
+        {phase === 'failed' ? (
+          <p className="text-[15px] font-medium text-text">Avaliação pendente</p>
+        ) : null}
+        {phase === 'timeout' ? (
+          <p className="text-[15px] font-medium text-text">A avaliação está demorando.</p>
+        ) : null}
+        {phase === 'done' && result ? (
+          <div>
+            <p className="font-display text-3xl font-bold tracking-[-0.01em]">Nível {result.aiLevel}</p>
+            {result.aiFeedback ? (
+              <p className="mt-2 max-w-[60ch] whitespace-pre-line text-[15px] leading-relaxed text-muted">
+                {result.aiFeedback}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {problem ? (
+        <div className="mt-4 max-w-[480px]">
+          <Alert tone="danger">{problem}</Alert>
+        </div>
+      ) : null}
+
+      <div className="mt-5 flex flex-wrap gap-3">
+        {editing && phase !== 'failed' && phase !== 'timeout' ? (
+          <Button onClick={() => void submit()} loading={phase === 'sending'} disabled={tooShort}>
+            Enviar explicação
+          </Button>
+        ) : null}
+        {phase === 'failed' ? (
+          <Button onClick={() => void submit()} disabled={tooShort}>
+            Tentar de novo
+          </Button>
+        ) : null}
+        {phase === 'timeout' ? (
+          <Button onClick={() => void poll()}>Verificar de novo</Button>
+        ) : null}
+        {phase === 'done' ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setText('');
+              setPhase('idle');
+            }}
+          >
+            Enviar nova explicação
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

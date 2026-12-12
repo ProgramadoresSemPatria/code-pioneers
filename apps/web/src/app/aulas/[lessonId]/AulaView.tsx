@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { lessonProgressResultSchema, lessonViewSchema } from '@cp/shared/dto/enrollment';
 import { Markdown } from '@/components/Markdown';
+import { ComprehensionPanel } from '@/components/lesson/ComprehensionPanel';
 import { VideoPlayer } from '@/components/lesson/VideoPlayer';
 import { Alert } from '@/components/ui/Alert';
 import { Brand } from '@/components/ui/Brand';
@@ -119,13 +120,17 @@ export function AulaView({ lessonId }: { lessonId: string }) {
             </div>
           ) : null}
 
-          {/* Costura da Tarefa 8: o ComprehensionPanel entra aqui, dentro desta seção. */}
           {completed ? (
             <section aria-labelledby="explique-titulo" className="mt-12 max-w-[68ch] border-t border-line-strong pt-6">
               <h2 id="explique-titulo" className="font-display text-xl font-semibold tracking-[-0.01em]">
                 Explique com suas palavras
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-muted">{data.explainPrompt}</p>
+              <ComprehensionPanel
+                lessonId={data.id}
+                prompt={data.explainPrompt}
+                initial={data.comprehension}
+                labelledBy="explique-titulo"
+              />
             </section>
           ) : null}
 

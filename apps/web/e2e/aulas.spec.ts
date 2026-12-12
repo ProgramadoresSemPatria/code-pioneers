@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   bloquearYoutube,
   comSessao,
@@ -378,5 +378,149 @@ test.describe('/aulas', () => {
       await page.clock.runFor(2_000);
       expect((await recebidas()).length).toBe(n);
     });
+  });
+});
+
+test.describe('checagem de entendimento', () => {
+  const TEXTO = 'O navegador envia uma requisição HTTP e o servidor devolve a resposta.';
+  const concluida = () => lessonText({ progress: { watchedSeconds: 0, completed: true } });
+
+  test.beforeEach(async ({ page }) => {
+    await comSessao(page);
+  });
+
+  /** GET /api/comprehension/:id responde, em ordem, os `respostas`; a última se repete. */
+  async function mockCheck(page: Page, id: string, respostas: object[]) {
+    let n = 0;
+    await page.route(`**/api/comprehension/${id}`, (route) => {
+      const json = respostas[Math.min(n, respostas.length - 1)];
+      n += 1;
+      return route.fulfill({ status: 200, json });
+    });
+    return () => n;
+  }
+
+  async function mockSubmit(page: Page, checkId = 'c1') {
+    const corpos: unknown[] = [];
+    await page.route('**/api/lessons/l1/comprehension', (route) => {
+      corpos.push(route.request().postDataJSON());
+      return route.fulfill({ status: 202, json: { checkId } });
+    });
+    return corpos;
+  }
+
+  const DONE = { status: 'DONE' as const, aiLevel: 4, aiFeedback: 'Boa explicação, falta falar de DNS.' };
+  const PENDING = { status: 'PENDING' as const, aiLevel: null, aiFeedback: null };
+
+  test('enviar a explicação mostra "Nível 4" depois do polling', async ({ page }) => {
+    await mockLesson(page, concluida());
+    const corpos = await mockSubmit(page);
+    await mockCheck(page, 'c1', [PENDING, DONE]);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    const status = page.locator('[aria-live="polite"]').filter({ hasText: 'Avaliando sua explicação…' });
+    await expect(status).toBeVisible();
+    await expect(page.getByText('Nível 4')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Boa explicação, falta falar de DNS.')).toBeVisible();
+    expect(corpos).toEqual([{ responseText: TEXTO }]);
+  });
+
+  test('FAILED_AI mostra Avaliação pendente; Tentar de novo reenvia o mesmo texto', async ({ page }) => {
+    await mockLesson(page, concluida());
+    const corpos = await mockSubmit(page);
+    await mockCheck(page, 'c1', [{ status: 'FAILED_AI', aiLevel: null, aiFeedback: null }]);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(page.getByText('Avaliação pendente')).toBeVisible();
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect.poll(() => corpos.length).toBe(2);
+    expect(corpos[1]).toEqual(corpos[0]);
+    await expect(page.getByText('Avaliação pendente')).toBeVisible();
+  });
+
+  test('menos de 30 caracteres: botão desabilitado, contador visível e nenhum POST', async ({ page }) => {
+    await mockLesson(page, concluida());
+    const corpos = await mockSubmit(page);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill('doze letras.');
+    await expect(page.getByText('12/3000')).toBeVisible();
+    const botao = page.getByRole('button', { name: 'Enviar explicação' });
+    await expect(botao).toBeDisabled();
+    await botao.click({ force: true });
+    expect(corpos).toHaveLength(0);
+  });
+
+  test('[FR 1] duplo clique em Enviar explicação envia 1 POST', async ({ page }) => {
+    await mockLesson(page, concluida());
+    let posts = 0;
+    await page.route('**/api/lessons/l1/comprehension', async (route) => {
+      posts += 1;
+      await new Promise((r) => setTimeout(r, 300));
+      await route.fulfill({ status: 202, json: { checkId: 'c1' } });
+    });
+    await mockCheck(page, 'c1', [DONE]);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).dblclick();
+    await expect(page.getByText('Nível 4')).toBeVisible();
+    expect(posts).toBe(1);
+  });
+
+  test('[FR 2] abrir com check PENDING retoma o polling sem novo POST', async ({ page }) => {
+    await mockLesson(page, { ...concluida(), comprehension: { checkId: 'c9', ...PENDING } });
+    const corpos = await mockSubmit(page);
+    const chamadas = await mockCheck(page, 'c9', [PENDING, DONE]);
+    await page.goto('/aulas/l1');
+    await expect(page.getByText('Nível 4')).toBeVisible({ timeout: 10_000 });
+    expect(chamadas()).toBeGreaterThanOrEqual(2);
+    expect(corpos).toHaveLength(0);
+  });
+
+  test('[FR 3] estourar 90 s mostra "A avaliação está demorando." e Verificar de novo', async ({ page }) => {
+    await page.clock.install();
+    await mockLesson(page, { ...concluida(), comprehension: { checkId: 'c9', ...PENDING } });
+    const chamadas = await mockCheck(page, 'c9', [PENDING]);
+    await page.goto('/aulas/l1');
+    await expect(page.getByText('Avaliando sua explicação…')).toBeVisible();
+    await page.clock.runFor(91_000);
+    await expect(page.getByText('A avaliação está demorando.')).toBeVisible();
+    const antes = chamadas();
+    await page.getByRole('button', { name: 'Verificar de novo' }).click();
+    await expect.poll(() => chamadas()).toBeGreaterThan(antes);
+    await expect(page.getByText('Avaliando sua explicação…')).toBeVisible();
+  });
+
+  test('colar no campo envia um evento paste (sem severity) em até 10 s', async ({ page }) => {
+    await page.clock.install();
+    await mockLesson(page, concluida());
+    const corpos: { events?: { type: string; severity?: unknown }[] }[] = [];
+    await page.route('**/api/integrity-events', (route) => {
+      corpos.push(route.request().postDataJSON() as (typeof corpos)[number]);
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto('/aulas/l1');
+    const campo = page.getByRole('textbox', { name: 'Explique com suas palavras' });
+    await campo.focus();
+    await campo.evaluate((el) => {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', 'texto colado de fora');
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await page.clock.runFor(10_000);
+    await expect.poll(() => corpos.length).toBe(1);
+    const eventos = corpos.flatMap((c) => c.events ?? []);
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0]?.type).toBe('paste');
+    expect(eventos[0]).not.toHaveProperty('severity');
+  });
+
+  test('axe sem violações com o resultado na tela', async ({ page }) => {
+    await mockLesson(page, { ...concluida(), comprehension: { checkId: 'c9', ...DONE } });
+    await page.goto('/aulas/l1');
+    await expect(page.getByText('Nível 4')).toBeVisible();
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await expectSemViolacoes(page);
   });
 });

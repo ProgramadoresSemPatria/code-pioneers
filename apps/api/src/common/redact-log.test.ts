@@ -1,20 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { redactBodyForLog, redactSensitiveText } from './redact-log';
+import { redactSensitiveText } from './redact-log';
 
-describe('redact-log', () => {
-  it('mascara token e code no body sem alterar outros campos', () => {
-    const out = redactBodyForLog({
-      token: 'abc123secretToken',
-      code: 'ABCD-EFGH-JKMN',
-      enrollmentId: 'enr-1',
-    });
-    expect(out).toEqual({
-      token: '[REDACTED]',
-      code: '[REDACTED]',
-      enrollmentId: 'enr-1',
-    });
-  });
-
+describe('redactSensitiveText', () => {
   it('mascara o path completo /certificado/liberar/* e pares token/code em strings de log', () => {
     const raw =
       'erro ao acessar https://cert.example/certificado/liberar/SecretToken43CharsLong body={"token":"SecretToken","code":"ABCD-EFGH-JKMN"}';

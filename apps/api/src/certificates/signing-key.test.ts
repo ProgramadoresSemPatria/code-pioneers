@@ -14,12 +14,13 @@ function createFakeStore() {
   const rows = new Map<string, { keyId: string; publicKey: string; active: boolean }>();
   const store: SigningKeyStore = {
     signingKey: {
-      upsert(args) {
+      findUnique(args) {
         const existing = rows.get(args.where.keyId);
-        const next = existing
-          ? { keyId: args.where.keyId, ...args.update }
-          : { ...args.create };
-        rows.set(args.where.keyId, next);
+        return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
+      },
+      create(args) {
+        const next = { ...args.data };
+        rows.set(args.data.keyId, next);
         return Promise.resolve(next);
       },
     },
@@ -28,7 +29,7 @@ function createFakeStore() {
 }
 
 describe('ensureSigningKey', () => {
-  it('faz upsert da SigningKey ativa com a chave pública derivada e nunca grava a privada', async () => {
+  it('cria SigningKey ativa com a chave pública derivada e nunca grava a privada', async () => {
     const privatePem = createEd25519PrivatePem();
     const expectedPublicKey = publicKeyFromPrivate(privatePem);
     const { rows, store } = createFakeStore();
@@ -46,7 +47,7 @@ describe('ensureSigningKey', () => {
     expect(JSON.stringify(saved)).not.toContain(privatePem);
   });
 
-  it('é idempotente ao rodar duas vezes', async () => {
+  it('é idempotente ao rodar duas vezes com a mesma chave', async () => {
     const privatePem = createEd25519PrivatePem();
     const expectedPublicKey = publicKeyFromPrivate(privatePem);
     const { rows, store } = createFakeStore();
@@ -60,6 +61,20 @@ describe('ensureSigningKey', () => {
       publicKey: expectedPublicKey,
       active: true,
     });
+  });
+
+  it('lança erro explícito se o mesmo keyId já existir com outra chave pública (ADR 0006)', async () => {
+    const firstPem = createEd25519PrivatePem();
+    const secondPem = createEd25519PrivatePem();
+    const { rows, store } = createFakeStore();
+
+    await ensureSigningKey(store, firstPem, 'key-2026-01');
+
+    await expect(ensureSigningKey(store, secondPem, 'key-2026-01')).rejects.toThrow(
+      /key-2026-01|outra chave pública/i,
+    );
+    // Não sobrescreveu a chave pública original
+    expect(rows.get('key-2026-01')?.publicKey).toBe(publicKeyFromPrivate(firstPem));
   });
 
   it('recusa keyId vazio ou chave privada inválida', async () => {

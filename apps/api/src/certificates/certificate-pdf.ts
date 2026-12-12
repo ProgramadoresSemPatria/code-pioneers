@@ -1,5 +1,5 @@
 import type { CertificatePayload } from '@cp/shared/payload';
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, type PDFFont, StandardFonts, degrees, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
 
 export interface RenderCertificatePdfInput {
@@ -8,6 +8,8 @@ export interface RenderCertificatePdfInput {
   verifyUrl: string;
   revoked?: boolean;
 }
+
+const CONTENT_MAX_WIDTH = 714; // 842pt (A4 paisagem) - 2 × 64pt de margem
 
 const LEVEL_LABEL: Record<CertificatePayload['level'], string> = {
   approved: 'Aprovado',
@@ -36,6 +38,79 @@ function toWinAnsiSafe(text: string): string {
     out += code >= 0x20 && code <= 0xff ? ch : '?';
   }
   return out;
+}
+
+function wrapToWidth(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [''];
+  const lines: string[] = [];
+  let current = '';
+
+  const pushWordByChars = (word: string) => {
+    let chunk = '';
+    for (const ch of word) {
+      const next = chunk + ch;
+      if (chunk.length > 0 && font.widthOfTextAtSize(next, size) > maxWidth) {
+        lines.push(chunk);
+        chunk = ch;
+      } else {
+        chunk = next;
+      }
+    }
+    current = chunk;
+  };
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (current) {
+      lines.push(current);
+      current = '';
+    }
+    if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+      current = word;
+    } else {
+      pushWordByChars(word);
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+/**
+ * Ajusta o texto à largura útil: reduz a fonte até `minSize` para caber em 1 linha; se ainda
+ * não couber, quebra em até `maxLines` linhas garantindo que todas respeitem `maxWidth`.
+ */
+export function fitTextLines(
+  rawText: string,
+  font: PDFFont,
+  maxWidth: number,
+  initialSize: number,
+  minSize: number,
+  maxLines = 2,
+): { size: number; lines: string[] } {
+  const safe = toWinAnsiSafe(rawText).trim();
+  for (let size = initialSize; size >= minSize; size--) {
+    if (font.widthOfTextAtSize(safe, size) <= maxWidth) {
+      return { size, lines: [safe] };
+    }
+  }
+
+  const wrapped = wrapToWidth(safe, font, minSize, maxWidth);
+  if (wrapped.length <= maxLines) {
+    return { size: minSize, lines: wrapped };
+  }
+
+  const kept = wrapped.slice(0, maxLines);
+  let last = kept[maxLines - 1]!;
+  while (last.length > 1 && font.widthOfTextAtSize(`${last}...`, minSize) > maxWidth) {
+    last = last.slice(0, -1);
+  }
+  kept[maxLines - 1] = `${last}...`;
+  return { size: minSize, lines: kept };
 }
 
 /**
@@ -101,43 +176,60 @@ export async function renderCertificatePdf(
     color: ink,
   });
 
-  // Titular e trilha
+  // Titular e trilha (com ajuste automático de fonte e quebra de linha)
   page.drawText('Certificamos que', {
     x: 64,
-    y: 424,
+    y: 428,
     size: 13,
     font: fontRegular,
     color: muted,
-  });
-  page.drawText(toWinAnsiSafe(payload.holder), {
-    x: 64,
-    y: 388,
-    size: 26,
-    font: fontBold,
-    color: ink,
-  });
-  page.drawText('concluiu com êxito a trilha técnica', {
-    x: 64,
-    y: 354,
-    size: 13,
-    font: fontRegular,
-    color: muted,
-  });
-  page.drawText(toWinAnsiSafe(trailName), {
-    x: 64,
-    y: 324,
-    size: 20,
-    font: fontBold,
-    color: accent,
   });
 
+  const holderFit = fitTextLines(payload.holder, fontBold, CONTENT_MAX_WIDTH, 26, 14, 2);
+  let y = 394;
+  for (const line of holderFit.lines) {
+    page.drawText(line, {
+      x: 64,
+      y,
+      size: holderFit.size,
+      font: fontBold,
+      color: ink,
+    });
+    y -= holderFit.size + 6;
+  }
+
+  y -= 8;
+  page.drawText('concluiu com êxito a trilha técnica', {
+    x: 64,
+    y,
+    size: 13,
+    font: fontRegular,
+    color: muted,
+  });
+
+  const trailFit = fitTextLines(trailName, fontBold, CONTENT_MAX_WIDTH, 20, 13, 2);
+  y -= 26;
+  for (const line of trailFit.lines) {
+    page.drawText(line, {
+      x: 64,
+      y,
+      size: trailFit.size,
+      font: fontBold,
+      color: accent,
+    });
+    y -= trailFit.size + 5;
+  }
+
   // Resultado e notas
+  y -= 14;
   const levelText = LEVEL_LABEL[payload.level];
   page.drawText(
-    toWinAnsiSafe(`Nível: ${levelText}   |   Nota final: ${payload.score.total} / 100   |   Integridade: ${INTEGRITY_LABEL[payload.integrity]}`),
+    toWinAnsiSafe(
+      `Nível: ${levelText}   |   Nota final: ${payload.score.total} / 100   |   Integridade: ${INTEGRITY_LABEL[payload.integrity]}`,
+    ),
     {
       x: 64,
-      y: 282,
+      y,
       size: 12,
       font: fontBold,
       color: ink,
@@ -149,7 +241,7 @@ export async function renderCertificatePdf(
     ),
     {
       x: 64,
-      y: 258,
+      y: y - 22,
       size: 10.5,
       font: fontRegular,
       color: muted,

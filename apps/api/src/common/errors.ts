@@ -1,3 +1,4 @@
+import { InvalidTransitionError } from '@cp/shared/transitions';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { redactSensitiveText } from './redact-log';
@@ -43,6 +44,9 @@ export function toErrorBody(exception: unknown): { status: number; body: ErrorBo
   if (exception instanceof AppError) {
     const response = exception.getResponse() as { message: string };
     return { status: exception.getStatus(), body: { error: { code: exception.code, message: response.message } } };
+  }
+  if (exception instanceof InvalidTransitionError) {
+    return { status: 409, body: { error: { code: 'INVALID_TRANSITION', message: exception.message } } };
   }
   const status = statusOf(exception);
   if (status !== null) {

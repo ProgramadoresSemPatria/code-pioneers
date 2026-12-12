@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { codePrefix, generatePublicCode, trailSlugSchema } from '@cp/shared/public-code';
 import { computeFinalScore, computeTrackingScore } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { AppError } from '../common/errors';
 import { IntegrityService } from '../integrity/integrity.service';
 import type { Certificate, PrismaClient } from '../prisma/prisma';
@@ -17,20 +17,6 @@ export interface IssueCertificateOptions {
   keyId?: string;
   now?: Date;
   integrity?: Pick<IntegrityService, 'integrityLevelFor'>;
-}
-
-function isUniqueViolationOn(err: unknown, field: 'publicCode' | 'enrollmentId'): boolean {
-  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') {
-    return false;
-  }
-  const meta = err.meta as
-    | { target?: unknown; driverAdapterError?: { cause?: { constraint?: { fields?: string[] } } } }
-    | undefined;
-  const fields = meta?.driverAdapterError?.cause?.constraint?.fields;
-  if (fields?.includes(field)) return true;
-  const target = meta?.target;
-  const targets = Array.isArray(target) ? target : typeof target === 'string' ? [target] : [];
-  return targets.includes(field);
 }
 
 /**
@@ -124,51 +110,54 @@ export async function issueCertificate(
   const prefix = codePrefix(trailSlug, issuedAt);
   const dbLevel = level === 'distinction' ? 'DISTINCTION' : 'APPROVED';
 
+  // Verifica unicidade antes do `create` para evitar P2002 dentro da transação Postgres (que abortaria a tx).
+  let publicCode: string | null = null;
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
-    const publicCode = generatePublicCode(prefix, randomBytes);
-    const payload = buildCertificatePayload({
-      code: publicCode,
-      holder: enrollment.user.name,
-      trail: trailSlug,
-      level,
-      breakdown,
-      total,
-      integrity,
-      issuedAt,
-      keyId,
+    const candidate = generatePublicCode(prefix, randomBytes);
+    const taken = await tx.certificate.findUnique({
+      where: { publicCode: candidate },
+      select: { id: true },
     });
-    const { signature, payloadHash } = signPayload(payload, privateKeyPem);
-
-    try {
-      const certificate = await tx.certificate.create({
-        data: {
-          enrollmentId: enrollment.id,
-          publicCode,
-          finalScore: total,
-          level: dbLevel,
-          scoreBreakdown: breakdown,
-          integrityLevel: integrity,
-          payloadHash,
-          signature,
-          keyId,
-          status: 'VALID',
-          issuedAt,
-        },
-      });
-      await tx.enrollment.update({
-        where: { id: enrollment.id },
-        data: { status: 'CERTIFIED' },
-      });
-      return certificate;
-    } catch (err) {
-      if (isUniqueViolationOn(err, 'publicCode')) continue;
-      if (isUniqueViolationOn(err, 'enrollmentId')) {
-        const concurrent = await tx.certificate.findUnique({ where: { enrollmentId } });
-        if (concurrent) return concurrent;
-      }
-      throw err;
+    if (!taken) {
+      publicCode = candidate;
+      break;
     }
   }
+  if (!publicCode) {
+    throw new Error('Falha ao gerar código público único após múltiplas tentativas');
+  }
 
-  throw new Error('Falha ao gerar código público único após múltiplas tentativas');
+  const payload = buildCertificatePayload({
+    code: publicCode,
+    holder: enrollment.user.name,
+    trail: trailSlug,
+    level,
+    breakdown,
+    total,
+    integrity,
+    issuedAt,
+    keyId,
+  });
+  const { signature, payloadHash } = signPayload(payload, privateKeyPem);
+
+  const certificate = await tx.certificate.create({
+    data: {
+      enrollmentId: enrollment.id,
+      publicCode,
+      finalScore: total,
+      level: dbLevel,
+      scoreBreakdown: breakdown,
+      integrityLevel: integrity,
+      payloadHash,
+      signature,
+      keyId,
+      status: 'VALID',
+      issuedAt,
+    },
+  });
+  await tx.enrollment.update({
+    where: { id: enrollment.id },
+    data: { status: 'CERTIFIED' },
+  });
+  return certificate;
 }

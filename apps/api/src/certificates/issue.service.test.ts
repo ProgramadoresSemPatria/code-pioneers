@@ -15,15 +15,28 @@ function createFakeIssueTx(overrides?: {
   status?: 'APPROVED' | 'IN_PROGRESS' | 'CERTIFIED';
   scores?: { exam: number; practical: number; interview: number };
   integritySeverities?: Array<'LOW' | 'MED' | 'HIGH'>;
+  collidePublicCodeChecks?: number;
 }) {
   const scores = overrides?.scores ?? { exam: 18, practical: 26, interview: 31 };
   let enrollmentStatus: string = overrides?.status ?? 'APPROVED';
   let savedCert: Record<string, unknown> | null = null;
+  let remainingCollisions = overrides?.collidePublicCodeChecks ?? 0;
+  let publicCodeChecks = 0;
   const signingKeys = new Map<string, { keyId: string; publicKey: string; active: boolean }>();
 
   const tx = {
     certificate: {
-      findUnique: () => Promise.resolve(savedCert),
+      findUnique: ({ where }: { where: { enrollmentId?: string; publicCode?: string } }) => {
+        if (where.publicCode !== undefined) {
+          publicCodeChecks += 1;
+          if (remainingCollisions > 0) {
+            remainingCollisions -= 1;
+            return Promise.resolve({ id: 'existing-other' });
+          }
+          return Promise.resolve(null);
+        }
+        return Promise.resolve(savedCert);
+      },
       create: ({ data }: { data: Record<string, unknown> }) => {
         savedCert = { id: 'cert-1', revokedReason: null, expiresAt: null, ...data };
         return Promise.resolve(savedCert);
@@ -62,13 +75,13 @@ function createFakeIssueTx(overrides?: {
       count: () => Promise.resolve(2),
     },
     signingKey: {
-      upsert: (args: {
-        where: { keyId: string };
-        create: { keyId: string; publicKey: string; active: boolean };
-        update: { publicKey: string; active: boolean };
-      }) => {
-        const next = { ...args.create };
-        signingKeys.set(args.where.keyId, next);
+      findUnique: (args: { where: { keyId: string } }) => {
+        const existing = signingKeys.get(args.where.keyId);
+        return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
+      },
+      create: (args: { data: { keyId: string; publicKey: string; active: boolean } }) => {
+        const next = { ...args.data };
+        signingKeys.set(args.data.keyId, next);
         return Promise.resolve(next);
       },
     },
@@ -78,6 +91,7 @@ function createFakeIssueTx(overrides?: {
     tx,
     getStatus: () => enrollmentStatus,
     getCert: () => savedCert,
+    getPublicCodeChecks: () => publicCodeChecks,
     signingKeys,
   };
 }
@@ -138,6 +152,20 @@ describe('issueCertificate', () => {
 
     expect(second.publicCode).toBe(first.publicCode);
     expect(second.signature).toBe(first.signature);
+  });
+
+  it('verifica unicidade do publicCode antes do create e tenta novo código em colisão sem abortar tx', async () => {
+    const privateKeyPem = createEd25519PrivatePem();
+    const fake = createFakeIssueTx({ collidePublicCodeChecks: 2 });
+
+    const cert = await issueCertificate(fake.tx, 'enr-1', {
+      privateKeyPem,
+      keyId: 'key-2026-01',
+    });
+
+    expect(fake.getPublicCodeChecks()).toBe(3);
+    expect(isValidPublicCode(cert.publicCode)).toBe(true);
+    expect(fake.getStatus()).toBe('CERTIFIED');
   });
 
   it('recusa emitir se a matrícula não estiver APPROVED (via assertTransition)', async () => {

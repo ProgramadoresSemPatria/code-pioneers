@@ -21,3 +21,9 @@ A tela de aula (P20) precisa do texto da aula, da URL do vídeo, do progresso e 
 - A CSP futura precisa de `frame-src https://www.youtube-nocookie.com`.
 - `react-markdown` sem `rehype-raw`; qualquer plugin novo exige revisão.
 - O contrato é `strictObject`: campo novo exige mudar o schema, o que evita vazar gabarito por engano.
+
+## Adendo (2026-12-12)
+- `tab_blur` é contado enquanto o painel de checagem de entendimento está montado, por decisão do time (não se restringe a janela de escrita).
+- Sair da página (recarregar, fechar, navegar) nunca gera evento: no `pagehide` e ao desmontar, o blur aberto é descartado e só a fila é enviada.
+- Um blur real (hidden → visible) tem `durationMs` limitado a 86 400 000 ms, para um valor absurdo não invalidar o lote inteiro.
+- O envio de progresso por `keepalive` lê a resposta: se o servidor marcou a aula como concluída, a checagem é liberada.

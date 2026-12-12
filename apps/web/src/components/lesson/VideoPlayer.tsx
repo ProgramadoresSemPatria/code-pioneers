@@ -61,7 +61,7 @@ function Player({
   useEffect(() => {
     let lastTime = 0;
     let lastPlaying = false;
-    const path = `/lessons/${lessonId}/progress`;
+    const path = `/lessons/${encodeURIComponent(lessonId)}/progress`;
 
     function onMessage(e: MessageEvent) {
       if (e.source !== iframeRef.current?.contentWindow) return;
@@ -106,7 +106,16 @@ function Player({
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ watchedSeconds: seconds }),
-      }).catch(() => undefined);
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json: unknown) => {
+          const parsed = lessonProgressResultSchema.safeParse(json);
+          if (parsed.success && parsed.data.completed && !done.current) {
+            done.current = true;
+            onCompletedRef.current();
+          }
+        })
+        .catch(() => undefined);
     }
 
     function onVisibility() {

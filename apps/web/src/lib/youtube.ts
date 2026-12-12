@@ -1,7 +1,5 @@
-export const YT_ORIGINS: readonly string[] = [
-  'https://www.youtube-nocookie.com',
-  'https://www.youtube.com',
-];
+// O iframe é sempre youtube-nocookie; nenhuma outra origem é aceita nas mensagens.
+export const YT_ORIGINS: readonly string[] = ['https://www.youtube-nocookie.com'];
 
 const HOSTS = new Set([
   'www.youtube.com',

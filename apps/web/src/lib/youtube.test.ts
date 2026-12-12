@@ -42,7 +42,8 @@ describe('embedUrl', () => {
 describe('parsePlayerMessage', () => {
   const info = (i: object) => JSON.stringify({ event: 'infoDelivery', info: i });
   it('aceita só origens do YouTube', () => {
-    expect(YT_ORIGINS).toContain(NOCOOKIE);
+    expect(YT_ORIGINS).toEqual([NOCOOKIE]);
+    expect(parsePlayerMessage('https://www.youtube.com', info({ currentTime: 1 }))).toBeNull();
     expect(parsePlayerMessage('https://evil.com', info({ currentTime: 1 }))).toBeNull();
   });
   it('rejeita não-string e JSON inválido', () => {

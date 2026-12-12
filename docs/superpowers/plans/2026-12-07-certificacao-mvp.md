@@ -546,6 +546,7 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 > - `GET /lessons/:id` (ADR 0017, consumido pela P20) foi entregue na P11: devolve o markdown sem "Resumo para a IA" e sem "Explique com suas palavras", mais o `explainPrompt`.
 > - Erro de configuração (`AiConfigError`: tarefa, prompt, variável de template ou fixture) vira `UnrecoverableError` no worker, desiste na hora e leva o check a `FAILED_AI` (`isFinalFailure(job, err)`).
 > - `POST /lessons/:id/comprehension` tem throttle próprio (6/min por IP) e aceita só um check `PENDING` por aula: um segundo envio em menos de 10 min responde 409 `CHECK_PENDING`. O enfileiramento tem prazo de 5 s; se a fila falhar, responde 503 `QUEUE_UNAVAILABLE` e o check vai a `FAILED_AI`.
+> - Matrícula `APPROVED`/`CERTIFIED` só lê aulas e checks: progresso e checagem respondem 409 `ENROLLMENT_FINALIZED`, e um check processado depois da finalização vira `FAILED_AI` sem chamar a IA (ADR 0019).
 
 ### Tarefa 12: prova com variante [C · backend-engineer]
 

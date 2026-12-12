@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CheckStatus } from '@cp/shared/transitions';
+import type { CheckStatus, EnrollmentStatus } from '@cp/shared/transitions';
 import type { ContentService } from '../../content/content.service';
 import type { PrismaClient } from '../../prisma/prisma';
 import { AiConfigError, AiService } from '../ai/ai.service';
@@ -17,12 +17,17 @@ const MD = [
 ].join('\n');
 
 type Row = { status: CheckStatus; aiLevel: number | null; aiFeedback: string | null };
+type Where = { id: string; status: CheckStatus; enrollment?: { status: { in: readonly string[] } } };
 
-function setup(opts: { status?: CheckStatus; markdown?: string | undefined } = {}) {
+function setup(
+  opts: { status?: CheckStatus; markdown?: string | undefined; enrollmentStatus?: EnrollmentStatus } = {},
+) {
   const row: Row = { status: opts.status ?? 'PENDING', aiLevel: null, aiFeedback: null };
+  const enrollment = { status: opts.enrollmentStatus ?? 'IN_PROGRESS' };
   const findUnique = vi.fn(() =>
     Promise.resolve({
       status: row.status,
+      enrollment: { status: enrollment.status },
       responseText: 'minha explicação com as próprias palavras sobre HTTP e REST',
       lesson: {
         key: 'full-stack-engineer:fund-1',
@@ -32,8 +37,11 @@ function setup(opts: { status?: CheckStatus; markdown?: string | undefined } = {
     }),
   );
   const updateMany = vi.fn(
-    (args: { where: { id: string; status: CheckStatus }; data: Partial<Row> }) => {
+    (args: { where: Where; data: Partial<Row> }) => {
       if (row.status !== args.where.status) return Promise.resolve({ count: 0 });
+      if (args.where.enrollment && !args.where.enrollment.status.in.includes(enrollment.status)) {
+        return Promise.resolve({ count: 0 });
+      }
       Object.assign(row, args.data);
       return Promise.resolve({ count: 1 });
     },
@@ -45,7 +53,7 @@ function setup(opts: { status?: CheckStatus; markdown?: string | undefined } = {
   const content = { loadTrail } as unknown as ContentService;
   const ai = new AiService({ mode: 'mock', model: 'mock' });
   const run = vi.spyOn(ai, 'run');
-  return { row, prisma, content, ai, run, findUnique, updateMany, loadTrail };
+  return { row, enrollment, prisma, content, ai, run, findUnique, updateMany, loadTrail };
 }
 
 describe('createComprehensionProcessor', () => {
@@ -91,5 +99,30 @@ describe('createComprehensionProcessor', () => {
     const t = setup({ markdown: undefined });
     await expect(createComprehensionProcessor(t)({ checkId: 'c1' })).rejects.toBeInstanceOf(AiConfigError);
     expect(t.run).not.toHaveBeenCalled();
+  });
+
+  it('matrícula já finalizada (APPROVED/CERTIFIED/FAILED/REVOKED): marca FAILED_AI sem chamar a IA', async () => {
+    for (const enrollmentStatus of ['APPROVED', 'CERTIFIED', 'FAILED', 'REVOKED'] as const) {
+      const t = setup({ enrollmentStatus });
+      await createComprehensionProcessor(t)({ checkId: 'c1' });
+      expect(t.run).not.toHaveBeenCalled();
+      expect(t.row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
+    }
+  });
+
+  it('matrícula em ASSESSING ainda é avaliada', async () => {
+    const t = setup({ enrollmentStatus: 'ASSESSING' });
+    await createComprehensionProcessor(t)({ checkId: 'c1' });
+    expect(t.row).toMatchObject({ status: 'DONE', aiLevel: 4 });
+  });
+
+  it('matrícula finalizada durante a chamada à IA: não grava DONE (vira FAILED_AI)', async () => {
+    const t = setup();
+    t.run.mockImplementationOnce(() => {
+      t.enrollment.status = 'APPROVED';
+      return Promise.resolve({ data: { level: 4, feedback: 'ok' }, model: 'mock', rubricVersion: 'comprehension.v1' });
+    });
+    await createComprehensionProcessor(t)({ checkId: 'c1' });
+    expect(t.row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
   });
 });

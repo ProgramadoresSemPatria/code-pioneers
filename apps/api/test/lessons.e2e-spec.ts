@@ -446,6 +446,92 @@ describe('aulas e checagem de entendimento (e2e)', () => {
     });
   });
 
+  describe('matrícula finalizada (APPROVED/CERTIFIED): só leitura', () => {
+    for (const status of ['APPROVED', 'CERTIFIED'] as const) {
+      it(`${status}: progresso e checagem → 409 ENROLLMENT_FINALIZED; aula e check continuam legíveis`, async () => {
+        const seed = await seedTrail(FS);
+        const s = await student();
+        const [text, video] = [seed.fundLessons[0]!.id, seed.fundLessons[1]!.id];
+        await call('post', `/lessons/${text}/progress`, s.cookie).send({ completed: true }).expect(200);
+        await call('post', `/lessons/${video}/progress`, s.cookie).send({ watchedSeconds: 100 }).expect(200);
+        const created = await call('post', `/lessons/${text}/comprehension`, s.cookie)
+          .send({ responseText: EXPLANATION })
+          .expect(202);
+        const { checkId } = comprehensionAcceptedSchema.parse(created.body);
+        await getTestPrisma().comprehensionCheck.update({
+          where: { id: checkId },
+          data: { status: 'DONE', aiLevel: 3, aiFeedback: 'ok' },
+        });
+        await getTestPrisma().enrollment.update({ where: { id: s.id }, data: { status } });
+        enqueue.mockClear();
+
+        const progress = await call('post', `/lessons/${video}/progress`, s.cookie)
+          .send({ watchedSeconds: 1000 })
+          .expect(409);
+        expect(progress.body).toMatchObject({ error: { code: 'ENROLLMENT_FINALIZED' } });
+        const check = await call('post', `/lessons/${text}/comprehension`, s.cookie)
+          .send({ responseText: EXPLANATION })
+          .expect(409);
+        expect(check.body).toMatchObject({ error: { code: 'ENROLLMENT_FINALIZED' } });
+        expect(enqueue).not.toHaveBeenCalled();
+
+        // Nada mudou no acompanhamento.
+        const rows = await getTestPrisma().lessonProgress.findMany({ where: { enrollmentId: s.id } });
+        expect(rows.find((r) => r.lessonId === video)).toMatchObject({ watchedSeconds: 100, completedAt: null });
+        expect(await getTestPrisma().comprehensionCheck.count({ where: { enrollmentId: s.id } })).toBe(1);
+
+        const view = lessonViewSchema.parse((await call('get', `/lessons/${text}`, s.cookie).expect(200)).body);
+        expect(view).toMatchObject({ progress: { completed: true }, comprehension: { checkId, status: 'DONE' } });
+        const read = await call('get', `/comprehension/${checkId}`, s.cookie).expect(200);
+        expect(comprehensionViewSchema.parse(read.body)).toMatchObject({ status: 'DONE', aiLevel: 3 });
+      });
+    }
+
+    it('check enviado em ASSESSING e processado depois da finalização vira FAILED_AI sem chamar a IA', async () => {
+      const seed = await seedTrail(FS);
+      const s = await student();
+      const id = seed.fundLessons[0]!.id;
+      await call('post', `/lessons/${id}/progress`, s.cookie).send({ completed: true }).expect(200);
+      await getTestPrisma().enrollment.update({ where: { id: s.id }, data: { status: 'ASSESSING' } });
+      const created = await call('post', `/lessons/${id}/comprehension`, s.cookie)
+        .send({ responseText: EXPLANATION })
+        .expect(202);
+      const { checkId } = comprehensionAcceptedSchema.parse(created.body);
+      await getTestPrisma().enrollment.update({ where: { id: s.id }, data: { status: 'APPROVED' } });
+
+      const ai = new AiService({ mode: 'mock', model: 'mock' });
+      const run = vi.spyOn(ai, 'run');
+      await createComprehensionProcessor({ prisma: getTestPrisma(), ai, content: new ContentService() })({ checkId });
+
+      expect(run).not.toHaveBeenCalled();
+      const row = await getTestPrisma().comprehensionCheck.findUniqueOrThrow({ where: { id: checkId } });
+      expect(row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
+    });
+
+    it('matrícula finalizada durante a chamada à IA: não grava DONE (vira FAILED_AI)', async () => {
+      const seed = await seedTrail(FS);
+      const s = await student();
+      const id = seed.fundLessons[0]!.id;
+      await call('post', `/lessons/${id}/progress`, s.cookie).send({ completed: true }).expect(200);
+      const created = await call('post', `/lessons/${id}/comprehension`, s.cookie)
+        .send({ responseText: EXPLANATION })
+        .expect(202);
+      const { checkId } = comprehensionAcceptedSchema.parse(created.body);
+
+      const ai = new AiService({ mode: 'mock', model: 'mock' });
+      const realRun = ai.run.bind(ai);
+      vi.spyOn(ai, 'run').mockImplementation(async (...args) => {
+        const out = await realRun(...args);
+        await getTestPrisma().enrollment.update({ where: { id: s.id }, data: { status: 'APPROVED' } });
+        return out;
+      });
+      await createComprehensionProcessor({ prisma: getTestPrisma(), ai, content: new ContentService() })({ checkId });
+
+      const row = await getTestPrisma().comprehensionCheck.findUniqueOrThrow({ where: { id: checkId } });
+      expect(row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
+    });
+  });
+
   it('respostas de /lessons e /comprehension nunca são cacheáveis (no-store)', async () => {
     const seed = await seedTrail(FS);
     const s = await student();

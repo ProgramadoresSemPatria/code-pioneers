@@ -1,6 +1,17 @@
 import type { ModuleState } from './unlock';
 
+/** Matrícula que dá acesso às aulas (leitura). Aprovado e certificado continuam revendo o conteúdo. */
 export const ACTIVE_STATUSES = ['IN_PROGRESS', 'ASSESSING', 'APPROVED', 'CERTIFIED'] as const;
+
+/**
+ * Matrícula que ainda aceita mudar o acompanhamento (progresso e checagens). Depois da finalização
+ * a nota de acompanhamento fica congelada: a P16 e a emissão (P17) recalculam a partir dela (ADR 0019).
+ */
+export const WRITABLE_STATUSES = ['IN_PROGRESS', 'ASSESSING'] as const;
+
+export function isWritableStatus(status: string): boolean {
+  return (WRITABLE_STATUSES as readonly string[]).includes(status);
+}
 
 type CheckLike = { lessonId: string; status: string; aiLevel: number | null };
 

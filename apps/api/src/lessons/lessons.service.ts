@@ -16,7 +16,13 @@ import { assertTransition } from '@cp/shared/transitions';
 import { AiQueueService } from '../common/queues.module';
 import { AppError } from '../common/errors';
 import { ContentService } from '../content/content.service';
-import { ACTIVE_STATUSES, buildModuleStates, indexChecks } from '../enrollments/module-states';
+import {
+  ACTIVE_STATUSES,
+  buildModuleStates,
+  indexChecks,
+  isWritableStatus,
+  WRITABLE_STATUSES,
+} from '../enrollments/module-states';
 import { computeModuleUnlocks } from '../enrollments/unlock';
 import { PrismaClient } from '../prisma/prisma';
 import { stripSection } from '../trails/strip-section';
@@ -32,6 +38,8 @@ export const PENDING_CHECK_WINDOW_MS = 10 * 60_000;
 const idSchema = z.uuid();
 
 const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
+const finalized = (): AppError =>
+  new AppError(409, 'ENROLLMENT_FINALIZED', 'Sua matrícula já foi finalizada: o acompanhamento não muda mais.');
 
 /** Aula e matrícula ativa do aluno, já com o módulo conferido (travado → 403). */
 interface LessonAccess {
@@ -59,9 +67,10 @@ export class LessonsService {
 
   /**
    * Posse e travamento. Aula inexistente ou de trilha sem matrícula ativa do aluno → 404
-   * (não revela se a aula existe). Módulo ainda travado → 403 MODULE_LOCKED.
+   * (não revela se a aula existe). Módulo ainda travado → 403 MODULE_LOCKED. Em `write`, matrícula
+   * já finalizada (APPROVED/CERTIFIED) → 409 ENROLLMENT_FINALIZED: o acompanhamento fica congelado.
    */
-  private async access(userId: string, lessonId: string): Promise<LessonAccess> {
+  private async access(userId: string, lessonId: string, mode: 'read' | 'write'): Promise<LessonAccess> {
     // Id fora do formato responde igual a um inexistente: não revela o formato.
     if (!idSchema.safeParse(lessonId).success) throw notFound();
     const lesson = await this.prisma.lesson.findUnique({
@@ -81,6 +90,7 @@ export class LessonsService {
       where: { userId, trailId: lesson.module.trail.id, status: { in: [...ACTIVE_STATUSES] } },
       select: {
         id: true,
+        status: true,
         lessonProgress: { select: { lessonId: true, completedAt: true } },
         comprehensionChecks: {
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -89,6 +99,7 @@ export class LessonsService {
       },
     });
     if (!enrollment) throw notFound();
+    if (mode === 'write' && !isWritableStatus(enrollment.status)) throw finalized();
 
     const modules = await this.prisma.module.findMany({
       where: { trailId: lesson.module.trail.id },
@@ -110,7 +121,7 @@ export class LessonsService {
   }
 
   async getLesson(userId: string, lessonId: string): Promise<LessonView> {
-    const { enrollmentId, lesson } = await this.access(userId, lessonId);
+    const { enrollmentId, lesson } = await this.access(userId, lessonId, 'read');
     const markdown = this.markdownOf(lesson);
     if (markdown === undefined) throw notFound();
 
@@ -151,22 +162,26 @@ export class LessonsService {
     lessonId: string,
     input: LessonProgressInput,
   ): Promise<{ completed: boolean }> {
-    const { enrollmentId, lesson } = await this.access(userId, lessonId);
+    const { enrollmentId, lesson } = await this.access(userId, lessonId, 'write');
     const where = { enrollmentId, lessonId: lesson.id };
+    // As escritas que mudam a nota repetem a trava de status: uma finalização entre o access() e
+    // aqui não deixa o progresso subir. O insert só cria a linha zerada, sem efeito na nota.
+    const writable = { enrollment: { status: { in: [...WRITABLE_STATUSES] } } };
     // O servidor não confia no cliente: nunca passa da duração da aula.
     const watched =
       input.watchedSeconds === undefined ? 0 : Math.min(input.watchedSeconds, lesson.durationSec);
 
     // Escrita atômica: cria a linha se faltar, depois só sobe o valor (nunca desce) e só marca
     // a conclusão uma vez. Envios concorrentes não perdem progresso nem apagam completedAt.
-    await this.prisma.lessonProgress.upsert({
-      where: { enrollmentId_lessonId: where },
-      create: { ...where, watchedSeconds: watched },
-      update: {},
+    // INSERT ... ON CONFLICT DO NOTHING: o upsert do Prisma com `update: {}` faz SELECT e depois
+    // INSERT, e dois primeiros envios simultâneos batiam na PK (500).
+    await this.prisma.lessonProgress.createMany({
+      data: [{ ...where, watchedSeconds: 0 }],
+      skipDuplicates: true,
     });
     if (watched > 0) {
       await this.prisma.lessonProgress.updateMany({
-        where: { ...where, watchedSeconds: { lt: watched } },
+        where: { ...where, ...writable, watchedSeconds: { lt: watched } },
         data: { watchedSeconds: watched },
       });
     }
@@ -181,7 +196,7 @@ export class LessonsService {
         : input.completed === true;
     if (done && row.completedAt === null) {
       await this.prisma.lessonProgress.updateMany({
-        where: { ...where, completedAt: null },
+        where: { ...where, ...writable, completedAt: null },
         data: { completedAt: new Date() },
       });
     }
@@ -193,7 +208,7 @@ export class LessonsService {
     lessonId: string,
     input: ComprehensionSubmitInput,
   ): Promise<{ checkId: string }> {
-    const { enrollmentId, lesson } = await this.access(userId, lessonId);
+    const { enrollmentId, lesson } = await this.access(userId, lessonId, 'write');
     const progress = await this.prisma.lessonProgress.findUnique({
       where: { enrollmentId_lessonId: { enrollmentId, lessonId: lesson.id } },
       select: { completedAt: true },

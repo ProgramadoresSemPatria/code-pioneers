@@ -63,7 +63,7 @@ Cada item tem um teste na tarefa dona (marcado com **[FR n]**).
 
 ---
 
-### Tarefa 1: contrato `GET /lessons/:id` e ADR 0017 [backend-engineer]
+### Task 1 (Tarefa 1): contrato `GET /lessons/:id` e ADR 0017 [backend-engineer]
 
 **Arquivos:**
 - Modificar: `packages/shared/src/dto/enrollment.ts`
@@ -96,7 +96,7 @@ Contrato HTTP (documentado no plano mestre, na T11): `GET /lessons/:id` → 200 
 - [ ] **Passo 5:** ADR 0017 (Contexto → Decisão → Alternativas → Consequências) com as decisões 1–3. Consequências: a P11 implementa a rota; a CSP futura precisa de `frame-src https://www.youtube-nocookie.com`; `react-markdown` sem `rehype-raw`. Atualizar a T11 do plano mestre (nova rota e erros) e pôr na T20 um link para este plano.
 - [ ] **Passo 6: commit** `feat(shared): contrato da aula (GET /lessons/:id) e ADR 0017`
 
-### Tarefa 2: dependência `react-markdown` (PR próprio) [frontend-engineer]
+### Task 2 (Tarefa 2): dependência `react-markdown` (PR próprio) [frontend-engineer]
 
 **Arquivos:** `apps/web/package.json`, `pnpm-lock.yaml`. Nada mais.
 
@@ -105,7 +105,7 @@ Contrato HTTP (documentado no plano mestre, na T11): `GET /lessons/:id` → 200 
 - [ ] **Passo 3:** PR para a `dev` com a justificativa preenchida na hora, com os dados reais do npm (não inventar): nome, mantenedor (org `remarkjs`/unifiedjs), downloads semanais, licença, tamanho, e as alternativas descartadas (renderizador próprio: mais código para manter; HTML sanitizado na API: exige sanitizador e `dangerouslySetInnerHTML`). Commit `chore(web): adiciona react-markdown`.
 - [ ] **Passo 4:** depois do merge, `git rebase origin/dev` na `feat/P20-web-aprendizagem` (ou basear a Tarefa 7 nessa branch enquanto o PR não sai).
 
-### Tarefa 3: detecção e captura de integridade [frontend-engineer]
+### Task 3 (Tarefa 3): detecção e captura de integridade [frontend-engineer]
 
 **Arquivos:**
 - Criar: `apps/web/src/lib/integrity/detect.ts`, `detect.test.ts`, `queue.ts`, `queue.test.ts`, `capture.ts`
@@ -153,7 +153,7 @@ expect(isFastTyping({ insertedChars: 300, elapsedMs: 1000, viaPaste: false })).t
 - [ ] **Passo 4:** `pnpm --filter web test -- integrity` → PASS; `pnpm --filter web typecheck` verde.
 - [ ] **Passo 5: commit** `feat(web): detecção de digitação rápida e captura de integridade`
 
-### Tarefa 4: `/trilhas` [frontend-engineer]
+### Task 4 (Tarefa 4): `/trilhas` [frontend-engineer]
 
 **Arquivos:**
 - Criar: `apps/web/src/app/trilhas/page.tsx`, `TrilhasView.tsx`, `apps/web/e2e/fixtures/aprendizagem.ts`
@@ -175,7 +175,7 @@ expect(isFastTyping({ insertedChars: 300, elapsedMs: 1000, viaPaste: false })).t
 - [ ] **Passo 4:** mesmo comando → PASS nos 3 projetos.
 - [ ] **Passo 5: commit** `feat(web): tela de escolha da trilha`
 
-### Tarefa 5: `/painel` [frontend-engineer]
+### Task 5 (Tarefa 5): `/painel` [frontend-engineer]
 
 **Arquivos:** criar `apps/web/src/app/painel/page.tsx`, `PainelView.tsx`; ampliar a fixture e `aulas.spec.ts`.
 
@@ -195,7 +195,7 @@ expect(isFastTyping({ insertedChars: 300, elapsedMs: 1000, viaPaste: false })).t
 - [ ] **Passo 4:** mesmo comando → PASS nos 3 projetos.
 - [ ] **Passo 5: commit** `feat(web): painel da trilha com módulos e progresso`
 
-### Tarefa 6: utilitários do YouTube [frontend-engineer]
+### Task 6 (Tarefa 6): utilitários do YouTube [frontend-engineer]
 
 **Arquivos:** criar `apps/web/src/lib/youtube.ts`, `youtube.test.ts`.
 
@@ -218,7 +218,7 @@ export function createWatchTracker(initialSeconds: number, durationSec: number):
 - [ ] **Passo 4:** mesmo comando → PASS.
 - [ ] **Passo 5: commit** `feat(web): utilitários do player do YouTube`
 
-### Tarefa 7: `/aulas/[lessonId]`: conteúdo, vídeo e "Marcar como lida" [frontend-engineer]
+### Task 7 (Tarefa 7): `/aulas/[lessonId]`: conteúdo, vídeo e "Marcar como lida" [frontend-engineer]
 
 **Arquivos:** criar `apps/web/src/app/aulas/[lessonId]/page.tsx`, `AulaView.tsx`, `apps/web/src/components/Markdown.tsx`, `apps/web/src/components/lesson/VideoPlayer.tsx`; ampliar a fixture e `aulas.spec.ts`.
 
@@ -240,7 +240,7 @@ export function createWatchTracker(initialSeconds: number, durationSec: number):
 - [ ] **Passo 4:** mesmo comando → PASS nos 3 projetos.
 - [ ] **Passo 5: commit** `feat(web): tela da aula com vídeo e texto`
 
-### Tarefa 8: checagem de entendimento [frontend-engineer]
+### Task 8 (Tarefa 8): checagem de entendimento [frontend-engineer]
 
 **Arquivos:** criar `apps/web/src/components/lesson/ComprehensionPanel.tsx`; usar em `AulaView.tsx`; ampliar a fixture e `aulas.spec.ts`.
 
@@ -262,7 +262,7 @@ export function createWatchTracker(initialSeconds: number, durationSec: number):
 - [ ] **Passo 4:** mesmo comando → PASS nos 3 projetos.
 - [ ] **Passo 5: commit** `feat(web): checagem de entendimento com polling`
 
-### Tarefa 9: fechamento [reviewer + security-auditor]
+### Task 9 (Tarefa 9): fechamento [reviewer + security-auditor]
 
 - [ ] **Passo 1:** `pnpm lint && pnpm typecheck && pnpm test && pnpm --filter web e2e` → tudo verde, com `detect.test.ts` e `e2e/aulas.spec.ts` passando em `desktop-1440`, `tablet-768` e `mobile-390`.
 - [ ] **Passo 2:** `security-auditor` no diff (foco: `postMessage`/origem, markdown/XSS, `sendBeacon` e conteúdo do aluno, nada de gabarito ou segredo no cliente) e `/security-review`. Achados voltam para o `frontend-engineer`.

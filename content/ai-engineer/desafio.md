@@ -38,7 +38,7 @@ Linguagem e provedor são livres (as aulas usam TypeScript, e Python também é 
 
 ### Segurança (obrigatória)
 
-- **Prompt injection.** Tudo o que vem de fora (a pergunta e os trechos dos documentos) entra no prompt como **dado**, em delimitadores, sem poder fechar o delimitador, e o prompt de sistema diz que aquilo nunca é instrução. Além do prompt, tenha **pelo menos uma defesa em código**, como validar a saída por schema, bloquear URLs que não existam nos documentos ou limitar o que o modelo pode fazer.
+- **Prompt injection.** Tudo o que vem de fora (a pergunta e os trechos dos documentos) entra no prompt como **dado**, em delimitadores, sem poder fechar o delimitador (escape do `<` no texto externo; um replace simples da tag de fechamento é burlável), e o prompt de sistema diz que aquilo nunca é instrução. Além do prompt, tenha **pelo menos uma defesa em código**, como validar a saída por schema, bloquear URLs que não existam nos documentos ou limitar o que o modelo pode fazer.
 - **Vazamento de dados.** A resposta nunca inclui o prompt de sistema, chaves ou dados que não pertençam à pergunta. Se o seu sistema tiver mais de uma coleção ou usuário, uma consulta jamais recupera documentos de outra.
 - **Segredos.** A chave de API vem de **variável de ambiente**. Entregue um `.env.example` sem valores, coloque `.env` no `.gitignore` e **nunca** commite uma chave (nem a apague depois: ela continua no histórico do git).
 - **Logs.** Não registre chaves, nem o conteúdo completo de prompts e documentos.

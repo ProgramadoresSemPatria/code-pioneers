@@ -112,7 +112,7 @@ describe('ContentService (raiz temporária)', () => {
     writeFileSync(join(dir, 'amostras', '日本.csv'), 'x');
     expect(s.listSamples('data-engineer')).toEqual(['exemplo.csv', '日本.csv']);
     expect(s.loadChallenge('data-engineer').amostras).toEqual(['exemplo.csv', '日本.csv']);
-    expect(s.samplePath('data-engineer', 'exemplo.csv')).toMatch(/amostras\/exemplo\.csv$/);
+    expect(s.samplePath('data-engineer', 'exemplo.csv')).toMatch(/amostras[/\\]exemplo\.csv$/);
     expect(() => s.samplePath('data-engineer', '.segredo')).toThrow();
     expect(() => s.samplePath('data-engineer', '../trail.json')).toThrow();
     expect(() => s.samplePath('data-engineer', 'outro.csv')).toThrow();

@@ -62,3 +62,59 @@ export function createSystemWorker(opts: QueueOpts = {}): Worker {
     { connection: redisConnection(), prefix: opts.prefix },
   );
 }
+
+export interface JobLogger {
+  log(message: string): void;
+  error(message: string): void;
+}
+
+/** Jobs cujo retorno pode ir para o log (não carregam dado de aluno). */
+const LOGGABLE_RESULT = new Set(['system.ping']);
+
+/**
+ * Registra a conclusão e a falha dos jobs. Nunca registra `job.data`; o retorno só
+ * aparece para jobs do sistema (ex.: `pong`, usado para conferir o deploy).
+ */
+export function logJobEvents(worker: Worker, logger: JobLogger): void {
+  worker.on('completed', (job, result: unknown) => {
+    const suffix = LOGGABLE_RESULT.has(job.name) ? `: ${String(result)}` : '';
+    logger.log(`job ${job.name} #${job.id} concluído${suffix}`);
+  });
+  worker.on('failed', (job, err) => {
+    logger.error(`job ${job?.name ?? '?'} #${job?.id ?? '?'} falhou: ${shortError(err)}`);
+  });
+}
+
+/** Erro de job pode citar a submissão ou a resposta da IA: só o nome e o começo da mensagem. */
+function shortError(err: Error): string {
+  const max = 200;
+  const msg = err.message.length > max ? `${err.message.slice(0, max)}…` : err.message;
+  return `${err.name}: ${msg}`;
+}
+
+export const PING_TIMEOUT_MS = 10_000;
+
+/**
+ * Enfileira um `system.ping`; o worker responde `pong` no log. Devolve o id do job.
+ * Com `maxRetriesPerRequest: null`, o ioredis espera o Redis para sempre: por isso o prazo.
+ */
+export async function enqueuePing(
+  queue: Queue,
+  { timeoutMs = PING_TIMEOUT_MS }: { timeoutMs?: number } = {},
+): Promise<string | undefined> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Redis não respondeu em ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  try {
+    const job = await Promise.race([
+      queue.add('system.ping', {}, { removeOnComplete: true, removeOnFail: 100 }),
+      timeout,
+    ]);
+    return job.id;
+  } finally {
+    clearTimeout(timer);
+  }
+}

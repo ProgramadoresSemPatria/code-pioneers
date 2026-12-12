@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { CheckStatus } from '@cp/shared/transitions';
+import type { ContentService } from '../../content/content.service';
+import type { PrismaClient } from '../../prisma/prisma';
+import { AiConfigError, AiService } from '../ai/ai.service';
+import { createComprehensionProcessor } from './comprehension';
+
+const MD = [
+  '## Objetivo',
+  'Entender HTTP.',
+  '',
+  '## Explique com suas palavras',
+  'Pergunta ao aluno.',
+  '',
+  '## Resumo para a IA',
+  'RESUMO_SECRETO_DA_AULA',
+].join('\n');
+
+type Row = { status: CheckStatus; aiLevel: number | null; aiFeedback: string | null };
+
+function setup(opts: { status?: CheckStatus; markdown?: string | undefined } = {}) {
+  const row: Row = { status: opts.status ?? 'PENDING', aiLevel: null, aiFeedback: null };
+  const findUnique = vi.fn(() =>
+    Promise.resolve({
+      status: row.status,
+      responseText: 'minha explicação com as próprias palavras sobre HTTP e REST',
+      lesson: {
+        key: 'full-stack-engineer:fund-1',
+        title: 'HTTP e REST',
+        module: { trail: { slug: 'full-stack-engineer' } },
+      },
+    }),
+  );
+  const updateMany = vi.fn(
+    (args: { where: { id: string; status: CheckStatus }; data: Partial<Row> }) => {
+      if (row.status !== args.where.status) return Promise.resolve({ count: 0 });
+      Object.assign(row, args.data);
+      return Promise.resolve({ count: 1 });
+    },
+  );
+  const prisma = { comprehensionCheck: { findUnique, updateMany } } as unknown as PrismaClient;
+  const lessons: Record<string, string> =
+    'markdown' in opts && opts.markdown === undefined ? {} : { 'fund-1': opts.markdown ?? MD };
+  const loadTrail = vi.fn(() => ({ lessons }));
+  const content = { loadTrail } as unknown as ContentService;
+  const ai = new AiService({ mode: 'mock', model: 'mock' });
+  const run = vi.spyOn(ai, 'run');
+  return { row, prisma, content, ai, run, findUnique, updateMany, loadTrail };
+}
+
+describe('createComprehensionProcessor', () => {
+  it('em mock grava DONE com o aiLevel e o feedback da fixture (level 4)', async () => {
+    const t = setup();
+    await createComprehensionProcessor(t)({ checkId: 'c1' });
+    expect(t.row).toMatchObject({ status: 'DONE', aiLevel: 4 });
+    expect(t.row.aiFeedback).toContain('Boa explicação');
+  });
+
+  it('envia só o título e o "Resumo para a IA" como contexto; a explicação do aluno vai como submissão', async () => {
+    const t = setup();
+    await createComprehensionProcessor(t)({ checkId: 'c1' });
+    expect(t.loadTrail).toHaveBeenCalledWith('full-stack-engineer');
+    const [task, input] = t.run.mock.calls[0]!;
+    expect(task).toBe('comprehension');
+    expect(input.system).toEqual({ lessonTitle: 'HTTP e REST', lessonContent: 'RESUMO_SECRETO_DA_AULA' });
+    expect(input.submission).toContain('minha explicação');
+  });
+
+  it('check que não está mais PENDING é ignorado (não chama a IA nem grava)', async () => {
+    for (const status of ['DONE', 'FAILED_AI'] as const) {
+      const t = setup({ status });
+      await createComprehensionProcessor(t)({ checkId: 'c1' });
+      expect(t.run).not.toHaveBeenCalled();
+      expect(t.updateMany).not.toHaveBeenCalled();
+      expect(t.row.status).toBe(status);
+    }
+  });
+
+  it('se o check mudou durante a chamada à IA, não sobrescreve', async () => {
+    const t = setup();
+    t.run.mockImplementationOnce(() => {
+      t.row.status = 'FAILED_AI';
+      return Promise.resolve({ data: { level: 4, feedback: 'ok' }, model: 'mock', rubricVersion: 'comprehension.v1' });
+    });
+    await createComprehensionProcessor(t)({ checkId: 'c1' });
+    expect(t.row.status).toBe('FAILED_AI');
+    expect(t.row.aiLevel).toBeNull();
+  });
+
+  it('aula sem markdown em disco é erro de configuração (AiConfigError)', async () => {
+    const t = setup({ markdown: undefined });
+    await expect(createComprehensionProcessor(t)({ checkId: 'c1' })).rejects.toBeInstanceOf(AiConfigError);
+    expect(t.run).not.toHaveBeenCalled();
+  });
+});

@@ -5,7 +5,8 @@ import {
   type AssessmentStatus,
   type CheckStatus,
 } from '@cp/shared/transitions';
-import { Queue, Worker, type Job, type JobsOptions } from 'bullmq';
+import { Queue, UnrecoverableError, Worker, type Job, type JobsOptions } from 'bullmq';
+import { AiConfigError } from './ai/ai.service';
 import { processors as defaultProcessors, type Processors } from './processors';
 
 export const SYSTEM_QUEUE = 'system';
@@ -44,9 +45,14 @@ export interface AiWorkerOpts extends QueueOpts {
 
 export interface FailedAiStore {
   getCheckStatus(checkId: string): Promise<CheckStatus | null>;
-  setCheckStatus(checkId: string, status: CheckStatus): Promise<void>;
+  /** Grava `status` só se o registro ainda estiver em `expected` (evita sobrescrever uma conclusão concorrente). */
+  setCheckStatus(checkId: string, status: CheckStatus, expected: CheckStatus): Promise<void>;
   getAssessmentStatus(assessmentId: string): Promise<AssessmentStatus | null>;
-  setAssessmentStatus(assessmentId: string, status: AssessmentStatus): Promise<void>;
+  setAssessmentStatus(
+    assessmentId: string,
+    status: AssessmentStatus,
+    expected: AssessmentStatus,
+  ): Promise<void>;
 }
 
 export interface RedisConnection {
@@ -110,6 +116,7 @@ function defaultAiJobOpts(): JobsOptions {
     attempts: JOB_OPTS.attempts,
     backoff: { ...JOB_OPTS.backoff },
     removeOnComplete: JOB_OPTS.removeOnComplete,
+    removeOnFail: { ...JOB_OPTS.removeOnFail },
   };
 }
 
@@ -121,20 +128,42 @@ export function createAiQueue(opts: AiQueueOpts = {}): Queue {
   });
 }
 
+/** Prazo para o Redis aceitar o job: com `maxRetriesPerRequest: null` o ioredis esperaria para sempre. */
+export const ENQUEUE_TIMEOUT_MS = 5_000;
+
 export async function enqueueAiJob<K extends JobName>(
   queue: Queue,
   name: K,
   data: JobMap[K],
   opts?: JobsOptions,
+  { timeoutMs = ENQUEUE_TIMEOUT_MS }: { timeoutMs?: number } = {},
 ): Promise<Job<JobMap[K]>> {
-  return queue.add(name, data, {
-    ...defaultAiJobOpts(),
-    ...opts,
-  }) as Promise<Job<JobMap[K]>>;
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Redis não respondeu em ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([
+      queue.add(name, data, { ...defaultAiJobOpts(), ...opts }) as Promise<Job<JobMap[K]>>,
+      timeout,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-export function isFinalFailure(job: Pick<Job, 'attemptsMade' | 'opts'> | undefined): boolean {
+/**
+ * Falha definitiva: esgotou as tentativas ou o erro é `UnrecoverableError` (o BullMQ encerra o job
+ * antes de `attemptsMade >= attempts`; sem isso o registro ficaria preso em PENDING).
+ */
+export function isFinalFailure(
+  job: Pick<Job, 'attemptsMade' | 'opts'> | undefined,
+  err?: Error,
+): boolean {
   if (!job) return false;
+  if (err instanceof UnrecoverableError) return true;
   const maxAttempts = job.opts.attempts ?? 1;
   return job.attemptsMade >= maxAttempts;
 }
@@ -148,14 +177,14 @@ export async function markFailedAi(store: FailedAiStore, info: FinalFailureInfo)
     const current = await store.getCheckStatus(info.data.checkId);
     if (!current || current === 'FAILED_AI') return;
     assertTransition('check', current, 'FAILED_AI');
-    await store.setCheckStatus(info.data.checkId, 'FAILED_AI');
+    await store.setCheckStatus(info.data.checkId, 'FAILED_AI', current);
     return;
   }
 
   const current = await store.getAssessmentStatus(info.data.assessmentId);
   if (!current || current === 'FAILED_AI') return;
   assertTransition('assessment', current, 'FAILED_AI');
-  await store.setAssessmentStatus(info.data.assessmentId, 'FAILED_AI');
+  await store.setAssessmentStatus(info.data.assessmentId, 'FAILED_AI', current);
 }
 
 function isJobName(name: string): name is JobName {
@@ -187,7 +216,13 @@ export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
         throw new Error(`job desconhecido na fila ai: ${job.name}`);
       }
       const handler = handlers[job.name] as (data: unknown) => Promise<void>;
-      await handler(job.data);
+      try {
+        await handler(job.data);
+      } catch (err) {
+        // Erro de configuração: repetir não adianta, o BullMQ desiste na hora.
+        if (err instanceof AiConfigError) throw new UnrecoverableError(err.message);
+        throw err;
+      }
     },
     { connection: redisConnection(), prefix: opts.prefix },
   );
@@ -195,7 +230,7 @@ export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
   if (opts.onFinalFailure) {
     const onFinalFailure = opts.onFinalFailure;
     worker.on('failed', (job, err) => {
-      if (!job || !isFinalFailure(job) || !isJobName(job.name)) return;
+      if (!job || !isFinalFailure(job, err) || !isJobName(job.name)) return;
       const info = {
         name: job.name,
         data: job.data as JobMap[typeof job.name],

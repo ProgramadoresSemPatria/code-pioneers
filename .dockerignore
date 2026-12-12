@@ -1,0 +1,25 @@
+# Contexto do build da imagem da api (apps/api/Dockerfile). Segredo nunca entra na imagem.
+# O Docker não aplica um padrão às subpastas sozinho (diferente do .gitignore): use **/.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/.npmrc
+
+**/.git
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/playwright-report
+**/test-results
+.superpowers
+.agents
+.idea
+**/.DS_Store
+
+# O web não entra na imagem da api: só o manifest, que o pnpm install do workspace exige.
+apps/web/**
+!apps/web/package.json

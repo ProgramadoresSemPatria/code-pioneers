@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
 
-// Os controllers restantes são stubs até as tarefas T9–T18: toda rota responde 501 (as de auth saíram na T8).
+// Os controllers restantes são stubs até as tarefas T9–T18: toda rota responde 501 (as de auth saíram na T8; as de trilhas e matrícula, na T9).
 describe('stubs de rota (T1B)', () => {
   let app: INestApplication;
   let http: Server;
@@ -24,10 +24,6 @@ describe('stubs de rota (T1B)', () => {
   });
 
   it.each([
-    ['get', '/trails'],
-    ['get', '/trails/ai-engineer/challenge'],
-    ['post', '/enrollments'],
-    ['get', '/enrollments/me'],
     ['post', '/enrollments/e1/finalize'],
     ['post', '/enrollments/e1/release'],
     ['post', '/lessons/l1/progress'],
@@ -37,7 +33,6 @@ describe('stubs de rota (T1B)', () => {
     ['post', '/assessments/a1/retry'],
     ['post', '/assessments/interview/start'],
     ['post', '/assessments/interview/a1/turn'],
-    ['post', '/integrity-events'],
     ['post', '/certificates/release'],
     ['get', '/certificates/TLFS26-AAAA-AAAA-AAAA/pdf'],
     ['get', '/verify/TLFS26-AAAA-AAAA-AAAA'],

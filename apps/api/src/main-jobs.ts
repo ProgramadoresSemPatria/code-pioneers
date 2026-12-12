@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { loadDevEnv } from './common/load-dev-env';
 import { JobsModule } from './jobs/jobs.module';
-import { createSystemWorker } from './jobs/queues';
+import { createSystemWorker, logJobEvents } from './jobs/queues';
 
 loadDevEnv();
 
@@ -13,6 +13,7 @@ async function bootstrap(): Promise<void> {
   const logger = new Logger('jobs');
   const worker = createSystemWorker();
   worker.on('error', (err) => logger.error(`worker system: ${err.message}`));
+  logJobEvents(worker, logger);
   await worker.waitUntilReady();
   logger.log('worker "system" conectado ao Redis');
 

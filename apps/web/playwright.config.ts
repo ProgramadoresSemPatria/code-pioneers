@@ -30,6 +30,8 @@ export default defineConfig({
     command: `pnpm build && pnpm exec next start -p ${port}`,
     timeout: 180_000,
     port,
+    // Isola os E2E da API real: rota não mockada cai numa porta sem nada (erro), nunca no servidor de dev.
+    env: { ...process.env, API_URL: 'http://127.0.0.1:9' },
     reuseExistingServer: !process.env.CI,
   },
 });

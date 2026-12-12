@@ -5,7 +5,7 @@ import type { ExecutionContext } from '@nestjs/common';
 export const THROTTLE_TTL_MS = 60_000;
 export const THROTTLE_LIMIT = 10;
 /** Rotas com limite próprio ganham um contador separado do restante do controller. */
-const OWN_BUCKET = new Set(['recover']);
+const OWN_BUCKET = new Set(['recover', 'redeem', 'newRelease']);
 
 /** Contador por controller (todas as rotas /auth/* dividem o mesmo) + IP; `recover` tem o seu. */
 export function throttleKey(ctx: ExecutionContext, tracker: string): string {

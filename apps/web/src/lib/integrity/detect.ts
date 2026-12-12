@@ -26,3 +26,13 @@ export class FastTypingWindow {
     return null;
   }
 }
+
+/**
+ * Caracteres inseridos por um evento de input. Na primeira vez que o campo é visto
+ * (`prevLen` indefinido) o conteúdo já existente não conta: usa-se `data` (o que foi
+ * digitado) ou, sem ele, 0. Depois, vale a diferença positiva de tamanho.
+ */
+export function insertedChars(i: { prevLen: number | undefined; newLen: number; data?: string | null }): number {
+  if (i.prevLen === undefined) return i.data ? i.data.length : 0;
+  return Math.max(0, i.newLen - i.prevLen);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FastTypingWindow, isFastTyping } from './detect';
+import { FastTypingWindow, insertedChars, isFastTyping } from './detect';
 
 describe('isFastTyping', () => {
   it('limites', () => {
@@ -44,5 +44,20 @@ describe('FastTypingWindow', () => {
     expect(w.push(500, true)).toBeNull();
     c.set(10);
     expect(w.push(50, false)).toBeNull();
+  });
+});
+
+describe('insertedChars', () => {
+  it('campo preenchido visto pela 1ª vez + 1 tecla = 1, sem fast_typing', () => {
+    const n = insertedChars({ prevLen: undefined, newLen: 301, data: 'a' });
+    expect(n).toBe(1);
+    expect(new FastTypingWindow(() => 0).push(n, false)).toBeNull();
+  });
+  it('1ª vez sem data não conta o conteúdo existente', () => {
+    expect(insertedChars({ prevLen: undefined, newLen: 300, data: null })).toBe(0);
+  });
+  it('depois da 1ª vez usa a diferença positiva', () => {
+    expect(insertedChars({ prevLen: 10, newLen: 15 })).toBe(5);
+    expect(insertedChars({ prevLen: 10, newLen: 8 })).toBe(0);
   });
 });

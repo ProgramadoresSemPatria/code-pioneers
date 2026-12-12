@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { ClipboardEvent, FormEvent } from 'react';
-import { FastTypingWindow } from './detect';
+import { FastTypingWindow, insertedChars } from './detect';
 import { beaconSend, createIntegrityQueue, type ClientEvent } from './queue';
 
 const FLUSH_MS = 10_000;
@@ -67,12 +67,12 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
     if (!enabled) return;
     const target = e.target as HTMLTextAreaElement | HTMLInputElement;
     if (typeof target.value !== 'string') return;
-    const prev = lastLen.current.get(target) ?? 0;
+    const prev = lastLen.current.get(target);
     const len = target.value.length;
     lastLen.current.set(target, len);
     const inputType = (e.nativeEvent as InputEvent).inputType;
     const viaPaste = inputType === 'insertFromPaste' || inputType === 'insertFromDrop';
-    const inserted = len - prev;
+    const inserted = insertedChars({ prevLen: prev, newLen: len, data: (e.nativeEvent as InputEvent).data });
     if (inserted <= 0) return;
     const hit = windowRef.current.push(inserted, viaPaste);
     if (hit) addRef.current('fast_typing', { chars: hit.chars, ms: hit.ms });

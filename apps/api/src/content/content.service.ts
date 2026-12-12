@@ -121,17 +121,28 @@ export class ContentService {
   loadChallenge(slug: TrailSlug): LoadedChallenge {
     const dir = this.trailDir(slug);
     const rubricPath = this.safe(dir, 'rubrica.md');
-    const samplesDir = this.safe(dir, 'amostras');
     return {
       desafio: this.readText(this.safe(dir, 'desafio.md')),
       rubrica: this.isFile(rubricPath) ? this.readText(rubricPath) : null,
-      amostras: existsSync(samplesDir)
-        ? readdirSync(samplesDir, { withFileTypes: true })
-            .filter((e) => e.isFile())
-            .map((e) => e.name)
-            .sort()
-        : [],
+      amostras: this.listSamples(slug),
     };
+  }
+
+  /** Nomes dos arquivos em `amostras/` (sem dotfiles), ordenados. */
+  listSamples(slug: TrailSlug): string[] {
+    const samplesDir = this.safe(this.trailDir(slug), 'amostras');
+    if (!existsSync(samplesDir)) return [];
+    return readdirSync(samplesDir, { withFileTypes: true })
+      .filter((e) => e.isFile() && !e.name.startsWith('.'))
+      .map((e) => e.name)
+      .sort();
+  }
+
+  /** Caminho de uma amostra para download. Só aceita nome presente na lista de `listSamples`. */
+  samplePath(slug: TrailSlug, name: string): string {
+    const dir = this.trailDir(slug);
+    if (!this.listSamples(slug).includes(name)) throw new Error('amostra inexistente');
+    return this.safe(this.safe(dir, 'amostras'), name);
   }
 
   /**

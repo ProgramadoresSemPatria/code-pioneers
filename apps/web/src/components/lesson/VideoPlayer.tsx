@@ -12,6 +12,8 @@ import {
 } from '@/lib/youtube';
 
 const FLUSH_MS = 15_000;
+const LISTEN_MS = 250;
+const LISTEN_TRIES = 40;
 
 function clock(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -53,6 +55,8 @@ function Player({
   const sent = useRef(initialSeconds);
   const done = useRef(false);
   const inflight = useRef(false);
+  const heard = useRef(false);
+  const retry = useRef<number | null>(null);
 
   useEffect(() => {
     let lastTime = 0;
@@ -63,6 +67,7 @@ function Player({
       if (e.source !== iframeRef.current?.contentWindow) return;
       const upd = parsePlayerMessage(e.origin, e.data);
       if (!upd) return;
+      heard.current = true;
       if (upd.currentTime !== undefined) lastTime = upd.currentTime;
       if (upd.playing !== undefined) lastPlaying = upd.playing;
       tracker.current.update(lastTime, lastPlaying);
@@ -91,30 +96,61 @@ function Player({
       }
     }
 
+    function flushBeacon() {
+      const seconds = tracker.current.seconds();
+      if (done.current || seconds === sent.current) return;
+      sent.current = seconds;
+      void fetch('/api' + path, {
+        method: 'POST',
+        keepalive: true,
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ watchedSeconds: seconds }),
+      }).catch(() => undefined);
+    }
+
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') flushBeacon();
+    }
+
     window.addEventListener('message', onMessage);
+    window.addEventListener('pagehide', flushBeacon);
+    document.addEventListener('visibilitychange', onVisibility);
     const timer = window.setInterval(() => void flush(), FLUSH_MS);
     return () => {
       window.removeEventListener('message', onMessage);
+      window.removeEventListener('pagehide', flushBeacon);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.clearInterval(timer);
-      const seconds = tracker.current.seconds();
-      if (!done.current && seconds !== sent.current) {
-        sent.current = seconds;
-        void fetch('/api' + path, {
-          method: 'POST',
-          keepalive: true,
-          credentials: 'include',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ watchedSeconds: seconds }),
-        }).catch(() => undefined);
-      }
+      flushBeacon();
     };
   }, [lessonId]);
 
+  // A API do player reenvia `listening` (com id e channel) até ele responder.
   function listen() {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    win.postMessage(JSON.stringify({ event: 'listening' }), new URL(src).origin);
+    if (retry.current !== null) window.clearInterval(retry.current);
+    let tries = 0;
+    const origin = new URL(src).origin;
+    const send = () => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win || heard.current || tries >= LISTEN_TRIES) {
+        if (retry.current !== null) window.clearInterval(retry.current);
+        retry.current = null;
+        return;
+      }
+      tries += 1;
+      win.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), origin);
+    };
+    send();
+    retry.current = window.setInterval(send, LISTEN_MS);
   }
+
+  useEffect(
+    () => () => {
+      if (retry.current !== null) window.clearInterval(retry.current);
+    },
+    [],
+  );
 
   return (
     <div>

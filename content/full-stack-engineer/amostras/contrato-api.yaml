@@ -1,0 +1,329 @@
+# Contrato esperado da API do desafio "Controle de despesas" (OpenAPI 3.0).
+# Seu projeto pode ir além, mas as rotas, os métodos e os status abaixo são o mínimo.
+# Os erros usam sempre o mesmo formato: { "erro": { "codigo": "...", "mensagem": "..." } }.
+openapi: 3.0.3
+info:
+  title: Controle de despesas
+  version: 1.0.0
+  description: >
+    API de despesas pessoais. Cada pessoa só enxerga e altera os próprios dados: um recurso de
+    outra pessoa responde 404, igual a um recurso que não existe.
+
+servers:
+  - url: http://localhost:3000
+
+components:
+  securitySchemes:
+    sessao:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: >
+        Cookie HttpOnly e SameSite criado no registro e no login (sessão ou JWT). O nome
+        "sid" é só um exemplo: o nome do cookie é livre.
+
+  schemas:
+    Erro:
+      type: object
+      required: [erro]
+      properties:
+        erro:
+          type: object
+          required: [codigo, mensagem]
+          properties:
+            codigo: { type: string, example: NAO_ENCONTRADA }
+            mensagem: { type: string, example: Despesa não encontrada. }
+
+    Credenciais:
+      type: object
+      required: [email, senha]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        senha: { type: string, minLength: 8, maxLength: 128 }
+
+    Usuario:
+      type: object
+      required: [id, email]
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+
+    Categoria:
+      type: object
+      required: [id, nome]
+      properties:
+        id: { type: integer }
+        nome: { type: string, minLength: 1, maxLength: 40 }
+
+    NovaCategoria:
+      type: object
+      required: [nome]
+      additionalProperties: false
+      properties:
+        nome: { type: string, minLength: 1, maxLength: 40 }
+
+    Despesa:
+      type: object
+      required: [id, descricao, valorCentavos, data, categoriaId]
+      properties:
+        id: { type: integer }
+        descricao: { type: string, minLength: 1, maxLength: 120 }
+        valorCentavos:
+          type: integer
+          minimum: 1
+          description: Valor em centavos (R$ 12,50 = 1250). Nunca use número decimal para dinheiro.
+        data: { type: string, format: date, example: '2026-12-10' }
+        categoriaId: { type: integer }
+
+    NovaDespesa:
+      type: object
+      required: [descricao, valorCentavos, data, categoriaId]
+      additionalProperties: false
+      properties:
+        descricao: { type: string, minLength: 1, maxLength: 120 }
+        valorCentavos: { type: integer, minimum: 1 }
+        data: { type: string, format: date }
+        categoriaId: { type: integer }
+
+    EdicaoDespesa:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        descricao: { type: string, minLength: 1, maxLength: 120 }
+        valorCentavos: { type: integer, minimum: 1 }
+        data: { type: string, format: date }
+        categoriaId: { type: integer }
+
+    PaginaDeDespesas:
+      type: object
+      required: [itens, pagina, porPagina, total]
+      properties:
+        itens:
+          type: array
+          items: { $ref: '#/components/schemas/Despesa' }
+        pagina: { type: integer, minimum: 1 }
+        porPagina: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+
+    RelatorioMensal:
+      type: object
+      required: [mes, totalCentavos, porCategoria]
+      properties:
+        mes: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-12 }
+        totalCentavos: { type: integer }
+        porCategoria:
+          type: array
+          items:
+            type: object
+            required: [categoriaId, nome, totalCentavos]
+            properties:
+              categoriaId: { type: integer }
+              nome: { type: string }
+              totalCentavos: { type: integer }
+
+  responses:
+    NaoAutenticado:
+      description: Sem sessão válida.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    NaoEncontrado:
+      description: O recurso não existe ou pertence a outra pessoa.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+    DadosInvalidos:
+      description: O JSON é válido, mas os dados não passam na validação.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+
+paths:
+  /registro:
+    post:
+      summary: Cria uma conta e já abre a sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credenciais' }
+      responses:
+        '201':
+          description: Conta criada. O cookie de sessão vem em Set-Cookie. Nunca devolva o hash da senha.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '409':
+          description: E-mail já cadastrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '422': { $ref: '#/components/responses/DadosInvalidos' }
+
+  /login:
+    post:
+      summary: Abre uma sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credenciais' }
+      responses:
+        '200':
+          description: Sessão aberta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401':
+          description: E-mail ou senha incorretos (a mesma resposta para os dois casos).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+
+  /logout:
+    post:
+      summary: Encerra a sessão (também no servidor). Sem sessão, também responde 204.
+      responses:
+        '204': { description: Sessão encerrada. }
+
+  /eu:
+    get:
+      summary: Quem está logado
+      security: [{ sessao: [] }]
+      responses:
+        '200':
+          description: A pessoa autenticada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+
+  /categorias:
+    get:
+      summary: Lista as categorias da pessoa logada
+      security: [{ sessao: [] }]
+      responses:
+        '200':
+          description: Categorias.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Categoria' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+    post:
+      summary: Cria uma categoria
+      security: [{ sessao: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NovaCategoria' }
+      responses:
+        '201':
+          description: Criada, com o cabeçalho Location.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categoria' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '409':
+          description: A pessoa já tem uma categoria com esse nome.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '422': { $ref: '#/components/responses/DadosInvalidos' }
+
+  /despesas:
+    get:
+      summary: Lista as despesas da pessoa logada, paginadas, da mais recente para a mais antiga
+      security: [{ sessao: [] }]
+      parameters:
+        - { name: mes, in: query, required: false, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-12 }, description: Filtra por mês (AAAA-MM). }
+        - { name: categoriaId, in: query, required: false, schema: { type: integer }, description: Filtra por categoria. Categoria inexistente ou de outra pessoa dá lista vazia, nunca dados alheios. }
+        - { name: pagina, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: porPagina, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Uma página de despesas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaDeDespesas' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '422': { $ref: '#/components/responses/DadosInvalidos' }
+    post:
+      summary: Cria uma despesa
+      security: [{ sessao: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NovaDespesa' }
+      responses:
+        '201':
+          description: Criada, com o cabeçalho Location.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Despesa' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404':
+          description: A categoria informada não existe ou é de outra pessoa.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '422': { $ref: '#/components/responses/DadosInvalidos' }
+
+  /despesas/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: Um id que não seja inteiro responde 404, igual a um id inexistente. }
+    get:
+      summary: Lê uma despesa
+      security: [{ sessao: [] }]
+      responses:
+        '200':
+          description: A despesa.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Despesa' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    patch:
+      summary: Altera só os campos enviados
+      security: [{ sessao: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EdicaoDespesa' }
+      responses:
+        '200':
+          description: A despesa atualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Despesa' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/DadosInvalidos' }
+    delete:
+      summary: Remove a despesa
+      security: [{ sessao: [] }]
+      responses:
+        '204': { description: Removida. }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /relatorios/mensal:
+    get:
+      summary: Total gasto no mês, por categoria
+      security: [{ sessao: [] }]
+      parameters:
+        - { name: mes, in: query, required: true, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-12 }, description: Mês no formato AAAA-MM. }
+      responses:
+        '200':
+          description: Total do mês e soma por categoria (só categorias com despesa no mês).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RelatorioMensal' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '422': { $ref: '#/components/responses/DadosInvalidos' }

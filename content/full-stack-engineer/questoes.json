@@ -1,0 +1,304 @@
+{
+  "questions": [
+    {
+      "key": "fund-q01",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Qual método HTTP é o mais adequado para criar uma nova tarefa na coleção /tarefas?",
+      "options": [
+        "GET",
+        "POST",
+        "DELETE",
+        "HEAD"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q02",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Uma API responde com o status 404. O que isso indica?",
+      "options": [
+        "O recurso pedido não existe (ou não está disponível para quem pediu)",
+        "O corpo da requisição é um JSON malformado e não pôde ser interpretado",
+        "A pessoa não fez login e precisa se identificar antes de pedir de novo",
+        "O servidor falhou por um erro interno ao processar uma requisição válida"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q03",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Qual é a forma correta de guardar a senha de uma pessoa no banco de dados?",
+      "options": [
+        "Em texto puro, em uma coluna que só a aplicação consegue ler e escrever",
+        "Criptografada com uma chave da aplicação, para poder recuperá-la depois",
+        "Como hash lento com sal, calculado por argon2id, scrypt ou bcrypt",
+        "Como SHA-256 sem sal, que é rápido, padronizado e muito bem documentado"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q04",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Qual restrição do banco de dados impede que uma tarefa aponte para um projeto que não existe?",
+      "options": [
+        "UNIQUE na coluna projeto_id, para que cada projeto tenha apenas uma tarefa",
+        "FOREIGN KEY em projeto_id, referenciando a tabela de projetos",
+        "NOT NULL na coluna titulo, para que toda tarefa tenha um título preenchido",
+        "CHECK no tamanho do título, para limitar o texto a um número de caracteres"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q05",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Uma requisição chega, sem cookie de sessão, a uma rota que exige login. Qual status descreve melhor a resposta?",
+      "options": [
+        "401, porque a pessoa não se identificou",
+        "403, porque o acesso é proibido",
+        "422, porque os dados não passam na validação",
+        "409, porque há conflito com o estado atual"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q06",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Qual das operações abaixo é idempotente, ou seja, repeti-la deixa o servidor no mesmo estado final que fazê-la uma só vez?",
+      "options": [
+        "POST /tarefas, criando uma tarefa nova",
+        "POST /pedidos, que cobra o cartão do cliente",
+        "Um PATCH que soma 1 ao contador de visitas de uma página",
+        "DELETE /tarefas/5"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q07",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Qual é a principal vantagem da sessão guardada no servidor sobre um JWT usado sem nenhuma lista de revogação?",
+      "options": [
+        "Dispensa o uso de cookies, porque a sessão viaja em outro lugar",
+        "Qualquer serviço consegue validar a sessão sem consultar nada no servidor",
+        "O servidor invalida a sessão na hora, no logout ou na troca de senha",
+        "Não precisa de nenhum armazenamento no servidor para cada sessão aberta"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q08",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Uma tarefa pode ter várias etiquetas, e cada etiqueta pode estar em várias tarefas. Como modelar isso no banco relacional?",
+      "options": [
+        "Com uma tabela de junção, com chave estrangeira para a tarefa e para a etiqueta",
+        "Com uma coluna de texto na tarefa, com as etiquetas separadas por vírgula",
+        "Com uma coluna etiqueta_id na tabela de tarefas, apontando para a etiqueta principal",
+        "Duplicando a tarefa em uma linha para cada etiqueta que ela possui no sistema"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q09",
+      "moduleKey": "fundamentos",
+      "difficulty": "HARD",
+      "statement": "O login devolve a mesma mensagem 401 para e-mail inexistente e para senha errada, mas leva cerca de 300 ms quando o e-mail existe e 2 ms quando não existe. Qual é o problema e a correção?",
+      "options": [
+        "Nenhum problema: como a mensagem de erro é igual nos dois casos, ninguém consegue descobrir quais e-mails têm conta, então não há o que corrigir",
+        "Dá para descobrir quais e-mails têm conta medindo o tempo; a correção é conferir a senha contra um hash falso quando o e-mail não existe",
+        "A senha vaza pelo tempo de resposta; a correção é trocar o scrypt por SHA-256, que é mais rápido e deixa os dois casos com o mesmo tempo",
+        "Dá para forçar a senha por tentativa e erro; a correção é responder 404 quando o e-mail não existe, em vez de 401, para o atacante desistir"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q10",
+      "moduleKey": "fundamentos",
+      "difficulty": "HARD",
+      "statement": "Duas requisições simultâneas tentam cadastrar o mesmo e-mail. O código faz um SELECT para ver se o e-mail existe e, se não existir, faz o INSERT. O que pode acontecer e qual é a correção mais confiável?",
+      "options": [
+        "Nada de errado: o SELECT e o INSERT em sequência são sempre atômicos, então a segunda requisição enxerga o e-mail da primeira",
+        "As duas passam pelo SELECT e gravam um duplicado; a correção é um UNIQUE no banco, tratando o erro de violação",
+        "As duas passam pelo SELECT e gravam duplicado; a correção é repetir o SELECT logo antes do INSERT para ter certeza de que o e-mail não existe",
+        "As duas requisições falham com erro de banco; a correção é gravar o e-mail sempre em letras minúsculas antes de consultar e de inserir"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q01",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "O que é uma injeção de SQL (SQL injection)?",
+      "options": [
+        "Quando o texto digitado por quem usa o sistema vira parte do comando SQL",
+        "Quando o banco de dados fica fora do ar por excesso de consultas simultâneas",
+        "Quando uma senha é guardada no banco sem passar por nenhum hash",
+        "Quando um índice é criado na coluna errada e deixa as consultas mais lentas"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q02",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "Na pirâmide de testes, que tipo de teste deve existir em maior quantidade?",
+      "options": [
+        "Ponta a ponta, porque são os mais realistas e cobrem tudo",
+        "Unitários, porque são rápidos e baratos de manter",
+        "Manuais, porque encontram mais problemas que os automáticos",
+        "De carga, porque simulam o uso real do sistema em produção"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q03",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "Para que serve um índice em uma coluna de uma tabela?",
+      "options": [
+        "Validar o formato dos valores que entram na coluna e rejeitar os inválidos",
+        "Criptografar os valores da coluna para que ninguém consiga lê-los no disco",
+        "Acelerar buscas e ordenações pela coluna, ao custo de espaço e escritas mais lentas",
+        "Garantir que a coluna nunca receba valores nulos nem valores repetidos entre as linhas"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q04",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "Por que cada teste automatizado deve criar o próprio estado em vez de aproveitar os dados de outro teste?",
+      "options": [
+        "Para aumentar a porcentagem de cobertura de linhas do projeto nos relatórios",
+        "Para o resultado não depender da ordem de execução nem de outros testes",
+        "Porque o banco de dados não permite dados compartilhados entre testes diferentes",
+        "Para dispensar o uso de dublês nos testes que falam com serviços externos"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q05",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "A rota GET /tarefas/:id devolve a tarefa de qualquer pessoa logada que souber o id. Qual é a correção adequada?",
+      "options": [
+        "Esconder o botão de acesso na interface para quem não é dono da tarefa",
+        "Trocar os ids numéricos por números maiores e manter a rota sem conferir o dono da tarefa",
+        "Filtrar a consulta pelo dono da tarefa e responder 404 se não for da pessoa logada",
+        "Exigir HTTPS em todas as requisições e bloquear o acesso por conexões inseguras"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q06",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "Qual é a defesa principal contra XSS ao exibir, em uma página, um texto digitado por outra pessoa?",
+      "options": [
+        "Validar o texto apenas no formulário do front-end, antes de enviar",
+        "Escapar o texto na saída, ou usar o escape padrão do framework",
+        "Usar consultas SQL parametrizadas em todas as consultas ao banco",
+        "Trocar as requisições GET por POST em todos os formulários do site"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q07",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "Como testar o envio do e-mail de confirmação de um pedido sem enviar e-mails de verdade?",
+      "options": [
+        "Trocar o envio por um dublê e checar que foi pedido com os dados certos",
+        "Enviar e-mails de verdade para uma caixa de testes a cada execução da suíte automatizada",
+        "Não testar essa parte, porque ela depende de um serviço externo fora do nosso controle",
+        "Comentar o código de envio durante os testes e descomentar antes de publicar"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q08",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "O resumo do painel de cada usuário é guardado no cache com a chave fixa \"resumo\". Qual é o problema?",
+      "options": [
+        "O cache fica sem espaço, porque a chave é curta demais para tantos dados",
+        "O resumo nunca expira, porque a chave fixa não permite definir um TTL",
+        "As escritas no banco ficam mais lentas, porque o cache precisa ser invalidado",
+        "Todos os usuários recebem o resumo de quem o gerou primeiro"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q09",
+      "moduleKey": "nivel-1",
+      "difficulty": "HARD",
+      "statement": "A consulta WHERE cliente_id = $1 ORDER BY criado_em DESC LIMIT 10 está lenta em uma tabela grande. Qual índice a atende melhor?",
+      "options": [
+        "Um índice composto em (cliente_id, criado_em DESC)",
+        "Um índice composto em (criado_em, cliente_id)",
+        "Um índice apenas em criado_em",
+        "Nenhum índice ajuda, porque a consulta tem filtro e ordenação ao mesmo tempo"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q10",
+      "moduleKey": "nivel-1",
+      "difficulty": "HARD",
+      "statement": "Um worker envia um e-mail e a fila reentrega o mesmo job depois de uma falha de rede. Como evitar o e-mail duplicado?",
+      "options": [
+        "Desligar as novas tentativas da fila e aceitar perder alguns jobs quando houver falha",
+        "Tornar o job idempotente: conferir no banco se o envio já foi feito antes de enviar",
+        "Aumentar o número de workers para que o job seja processado mais depressa",
+        "Enviar o e-mail antes de gravar o resultado no banco, para reduzir a janela de falha"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    }
+  ]
+}

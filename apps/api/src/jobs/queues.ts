@@ -92,8 +92,29 @@ function shortError(err: Error): string {
   return `${err.name}: ${msg}`;
 }
 
-/** Enfileira um `system.ping`; o worker responde `pong` no log. Devolve o id do job. */
-export async function enqueuePing(queue: Queue): Promise<string | undefined> {
-  const job = await queue.add('system.ping', {}, { removeOnComplete: true, removeOnFail: 100 });
-  return job.id;
+export const PING_TIMEOUT_MS = 10_000;
+
+/**
+ * Enfileira um `system.ping`; o worker responde `pong` no log. Devolve o id do job.
+ * Com `maxRetriesPerRequest: null`, o ioredis espera o Redis para sempre: por isso o prazo.
+ */
+export async function enqueuePing(
+  queue: Queue,
+  { timeoutMs = PING_TIMEOUT_MS }: { timeoutMs?: number } = {},
+): Promise<string | undefined> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Redis não respondeu em ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  try {
+    const job = await Promise.race([
+      queue.add('system.ping', {}, { removeOnComplete: true, removeOnFail: 100 }),
+      timeout,
+    ]);
+    return job.id;
+  } finally {
+    clearTimeout(timer);
+  }
 }

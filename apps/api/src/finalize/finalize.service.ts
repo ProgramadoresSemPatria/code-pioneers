@@ -2,10 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { finalizeResultSchema, type FinalizeResult } from '@cp/shared/dto/result';
 import { computeFinalScore, computeTrackingScore } from '@cp/shared/score';
 import { assertTransition, InvalidTransitionError } from '@cp/shared/transitions';
+import { createRelease, type ReleaseView } from '../certificates/release.service';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 
 const REQUIRED_ASSESSMENTS = ['EXAM', 'PRACTICAL', 'INTERVIEW'] as const;
+const FINALIZED_STATUSES = new Set(['APPROVED', 'CERTIFIED', 'FAILED']);
 
 @Injectable()
 export class FinalizeService {
@@ -94,18 +96,46 @@ export class FinalizeService {
     const finalScore = computeFinalScore(breakdown);
     const passed = finalScore.level !== null;
     const nextStatus = passed ? 'APPROVED' : 'FAILED';
+    const baseResult = {
+      result: passed ? ('passed' as const) : ('failed' as const),
+      total: finalScore.total,
+      level: finalScore.level,
+      breakdown,
+      failedStages: finalScore.failedStages,
+    };
 
+    // Idempotência: se já foi finalizada antes, devolve o resultado recalculado sem gerar nem expor nova liberação.
+    if (FINALIZED_STATUSES.has(enrollment.status)) {
+      return finalizeResultSchema.parse(baseResult);
+    }
+
+    let release: ReleaseView | undefined;
     try {
-      await this.prisma.$transaction(async (tx) => {
+      release = await this.prisma.$transaction(async (tx) => {
         assertTransition('enrollment', enrollment.status, nextStatus);
-        await tx.enrollment.update({
-          where: { id: enrollment.id },
+        const updated = await tx.enrollment.updateMany({
+          where: { id: enrollment.id, status: 'ASSESSING' },
           data: {
             status: nextStatus,
             shareEvidence,
             finishedAt: new Date(),
           },
         });
+        if (updated.count === 0) {
+          const current = await tx.enrollment.findUnique({
+            where: { id: enrollment.id },
+            select: { status: true },
+          });
+          if (current && FINALIZED_STATUSES.has(current.status)) {
+            return undefined;
+          }
+          throw new AppError(
+            409,
+            'INVALID_TRANSITION',
+            'Matrícula não pode ser finalizada no estado atual.',
+          );
+        }
+        return passed ? await createRelease(tx, enrollment.id) : undefined;
       });
     } catch (err) {
       if (err instanceof InvalidTransitionError) {
@@ -114,12 +144,6 @@ export class FinalizeService {
       throw err;
     }
 
-    return finalizeResultSchema.parse({
-      result: passed ? 'passed' : 'failed',
-      total: finalScore.total,
-      level: finalScore.level,
-      breakdown,
-      failedStages: finalScore.failedStages,
-    });
+    return finalizeResultSchema.parse(release ? { ...baseResult, release } : baseResult);
   }
 }

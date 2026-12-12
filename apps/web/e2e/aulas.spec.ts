@@ -516,6 +516,53 @@ test.describe('checagem de entendimento', () => {
     expect(eventos[0]).not.toHaveProperty('severity');
   });
 
+  test('reabrir com FAILED_AI pede para reescrever; retry usa o texto digitado', async ({ page }) => {
+    await mockLesson(page, {
+      ...concluida(),
+      comprehension: { checkId: 'c9', status: 'FAILED_AI', aiLevel: null, aiFeedback: null },
+    });
+    const corpos = await mockSubmit(page, 'c10');
+    await mockCheck(page, 'c10', [PENDING, DONE]);
+    await page.goto('/aulas/l1');
+    await expect(page.getByText('Avaliação pendente')).toBeVisible();
+    await expect(page.getByText('Reescreva sua explicação para tentar de novo.')).toBeVisible();
+    const retry = page.getByRole('button', { name: 'Tentar de novo' });
+    await expect(retry).toBeDisabled();
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await expect(retry).toBeEnabled();
+    await retry.click();
+    await expect(page.getByText('Nível 4')).toBeVisible({ timeout: 10_000 });
+    expect(corpos).toEqual([{ responseText: TEXTO }]);
+  });
+
+  test('sair da aula com o POST em andamento não inicia polling', async ({ page }) => {
+    await page.clock.install();
+    await mockLesson(page, concluida());
+    await page.route('**/api/enrollments/me', (route) => route.fulfill({ status: 200, json: overview() }));
+    let soltar: () => void = () => undefined;
+    const liberado = new Promise<void>((r) => (soltar = r));
+    await page.route('**/api/lessons/l1/comprehension', async (route) => {
+      await liberado;
+      await route.fulfill({ status: 202, json: { checkId: 'c1' } });
+    });
+    let gets = 0;
+    await page.route('**/api/comprehension/*', (route) => {
+      gets += 1;
+      return route.fulfill({ status: 200, json: PENDING });
+    });
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await page.getByRole('link', { name: 'Painel', exact: true }).click();
+    await expect(page).toHaveURL('/painel');
+    const resposta = page.waitForResponse('**/api/lessons/l1/comprehension');
+    soltar();
+    await resposta;
+    await page.clock.runFor(5_000);
+    expect(gets).toBe(0);
+    await expect(page).toHaveURL('/painel');
+  });
+
   test('axe sem violações com o resultado na tela', async ({ page }) => {
     await mockLesson(page, { ...concluida(), comprehension: { checkId: 'c9', ...DONE } });
     await page.goto('/aulas/l1');

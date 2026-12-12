@@ -46,12 +46,13 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
   const checkId = useRef<string | null>(initial?.checkId ?? null);
   const controller = useRef<AbortController | null>(null);
   const busy = useRef(false);
+  const unmounted = useRef(false);
 
   const toLogin = useCallback(() => router.replace(loginUrl(pathname)), [router, pathname]);
 
   const poll = useCallback(async () => {
     const id = checkId.current;
-    if (!id) return;
+    if (!id || unmounted.current) return;
     controller.current?.abort();
     const ctrl = new AbortController();
     controller.current = ctrl;
@@ -74,8 +75,12 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
   }, [toLogin]);
 
   useEffect(() => {
+    unmounted.current = false;
     if (initial?.status === 'PENDING') void poll();
-    return () => controller.current?.abort();
+    return () => {
+      unmounted.current = true;
+      controller.current?.abort();
+    };
     // Só na montagem: `initial` é o estado da aula ao abrir.
   }, []);
 
@@ -90,11 +95,13 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
         body: JSON.stringify({ responseText: text }),
         schema: comprehensionAcceptedSchema,
       });
-      checkId.current = accepted.checkId;
       busy.current = false;
+      if (unmounted.current) return;
+      checkId.current = accepted.checkId;
       await poll();
     } catch (err) {
       busy.current = false;
+      if (unmounted.current) return;
       if (err instanceof ApiErrorWeb && err.status === 401) return toLogin();
       setProblem(
         err instanceof ApiErrorWeb && err.code === 'LESSON_NOT_COMPLETED'
@@ -108,6 +115,7 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
   const editing = phase === 'idle' || phase === 'sending' || phase === 'failed' || phase === 'timeout';
   const locked = phase === 'sending' || phase === 'polling';
   const tooShort = text.length < MIN;
+  const needsRewrite = phase === 'failed' && tooShort;
 
   return (
     <div className="mt-3">
@@ -120,7 +128,7 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
           <textarea
             {...bind}
             aria-labelledby={labelledBy}
-            aria-describedby="explique-dica explique-contador"
+            aria-describedby={`explique-dica explique-contador${needsRewrite ? ' explique-reescreva' : ''}`}
             className="cp-input min-h-[140px] resize-y leading-relaxed"
             rows={5}
             maxLength={MAX}
@@ -139,6 +147,11 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
         {phase === 'polling' ? <p className="text-[15px] text-muted">Avaliando sua explicação…</p> : null}
         {phase === 'failed' ? (
           <p className="text-[15px] font-medium text-text">Avaliação pendente</p>
+        ) : null}
+        {needsRewrite ? (
+          <p id="explique-reescreva" className="mt-1 text-[14px] text-muted">
+            Reescreva sua explicação para tentar de novo.
+          </p>
         ) : null}
         {phase === 'timeout' ? (
           <p className="text-[15px] font-medium text-text">A avaliação está demorando.</p>

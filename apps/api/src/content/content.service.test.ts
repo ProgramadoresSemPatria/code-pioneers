@@ -103,6 +103,25 @@ describe('ContentService (raiz temporária)', () => {
     return new ContentService(root);
   }
 
+  it('listSamples ignora dotfiles e samplePath só aceita nome da lista, sem ler desafio/rubrica', () => {
+    const s = setup({});
+    const dir = join(dirs.at(-1)!, 'data-engineer');
+    mkdirSync(join(dir, 'amostras'));
+    writeFileSync(join(dir, 'amostras', 'exemplo.csv'), 'a,b\n1,2\n');
+    writeFileSync(join(dir, 'amostras', '.segredo'), 'x');
+    writeFileSync(join(dir, 'amostras', '日本.csv'), 'x');
+    expect(s.listSamples('data-engineer')).toEqual(['exemplo.csv', '日本.csv']);
+    expect(s.loadChallenge('data-engineer').amostras).toEqual(['exemplo.csv', '日本.csv']);
+    expect(s.samplePath('data-engineer', 'exemplo.csv')).toMatch(/amostras\/exemplo\.csv$/);
+    expect(() => s.samplePath('data-engineer', '.segredo')).toThrow();
+    expect(() => s.samplePath('data-engineer', '../trail.json')).toThrow();
+    expect(() => s.samplePath('data-engineer', 'outro.csv')).toThrow();
+    expect(() => s.samplePath('../..' as TrailSlug, 'exemplo.csv')).toThrow();
+    // desafio.md ausente não impede o download de amostras
+    rmSync(join(dir, 'desafio.md'));
+    expect(s.samplePath('data-engineer', 'exemplo.csv')).toContain('exemplo.csv');
+  });
+
   it('lê a aula escrita e acusa seções faltando mesmo sem requireComplete', () => {
     const s = setup({ files: { 'aulas/fund-1.md': '## Objetivo\nso isso' } });
     expect(s.loadTrail('data-engineer').lessons['fund-1']).toContain('Objetivo');

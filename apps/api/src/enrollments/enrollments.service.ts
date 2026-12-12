@@ -67,13 +67,23 @@ export class EnrollmentsService {
             name: true,
             modules: {
               orderBy: { position: 'asc' },
-              include: { lessons: { orderBy: { position: 'asc' } } },
+              select: {
+                id: true,
+                title: true,
+                position: true,
+                unlockRequiresModuleId: true,
+                unlockMinScore: true,
+                lessons: {
+                  orderBy: { position: 'asc' },
+                  select: { id: true, title: true, type: true, durationSec: true },
+                },
+              },
             },
           },
         },
         lessonProgress: { select: { lessonId: true, completedAt: true } },
         comprehensionChecks: {
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           select: { lessonId: true, status: true, aiLevel: true, aiFeedback: true, createdAt: true },
         },
         assessments: { select: { id: true, type: true, status: true, score: true } },

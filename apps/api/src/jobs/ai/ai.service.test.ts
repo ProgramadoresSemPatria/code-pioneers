@@ -11,6 +11,17 @@ import { generatedQuestionsSchema } from '@cp/shared/ai-schemas/questions';
 import { AI_EFFORT, AiOutputError, AiService, type AiTask } from './ai.service';
 
 const input = { submission: 'minha explicação' };
+const liveSystemByTask: Record<AiTask, Record<string, string>> = {
+  comprehension: { lessonTitle: 'HTTP e REST', lessonContent: 'Verbos e status codes' },
+  'practical-review': { trailName: 'Full-Stack', challenge: 'API REST', rubric: '0..5' },
+  'interview-question': { trailName: 'Full-Stack', turnNo: '1' },
+  'interview-score': { question: 'Por que usou fila?', refersTo: 'src/jobs/queues.ts' },
+  'question-gen': { trailName: 'Full-Stack', moduleTitles: 'Fundamentos, Nível 1' },
+};
+const liveInput = (task: AiTask) => ({
+  system: liveSystemByTask[task],
+  submission: 'minha explicação',
+});
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -116,6 +127,8 @@ describe('AiService (live e esforço)', () => {
     expect(parse).toHaveBeenCalledTimes(1);
     const params = parse.mock.calls[0]![0] as {
       model: string;
+      max_tokens: number;
+      betas?: string[];
       system: string;
       messages: Array<{ role: string; content: string }>;
       thinking: { type: string };
@@ -123,6 +136,8 @@ describe('AiService (live e esforço)', () => {
       output_config: { effort: string; format: unknown };
     };
     expect(params.model).toBe('claude-opus-5-5');
+    expect(params.max_tokens).toBeGreaterThanOrEqual(16000);
+    expect(params.betas).toContain('server-side-fallback-2026-07-01');
     expect(params.system).toContain('HTTP e REST');
     expect(params.system).toContain('Verbos e status codes');
     expect(params.messages).toHaveLength(1);
@@ -160,9 +175,15 @@ describe('AiService (live e esforço)', () => {
     const fakeClient = { beta: { messages: { parse } } } as unknown as Anthropic;
     const live = new AiService({ mode: 'live', model: 'claude-opus-5-5', client: fakeClient });
 
-    const res = await live.run(task, input, schema);
-    const params = parse.mock.calls[0]![0] as { output_config: { effort: string } };
+    const res = await live.run(task, liveInput(task), schema);
+    const params = parse.mock.calls[0]![0] as {
+      max_tokens: number;
+      betas?: string[];
+      output_config: { effort: string };
+    };
     expect(params.output_config.effort).toBe(expectedEffort);
+    expect(params.max_tokens).toBeGreaterThanOrEqual(16000);
+    expect(params.betas).toContain('server-side-fallback-2026-07-01');
     expect(res.rubricVersion).toBe(`${task}.v1`);
     expect(res.model).toBe('claude-opus-5-5');
   });
@@ -177,7 +198,7 @@ describe('AiService (live e esforço)', () => {
     const live = new AiService({ mode: 'live', model: 'claude-opus-5-5', client: fakeClient });
 
     await expect(
-      live.run('comprehension', input, comprehensionResultSchema),
+      live.run('comprehension', liveInput('comprehension'), comprehensionResultSchema),
     ).rejects.toBeInstanceOf(AiOutputError);
   });
 
@@ -191,8 +212,37 @@ describe('AiService (live e esforço)', () => {
     const live = new AiService({ mode: 'live', model: 'claude-opus-5-5', client: fakeClient });
 
     await expect(
-      live.run('comprehension', input, comprehensionResultSchema),
+      live.run('comprehension', liveInput('comprehension'), comprehensionResultSchema),
     ).rejects.toBeInstanceOf(AiOutputError);
+  });
+
+  it('live: stop_reason max_tokens vira AiOutputError com mensagem de truncamento', async () => {
+    const parse = vi.fn().mockResolvedValue({
+      stop_reason: 'max_tokens',
+      model: 'claude-opus-5-5',
+      parsed_output: null,
+    });
+    const fakeClient = { beta: { messages: { parse } } } as unknown as Anthropic;
+    const live = new AiService({ mode: 'live', model: 'claude-opus-5-5', client: fakeClient });
+
+    await expect(
+      live.run('comprehension', liveInput('comprehension'), comprehensionResultSchema),
+    ).rejects.toThrow(/max_tokens|truncad/i);
+  });
+
+  it('live: variável de template ausente lança erro explícito indicando o nome da variável', async () => {
+    const parse = vi.fn();
+    const fakeClient = { beta: { messages: { parse } } } as unknown as Anthropic;
+    const live = new AiService({ mode: 'live', model: 'claude-opus-5-5', client: fakeClient });
+
+    await expect(
+      live.run(
+        'comprehension',
+        { system: { lessonTitle: 'HTTP e REST' }, submission: 'minha explicação' },
+        comprehensionResultSchema,
+      ),
+    ).rejects.toThrow(/lessonContent/);
+    expect(parse).not.toHaveBeenCalled();
   });
 
   it('live: parsed_output ausente vira AiOutputError', async () => {
@@ -205,7 +255,7 @@ describe('AiService (live e esforço)', () => {
     const live = new AiService({ mode: 'live', model: 'claude-opus-5-5', client: fakeClient });
 
     await expect(
-      live.run('comprehension', input, comprehensionResultSchema),
+      live.run('comprehension', liveInput('comprehension'), comprehensionResultSchema),
     ).rejects.toBeInstanceOf(AiOutputError);
   });
 

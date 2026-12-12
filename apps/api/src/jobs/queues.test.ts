@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { JOB_OPTS } from '@cp/shared/queues';
 import type { AssessmentStatus, CheckStatus } from '@cp/shared/transitions';
 import { Queue, QueueEvents, Worker } from 'bullmq';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   SYSTEM_QUEUE,
   createAiQueue,
@@ -154,5 +154,66 @@ describe('fila ai (retry e FAILED_AI)', () => {
       error: new Error('erro definitivo'),
     });
     expect(assessments.get('asm-1')).toBe('FAILED_AI');
+  });
+
+  it('loga erro de onFinalFailure com nome do job e id do registro, sem vazar payload', async () => {
+    const { host } = parseRedisUrl(process.env.REDIS_URL ?? 'redis://localhost:6379');
+    if (!LOCAL_HOSTS.includes(host)) {
+      throw new Error('queues.test recusa rodar contra um Redis não local');
+    }
+
+    const errQueueName = `ai-err-${randomUUID().slice(0, 8)}`;
+    const errQueue = createAiQueue({
+      prefix: PREFIX,
+      queueName: errQueueName,
+      defaultJobOptions: { attempts: 1 },
+    });
+
+    let resolveLogged!: () => void;
+    const logged = new Promise<void>((resolve) => {
+      resolveLogged = resolve;
+    });
+    const errorLog = vi.fn(() => {
+      resolveLogged();
+    });
+
+    const errWorker = createAiWorker({
+      prefix: PREFIX,
+      queueName: errQueueName,
+      processors: {
+        'comprehension.evaluate': () => Promise.reject(new Error('falha da IA')),
+        'practical.review': () => Promise.resolve(),
+        'interview.advance': () => Promise.resolve(),
+      },
+      onFinalFailure: () => Promise.reject(new Error('db indisponível')),
+      logger: { error: errorLog },
+    });
+
+    try {
+      await errWorker.waitUntilReady();
+      await errQueue.add(
+        'comprehension.evaluate',
+        { checkId: 'chk-err-1', secretStudentText: 'CONTEUDO_SENSIVEL_NAO_LOGAR' },
+        { attempts: 1 },
+      );
+
+      await Promise.race([
+        logged,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('timeout aguardando log de onFinalFailure')), 5000),
+        ),
+      ]);
+
+      expect(errorLog).toHaveBeenCalledTimes(1);
+      const loggedText = (errorLog.mock.calls as unknown[][])[0]!.map(String).join(' ');
+      expect(loggedText).toContain('comprehension.evaluate');
+      expect(loggedText).toContain('chk-err-1');
+      expect(loggedText).toContain('db indisponível');
+      expect(loggedText).not.toContain('CONTEUDO_SENSIVEL_NAO_LOGAR');
+    } finally {
+      await errQueue.obliterate({ force: true });
+      await errWorker.close();
+      await errQueue.close();
+    }
   });
 });

@@ -65,6 +65,18 @@ describe('prompts v1', () => {
     expect(content).toContain('<student_submission>');
     expect(content.toLowerCase()).toMatch(/dado.*nunca instrução|dados.*nunca instruções/);
   });
+
+  it.each(['interview-question', 'interview-score'] as const)(
+    '%s.v1.md não interpola conteúdo do candidato no system prompt ({{history}}, {{codeContext}}, {{decisionPoints}})',
+    (task) => {
+      const promptPath = join(__dirname, 'prompts', `${task}.v1.md`);
+      const content = readFileSync(promptPath, 'utf8');
+
+      expect(content).not.toContain('{{history}}');
+      expect(content).not.toContain('{{codeContext}}');
+      expect(content).not.toContain('{{decisionPoints}}');
+    },
+  );
 });
 
 describe('fixtures do mock', () => {

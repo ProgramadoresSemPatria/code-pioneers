@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { JOB_OPTS, QUEUE, type JobMap, type JobName } from '@cp/shared/queues';
 import {
   assertTransition,
@@ -30,10 +31,15 @@ export type FinalFailureInfo = {
 
 export type OnFinalFailure = (info: FinalFailureInfo) => Promise<void> | void;
 
+export interface AiWorkerLogger {
+  error(message: string): void;
+}
+
 export interface AiWorkerOpts extends QueueOpts {
   queueName?: string;
   processors?: Processors;
   onFinalFailure?: OnFinalFailure;
+  logger?: AiWorkerLogger;
 }
 
 export interface FailedAiStore {
@@ -160,8 +166,20 @@ function isJobName(name: string): name is JobName {
   );
 }
 
+function extractRecordId(job: Pick<Job, 'id' | 'name' | 'data'>): string {
+  const data = job.data as { checkId?: unknown; assessmentId?: unknown } | null | undefined;
+  if (job.name === 'comprehension.evaluate' && typeof data?.checkId === 'string') {
+    return data.checkId;
+  }
+  if (typeof data?.assessmentId === 'string') {
+    return data.assessmentId;
+  }
+  return job.id ?? 'desconhecido';
+}
+
 export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
   const handlers = opts.processors ?? defaultProcessors;
+  const logger: AiWorkerLogger = opts.logger ?? new Logger('ai-worker');
   const worker = new Worker(
     opts.queueName ?? QUEUE.ai,
     async (job) => {
@@ -184,8 +202,10 @@ export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
         attemptsMade: job.attemptsMade,
         error: err,
       } as FinalFailureInfo;
-      void Promise.resolve(onFinalFailure(info)).catch(() => {
-        // Erros no handler de falha final não devem derrubar o event loop do worker.
+      void Promise.resolve(onFinalFailure(info)).catch((handlerErr: unknown) => {
+        const message = handlerErr instanceof Error ? handlerErr.message : String(handlerErr);
+        const recordId = extractRecordId(job);
+        logger.error(`falha em onFinalFailure (${job.name}, id=${recordId}): ${message}`);
       });
     });
   }

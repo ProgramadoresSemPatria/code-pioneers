@@ -20,11 +20,13 @@ export const AI_EFFORT: Record<AiTask, 'low' | 'medium' | 'high'> = {
   'question-gen': 'high',
 };
 
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01' as const;
+
 const MAX_TOKENS: Record<AiTask, number> = {
-  comprehension: 2048,
-  'interview-question': 2048,
-  'interview-score': 2048,
-  'practical-review': 8192,
+  comprehension: 16384,
+  'interview-question': 16384,
+  'interview-score': 16384,
+  'practical-review': 16384,
   'question-gen': 16384,
 };
 
@@ -105,6 +107,7 @@ export class AiService {
       response = await client.beta.messages.parse({
         model: this.options.model,
         max_tokens: MAX_TOKENS[task],
+        betas: [FALLBACK_BETA],
         system,
         messages: [{ role: 'user', content: wrapSubmission(input.submission) }],
         thinking: { type: 'adaptive' },
@@ -123,6 +126,12 @@ export class AiService {
 
     if (response.stop_reason === 'refusal') {
       throw new AiOutputError(`resposta da IA recusada (refusal) na tarefa "${task}"`);
+    }
+
+    if (response.stop_reason === 'max_tokens') {
+      throw new AiOutputError(
+        `resposta da IA truncada por limite de tokens (max_tokens) na tarefa "${task}"`,
+      );
     }
 
     if (response.parsed_output === null || response.parsed_output === undefined) {
@@ -148,10 +157,13 @@ export class AiService {
     } catch {
       throw new AiOutputError(`prompt "${task}.v1.md" não encontrado`);
     }
-    if (!vars) return template;
-    return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) =>
-      Object.hasOwn(vars, key) ? vars[key]! : '',
-    );
+    const safeVars = vars ?? {};
+    return template.replace(/\{\{(\w+)}}/g, (_, key: string) => {
+      if (!Object.hasOwn(safeVars, key)) {
+        throw new AiOutputError(`variável de template ausente no prompt "${task}.v1.md": ${key}`);
+      }
+      return safeVars[key]!;
+    });
   }
 
   private async readFixture(task: AiTask): Promise<unknown> {

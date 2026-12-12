@@ -275,6 +275,41 @@ describe('trilhas e matrícula (e2e)', () => {
       expect(l.comprehension?.status).toBe('PENDING'); // a mais recente
     });
 
+    it('checagens com o mesmo createdAt: a atual é a de maior id, de forma determinística', async () => {
+      const t = await createTrailWithModules(FS);
+      const s = await student();
+      const e = await createEnrollment({ userId: s.id, trail: FS });
+      const prisma = getTestPrisma();
+      const lessonId = t.fundamentosLessonIds[0]!;
+      await prisma.lessonProgress.create({ data: { enrollmentId: e.id, lessonId, completedAt: new Date() } });
+      const createdAt = new Date(Date.now() - 30_000);
+      const base = { enrollmentId: e.id, lessonId, status: 'DONE' as const, responseText: 'x'.repeat(40), createdAt };
+      // Insere primeiro a de maior id, para a ordem física não coincidir com o desempate esperado.
+      await prisma.comprehensionCheck.create({
+        data: { ...base, id: 'ffffffff-0000-4000-8000-000000000002', aiLevel: 4, aiFeedback: 'maior-id' },
+      });
+      await prisma.comprehensionCheck.create({
+        data: { ...base, id: 'ffffffff-0000-4000-8000-000000000001', aiLevel: 2, aiFeedback: 'menor-id' },
+      });
+      for (let i = 0; i < 3; i++) {
+        const l = (await overview(s.cookie)).modules[0]!.lessons[0]!;
+        expect(l.comprehension).toMatchObject({ status: 'DONE', aiLevel: 4, aiFeedback: 'maior-id' });
+      }
+    });
+
+    it('só matrícula FAILED: payload vazio e canStartExam false', async () => {
+      await createTrailWithModules(FS);
+      const s = await student();
+      await createEnrollment({ userId: s.id, trail: FS, status: 'FAILED' });
+      const res = await get('/enrollments/me', s.cookie).expect(200);
+      expect(res.body).toEqual({
+        enrollment: null,
+        modules: [],
+        assessments: { exam: null, practical: null, interview: null },
+        canStartExam: false,
+      });
+    });
+
     it('aluno B não vê a matrícula do aluno A', async () => {
       await createTrailWithModules(FS);
       const a = await student();

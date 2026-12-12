@@ -31,7 +31,7 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 18 | P14 | Entrevista sobre o código | T14 | C | P13 (exige o prático `COMPLETED`) | P10 (IA live) | a fazer |
 | 19 | P18 | Verificação pública, chaves, revogação | T18 | A | P17 | nada | a fazer |
 | 20 | P16 | Finalização e nota final | T16 | C | P03, P15 | P12, P13, P14 (as 3 etapas), P11 (acompanhamento), P17 (`createRelease`) | a fazer |
-| 21 | P20 | Web: trilhas, painel, aulas, integridade | T20 | B | T19a | P09, P11, P15 | a fazer |
+| 21 | P20 | Web: trilhas, painel, aulas, integridade | T20 | B | T19a | P09, P11, P15 | feito (web; `GET /lessons/:id` pendente na P11) |
 | 22 | P21 | Web: prova, prático, entrevista | T21 | C | T19a, P20 (`useIntegrityCapture`) | P12, P13, P14 | a fazer |
 | 23 | P22 | Web: resultado (T22a) e `/verify` + liberação (T22b) | T22 | C (T22a) · A (T22b) | T19a; T22b também P05 (verificação no navegador) | T22a: P16 · T22b: P17, P18 | a fazer |
 | 24 | P25 | Conteúdo Full Stack Engineer (aulas, desafio, questões) | T25 | C | P01B (formato do `content/`) | P10 (`gen:questions`) + revisão humana | a fazer |

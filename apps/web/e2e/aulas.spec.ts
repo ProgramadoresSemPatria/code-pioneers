@@ -700,6 +700,75 @@ test.describe('checagem de entendimento', () => {
     });
   });
 
+  const PENDENTE_MSG = 'Sua explicação anterior ainda está sendo avaliada.';
+
+  /** 409 CHECK_PENDING no POST; o GET da aula passa a trazer o checkId do check em andamento. */
+  async function mock409(page: Page, aula: object) {
+    await bloquearYoutube(page);
+    let posts = 0;
+    await page.route('**/api/lessons/l1/comprehension', (route) => {
+      posts += 1;
+      return route.fulfill({
+        status: 409,
+        json: { error: { code: 'CHECK_PENDING', message: PENDENTE_MSG } },
+      });
+    });
+    // 1ª leitura: aula sem check (abre com o campo livre); depois do 409, já com o check em andamento.
+    let gets = 0;
+    await page.route('**/api/lessons/l1', (route) => {
+      gets += 1;
+      return route.fulfill({ status: 200, json: gets === 1 ? { ...aula, comprehension: null } : aula });
+    });
+    return { posts: () => posts, gets: () => gets };
+  }
+
+  test('409 CHECK_PENDING avisa, busca o checkId na aula e retoma o polling até o resultado', async ({ page }) => {
+    const aula = concluida();
+    await mock409(page, { ...aula, comprehension: { checkId: 'c7', ...PENDING } });
+    await mockCheck(page, 'c7', [PENDING, DONE]);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(page.getByText('Avaliando sua explicação…')).toBeVisible();
+    await expect(page.getByText('Nível 4')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Não foi possível enviar. Tente de novo.')).toHaveCount(0);
+  });
+
+  test('409 CHECK_PENDING mostra o aviso (não o erro genérico) enquanto avalia; axe sem violações', async ({ page }) => {
+    await mock409(page, { ...concluida(), comprehension: { checkId: 'c7', ...PENDING } });
+    await mockCheck(page, 'c7', [PENDING]);
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(page.getByText(PENDENTE_MSG)).toBeVisible();
+    await expect(page.getByText('Avaliando sua explicação…')).toBeVisible();
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await expectSemViolacoes(page);
+  });
+
+  test('409 CHECK_PENDING sem checkId na aula cai na mensagem genérica e volta a idle', async ({ page }) => {
+    await mock409(page, concluida());
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(page.getByText('Não foi possível enviar. Tente de novo.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar explicação' })).toBeEnabled();
+  });
+
+  test('429 mostra "Muitos envios seguidos" e volta a idle; axe sem violações', async ({ page }) => {
+    await mockLesson(page, concluida());
+    await page.route('**/api/lessons/l1/comprehension', (route) =>
+      route.fulfill({ status: 429, json: { error: { code: 'RATE_LIMITED', message: 'Too Many Requests' } } }),
+    );
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(page.getByText('Muitos envios seguidos. Aguarde um minuto e tente de novo.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar explicação' })).toBeEnabled();
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await expectSemViolacoes(page);
+  });
+
   test('axe sem violações com o resultado na tela', async ({ page }) => {
     await mockLesson(page, { ...concluida(), comprehension: { checkId: 'c9', ...DONE } });
     await page.goto('/aulas/l1');

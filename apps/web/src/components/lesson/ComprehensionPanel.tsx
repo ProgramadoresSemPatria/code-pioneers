@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   comprehensionAcceptedSchema,
   comprehensionViewSchema,
+  lessonViewSchema,
   type ComprehensionView,
   type LessonView,
 } from '@cp/shared/dto/enrollment';
@@ -17,6 +18,7 @@ import { loginUrl } from '@/lib/useApiResource';
 
 const MIN = 30;
 const MAX = 3000;
+const CHECK_PENDING_MSG = 'Sua explicação anterior ainda está sendo avaliada.';
 
 type Phase = 'idle' | 'sending' | 'polling' | 'done' | 'failed' | 'timeout';
 
@@ -43,6 +45,7 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
   const [phase, setPhase] = useState<Phase>(() => initialPhase(initial));
   const [result, setResult] = useState<ComprehensionView | null>(initial);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const checkId = useRef<string | null>(initial?.checkId ?? null);
   const controller = useRef<AbortController | null>(null);
   const busy = useRef(false);
@@ -88,11 +91,21 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
     // Só na montagem: `initial` é o estado da aula ao abrir.
   }, []);
 
+  async function pendingCheckId(): Promise<string | null> {
+    try {
+      const lesson = await api(`/lessons/${encodeURIComponent(lessonId)}`, { schema: lessonViewSchema });
+      return lesson.comprehension?.checkId ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async function submit() {
     if (busy.current || text.length < MIN) return;
     busy.current = true;
     setPhase('sending');
     setProblem(null);
+    setNotice(null);
     try {
       const accepted = await api(`/lessons/${encodeURIComponent(lessonId)}/comprehension`, {
         method: 'POST',
@@ -107,10 +120,23 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
       busy.current = false;
       if (unmounted.current) return;
       if (err instanceof ApiErrorWeb && err.status === 401) return toLogin();
+      if (err instanceof ApiErrorWeb && err.status === 409 && err.code === 'CHECK_PENDING') {
+        // Já há um check em avaliação: o 409 não traz o id, então busca na aula e retoma o polling.
+        const id = await pendingCheckId();
+        if (unmounted.current) return;
+        if (id) {
+          checkId.current = id;
+          setNotice(CHECK_PENDING_MSG);
+          await poll();
+          return;
+        }
+      }
       setProblem(
         err instanceof ApiErrorWeb && err.code === 'LESSON_NOT_COMPLETED'
           ? 'Conclua a aula antes de enviar.'
-          : 'Não foi possível enviar. Tente de novo.',
+          : err instanceof ApiErrorWeb && err.status === 429
+            ? 'Muitos envios seguidos. Aguarde um minuto e tente de novo.'
+            : 'Não foi possível enviar. Tente de novo.',
       );
       setPhase('idle');
     }
@@ -168,6 +194,9 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
         aria-live="polite"
         className="mt-4 outline-none"
       >
+        {phase === 'polling' && notice ? (
+          <p className="mb-1 text-[15px] font-medium text-text">{notice}</p>
+        ) : null}
         {phase === 'polling' ? <p className="text-[15px] text-muted">Avaliando sua explicação…</p> : null}
         {phase === 'failed' ? (
           <p className="text-[15px] font-medium text-text">Avaliação pendente</p>

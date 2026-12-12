@@ -25,6 +25,8 @@ const components: Components = {
   h6: heading('h6'),
   a(props) {
     const { href, children, ...rest } = omitNode(props);
+    // O urlTransform zera esquemas perigosos para "": sem destino, vira texto.
+    if (!href) return <span>{children}</span>;
     const external = typeof href === 'string' && /^https?:\/\//i.test(href);
     return (
       <a href={href} {...rest} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>

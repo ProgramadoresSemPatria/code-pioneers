@@ -24,7 +24,9 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
     });
   };
   const addRef = useRef(add);
-  addRef.current = add;
+  useEffect(() => {
+    addRef.current = add;
+  });
 
   useEffect(() => {
     if (!enabled) return;

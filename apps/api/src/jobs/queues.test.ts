@@ -20,7 +20,7 @@ import {
   redisConnection,
   type FailedAiStore,
 } from './queues';
-import { AiConfigError, AiService } from './ai/ai.service';
+import { AiConfigError, AiRefusalError, AiService } from './ai/ai.service';
 import type { Processors } from './processors';
 
 const PREFIX = 'cp-test';
@@ -331,5 +331,75 @@ describe('fila ai (erro de configuração desiste na hora)', () => {
     expect(thrown).toBeInstanceOf(AiConfigError);
     expect(runs).toBe(1);
     expect(checks.get('chk-cfg')).toBe('FAILED_AI');
+  });
+});
+
+describe('fila ai (refusal da IA desiste na hora)', () => {
+  const queueName = `ai-refusal-${randomUUID().slice(0, 8)}`;
+  let aiQueue: Queue;
+  let worker: Worker;
+
+  afterAll(async () => {
+    await aiQueue?.obliterate({ force: true });
+    await worker?.close();
+    await aiQueue?.close();
+  });
+
+  it('refusal da IA: o job roda uma única vez (sem pagar 3 vezes) e o check vira FAILED_AI', async () => {
+    const checks = new Map<string, CheckStatus>([['chk-refusal', 'PENDING']]);
+    const store: FailedAiStore = {
+      getCheckStatus: (id) => Promise.resolve(checks.get(id) ?? null),
+      setCheckStatus: (id, status) => {
+        checks.set(id, status);
+        return Promise.resolve();
+      },
+      getAssessmentStatus: () => Promise.resolve(null),
+      setAssessmentStatus: () => Promise.resolve(),
+    };
+    let runs = 0;
+    let thrown: unknown;
+    const testProcessors: Processors = {
+      'comprehension.evaluate': () => {
+        runs += 1;
+        const err = new AiRefusalError('resposta da IA recusada (refusal) na tarefa "comprehension"');
+        thrown = err;
+        return Promise.reject(err);
+      },
+      'practical.review': () => Promise.resolve(),
+      'interview.advance': () => Promise.resolve(),
+    };
+
+    let resolveFinal!: () => void;
+    const finalDone = new Promise<void>((resolve) => {
+      resolveFinal = resolve;
+    });
+
+    aiQueue = createAiQueue({ prefix: PREFIX, queueName });
+    worker = createAiWorker({
+      prefix: PREFIX,
+      queueName,
+      processors: testProcessors,
+      onFinalFailure: async (info) => {
+        await markFailedAi(store, info);
+        resolveFinal();
+      },
+    });
+    await worker.waitUntilReady();
+    await enqueueAiJob(aiQueue, 'comprehension.evaluate', { checkId: 'chk-refusal' }, {
+      backoff: { type: 'exponential', delay: 20 },
+    });
+
+    await Promise.race([
+      finalDone,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('timeout aguardando falha definitiva')), 5000),
+      ),
+    ]);
+    // Dá tempo para uma eventual nova tentativa (que não deve existir).
+    await new Promise((r) => setTimeout(r, 300));
+
+    expect(thrown).toBeInstanceOf(AiRefusalError);
+    expect(runs).toBe(1);
+    expect(checks.get('chk-refusal')).toBe('FAILED_AI');
   });
 });

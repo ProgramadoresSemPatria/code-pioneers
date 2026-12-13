@@ -6,7 +6,7 @@ import {
   type CheckStatus,
 } from '@cp/shared/transitions';
 import { Queue, UnrecoverableError, Worker, type Job, type JobsOptions } from 'bullmq';
-import { AiConfigError } from './ai/ai.service';
+import { AiConfigError, AiRefusalError } from './ai/ai.service';
 import { processors as defaultProcessors, type Processors } from './processors';
 
 export const SYSTEM_QUEUE = 'system';
@@ -219,8 +219,8 @@ export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
       try {
         await handler(job.data);
       } catch (err) {
-        // Erro de configuração: repetir não adianta, o BullMQ desiste na hora.
-        if (err instanceof AiConfigError) throw new UnrecoverableError(err.message);
+        // Erro de configuração ou recusa da IA: repetir não adianta (e custa de novo), o BullMQ desiste na hora.
+        if (err instanceof AiConfigError || err instanceof AiRefusalError) throw new UnrecoverableError(err.message);
         throw err;
       }
     },

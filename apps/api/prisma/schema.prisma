@@ -202,6 +202,10 @@ model ComprehensionCheck {
   enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   lesson       Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
+  // Regra de negócio (issue #29): no máximo 1 checagem PENDING por matrícula+aula (índice único parcial
+  // `one_pending_check`, criado na migration 20261212140000). O service trata o P2002 como 409 CHECK_PENDING.
+  // Expressão na forma normalizada do PostgreSQL para evitar drift no `prisma migrate dev`.
+  @@unique([enrollmentId, lessonId], map: "one_pending_check", where: raw("status = 'PENDING'::\"CheckStatus\""))
   @@index([enrollmentId, lessonId])
 }
 

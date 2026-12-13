@@ -8,6 +8,8 @@ import {
   lessonSummary,
   missingSections,
   questionFileSchema,
+  stripSection,
+  tokenizeMarkdown,
   trailManifestSchema,
 } from '../src/content.ts';
 
@@ -150,5 +152,74 @@ describe('questionFileSchema', () => {
     const ok = manifest();
     Object.assign(ok.modules[0]!.lessons[0]!, { type: 'VIDEO', contentUrl: 'https://youtu.be/x' });
     expect(trailManifestSchema.safeParse(ok).success).toBe(true);
+  });
+});
+
+describe('parser único de seções (issue #29)', () => {
+  const T = 'Resumo para a IA';
+  const nonBlank = (text: string): string[] => text.split('\n').filter((l) => l.trim() !== '');
+  /** O que a view corta tem de ser exatamente o que a IA recebe (mais o próprio cabeçalho). */
+  const expectCutEqualsAi = (md: string) => {
+    const view = nonBlank(stripSection(md, T));
+    const cut = nonBlank(md).filter((l) => !view.includes(l));
+    expect(cut).toEqual([`## ${T}`, ...nonBlank(lessonSection(md, T))]);
+  };
+
+  it('tokenizeMarkdown marca linhas de cerca e só acha cabeçalho fora delas', () => {
+    const lines = tokenizeMarkdown('## A\n```\n## B\n```\n### C\n');
+    expect(lines.map((l) => l.fenced)).toEqual([false, true, true, true, false]);
+    expect(lines.map((l) => l.heading?.title ?? null)).toEqual(['A', null, null, null, 'C']);
+    expect(lines.map((l) => l.heading?.level ?? null)).toEqual([2, null, null, null, 3]);
+  });
+
+  it('cerca ``` não é fechada por ~~~: o cabeçalho "falso" continua dentro do código e da seção', () => {
+    const md = '## Objetivo\nA\n\n## Resumo para a IA\nS1\n```\nC1\n~~~\n## Falso\nS2\n```\nS3\n\n## Depois\nD\n';
+    expect(lessonSection(md, T)).toBe('S1\n```\nC1\n~~~\n## Falso\nS2\n```\nS3');
+    expect(lessonSection(md, 'Falso')).toBe('');
+    expectCutEqualsAi(md);
+    expect(stripSection(md, T)).toContain('## Depois\nD');
+  });
+
+  it('cerca de 4 crases não é fechada por 3', () => {
+    const md = '## Resumo para a IA\nS1\n````\n```\n## Falso\nS2\n````\nS3\n## Depois\nD\n';
+    expect(lessonSection(md, T)).toBe('S1\n````\n```\n## Falso\nS2\n````\nS3');
+    expectCutEqualsAi(md);
+  });
+
+  it('linha de fechamento com texto não fecha a cerca', () => {
+    const md = '## Resumo para a IA\nS1\n```js\nC\n``` ainda\n## Falso\nS2\n```\nS3\n## Depois\nD\n';
+    expect(lessonSection(md, T)).toBe('S1\n```js\nC\n``` ainda\n## Falso\nS2\n```\nS3');
+    expectCutEqualsAi(md);
+  });
+
+  it('crase na info string não abre cerca', () => {
+    const md = '## Resumo para a IA\nS1\n``` a`b\n## Depois\nD\n';
+    expect(lessonSection(md, T)).toBe('S1\n``` a`b');
+    expect(stripSection(md, T)).toBe('## Depois\nD\n');
+  });
+
+  it('cabeçalho de resumo dentro de cerca de outra seção não vira seção nem é cortado', () => {
+    const md = '## Objetivo\n```\n## Resumo para a IA\nNAO_E_SECAO\n```\nfim\n';
+    expect(lessonSummary(md)).toBe('');
+    expect(stripSection(md, T)).toBe(md);
+  });
+
+  it('cabeçalho de nível 1 encerra a seção nas duas visões', () => {
+    const md = '## Resumo para a IA\nS1\n# Outro\nfica\n';
+    expect(lessonSection(md, T)).toBe('S1');
+    expect(stripSection(md, T)).toBe('# Outro\nfica\n');
+    expectCutEqualsAi(md);
+  });
+
+  it('subcabeçalhos ### ficam dentro da seção nas duas visões', () => {
+    const md = '## Resumo para a IA\nS1\n### Sub\nS2\n## Depois\nD\n';
+    expect(lessonSection(md, T)).toBe('S1\n### Sub\nS2');
+    expectCutEqualsAi(md);
+  });
+
+  it('CRLF: mesma divisão das seções', () => {
+    const md = '## Resumo para a IA\r\nS1\r\n## Depois\r\nD\r\n';
+    expect(lessonSection(md, T)).toBe('S1');
+    expect(stripSection(md, T)).toBe('## Depois\r\nD\r\n');
   });
 });

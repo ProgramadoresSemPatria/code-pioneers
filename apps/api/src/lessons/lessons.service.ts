@@ -24,6 +24,7 @@ import {
   WRITABLE_STATUSES,
 } from '../enrollments/module-states';
 import { computeModuleUnlocks } from '../enrollments/unlock';
+import { Prisma } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
 import { stripSection } from '../trails/strip-section';
 
@@ -35,6 +36,9 @@ const WATCHED_DEN = 10;
 
 /** Tempo em que um check PENDING ainda bloqueia um novo envio da mesma aula (depois, o worker é dado como morto). */
 export const PENDING_CHECK_WINDOW_MS = 10 * 60_000;
+/** Teto de checagens por usuário (todas as matrículas) nas últimas 24 h: cada envio custa uma chamada de IA. */
+export const DAILY_CHECK_LIMIT = 30;
+const DAY_MS = 24 * 3_600_000;
 const idSchema = z.uuid();
 
 const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
@@ -238,25 +242,44 @@ export class LessonsService {
       throw new AppError(409, 'LESSON_NOT_COMPLETED', 'Conclua a aula antes de enviar a sua explicação.');
     }
 
-    // Um check PENDING por aula: cada envio custa uma chamada de IA.
-    const pending = await this.prisma.comprehensionCheck.findFirst({
+    // Teto diário por usuário, contado no banco (o throttle por IP é por processo e na memória).
+    const usedToday = await this.prisma.comprehensionCheck.count({
+      where: { enrollment: { userId }, createdAt: { gt: new Date(Date.now() - DAY_MS) } },
+    });
+    if (usedToday >= DAILY_CHECK_LIMIT) {
+      throw new AppError(
+        429,
+        'DAILY_LIMIT',
+        `Você atingiu o limite diário de ${DAILY_CHECK_LIMIT} avaliações de explicação. Tente de novo amanhã.`,
+      );
+    }
+
+    // Faxina: PENDING velho (worker morto) sai da frente e vira FAILED_AI, sem nota.
+    assertTransition('check', 'PENDING', 'FAILED_AI');
+    await this.prisma.comprehensionCheck.updateMany({
       where: {
         enrollmentId,
         lessonId: lesson.id,
         status: 'PENDING',
-        createdAt: { gt: new Date(Date.now() - PENDING_CHECK_WINDOW_MS) },
+        createdAt: { lte: new Date(Date.now() - PENDING_CHECK_WINDOW_MS) },
       },
-      select: { id: true },
+      data: { status: 'FAILED_AI' },
     });
-    if (pending) {
-      throw new AppError(409, 'CHECK_PENDING', 'Sua explicação anterior ainda está sendo avaliada.');
-    }
 
-    // Cada envio é uma tentativa nova; a mais recente é a que vale (mesma regra do overview).
-    const check = await this.prisma.comprehensionCheck.create({
-      data: { enrollmentId, lessonId: lesson.id, mode: 'TEXT', responseText: input.responseText },
-      select: { id: true },
-    });
+    // Um check PENDING por aula: o índice único parcial `one_pending_check` decide a corrida
+    // (P2002 → 409). Cada envio é uma tentativa nova; a mais recente é a que vale (mesma regra do overview).
+    let check: { id: string };
+    try {
+      check = await this.prisma.comprehensionCheck.create({
+        data: { enrollmentId, lessonId: lesson.id, mode: 'TEXT', responseText: input.responseText },
+        select: { id: true },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new AppError(409, 'CHECK_PENDING', 'Sua explicação anterior ainda está sendo avaliada.');
+      }
+      throw err;
+    }
     try {
       await this.queue.enqueue('comprehension.evaluate', { checkId: check.id });
     } catch (err) {

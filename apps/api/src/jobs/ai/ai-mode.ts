@@ -12,3 +12,15 @@ export function resolveAiMode(env: { AI_MODE?: string; NODE_ENV?: string }): AiM
   }
   return mode;
 }
+
+/**
+ * Modelo da IA. `live` exige `AI_MODEL` (sem valor padrão: o erro aparece no boot, não em produção
+ * na primeira chamada); `mock` não chama modelo nenhum e usa `'mock'`.
+ */
+export function resolveAiModel(env: { AI_MODE?: string; AI_MODEL?: string; NODE_ENV?: string }): string {
+  const mode = resolveAiMode(env);
+  if (mode === 'mock') return 'mock';
+  const model = env.AI_MODEL?.trim();
+  if (!model) throw new Error('AI_MODEL é obrigatório quando AI_MODE=live');
+  return model;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAiMode } from './ai-mode';
+import { resolveAiModel, resolveAiMode } from './ai-mode';
 
 describe('resolveAiMode (falha fechado)', () => {
   it('aceita live e mock', () => {
@@ -16,5 +16,26 @@ describe('resolveAiMode (falha fechado)', () => {
 
   it('mock em produção lança', () => {
     expect(() => resolveAiMode({ AI_MODE: 'mock', NODE_ENV: 'production' })).toThrow();
+  });
+});
+
+describe('resolveAiModel', () => {
+  it('live exige AI_MODEL (ausente ou vazio lança com mensagem clara)', () => {
+    for (const AI_MODEL of [undefined, '', '   ']) {
+      expect(() => resolveAiModel({ AI_MODE: 'live', AI_MODEL })).toThrow('AI_MODEL é obrigatório quando AI_MODE=live');
+    }
+  });
+
+  it('live devolve o modelo informado', () => {
+    expect(resolveAiModel({ AI_MODE: 'live', AI_MODEL: 'claude-opus-5-5' })).toBe('claude-opus-5-5');
+  });
+
+  it('mock devolve "mock" e ignora AI_MODEL', () => {
+    expect(resolveAiModel({ AI_MODE: 'mock' })).toBe('mock');
+    expect(resolveAiModel({ AI_MODE: 'mock', AI_MODEL: 'qualquer' })).toBe('mock');
+  });
+
+  it('modo inválido continua falhando fechado', () => {
+    expect(() => resolveAiModel({ AI_MODE: 'x', AI_MODEL: 'm' })).toThrow('AI_MODE deve ser live ou mock');
   });
 });

@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Valores de exemplo do .env.example: não são segredos. O CI não usa secrets.
 env:
@@ -51,13 +51,13 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: code_pioneers_test
-        ports: ['5432:5432']
+        ports: ['127.0.0.1:5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres -d code_pioneers_test"
           --health-interval 5s --health-timeout 3s --health-retries 10
       redis:
         image: redis:7
-        ports: ['6379:6379']
+        ports: ['127.0.0.1:6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 10

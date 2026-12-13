@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 3000);
+// API falsa só para o /verify do servidor (e2e/fake-api.mjs). Porta fixa, nunca a 4000 da API real de dev.
+const fakeApiPort = Number(process.env.E2E_FAKE_API_PORT ?? 4123);
 
 export default defineConfig({
   testDir: 'e2e',
@@ -26,12 +28,21 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
   ],
-  webServer: {
-    command: `pnpm build && pnpm exec next start -p ${port}`,
-    timeout: 180_000,
-    port,
-    // Isola os E2E da API real: rota não mockada cai numa porta sem nada (erro), nunca no servidor de dev.
-    env: { ...process.env, API_URL: 'http://127.0.0.1:9' },
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'node e2e/fake-api.mjs',
+      port: fakeApiPort,
+      env: { ...process.env, E2E_FAKE_API_PORT: String(fakeApiPort) },
+      // Nunca reaproveita o que já estiver na porta: poderia ser a API real.
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm build && pnpm exec next start -p ${port}`,
+      timeout: 180_000,
+      port,
+      // Isola os E2E da API real: o servidor do Next só alcança a API falsa (404 fora de /verify/:code).
+      env: { ...process.env, API_URL: `http://127.0.0.1:${fakeApiPort}` },
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

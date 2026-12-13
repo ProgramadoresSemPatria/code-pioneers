@@ -3,13 +3,22 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger 
 import type { Response } from 'express';
 import { redactSensitiveText } from './redact-log';
 
-/** Erro de negócio com status e código estável. A mensagem é a que o cliente vê. */
+/** Detalhes estruturados e seguros para o cliente (ex.: tentativas restantes). */
+export type ErrorDetails = Record<string, string | number | boolean>;
+
+/**
+ * Erro de negócio com status e código estável. A mensagem é a que o cliente vê.
+ * `details` vai no corpo: só o servidor o preenche (contadores, limites), nunca eco de entrada
+ * do usuário nem segredo.
+ */
 export class AppError extends HttpException {
   readonly code: string;
+  readonly details?: ErrorDetails;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details?: ErrorDetails) {
     super({ code, message }, status);
     this.code = code;
+    if (details !== undefined) this.details = details;
   }
 }
 
@@ -27,7 +36,7 @@ const CODE_BY_STATUS: Record<number, { code: string; message: string }> = {
 
 const INTERNAL = { code: 'INTERNAL', message: 'Erro interno. Tente novamente.' };
 
-export type ErrorBody = { error: { code: string; message: string } };
+export type ErrorBody = { error: { code: string; message: string; details?: ErrorDetails } };
 
 function statusOf(exception: unknown): number | null {
   if (exception instanceof HttpException) return exception.getStatus();
@@ -39,11 +48,13 @@ function statusOf(exception: unknown): number | null {
   return null;
 }
 
-/** Converte qualquer exceção em `{ error: { code, message } }`, sem stack nem detalhes internos. */
+/** Converte qualquer exceção em `{ error: { code, message, details? } }`, sem stack nem detalhes internos. */
 export function toErrorBody(exception: unknown): { status: number; body: ErrorBody } {
   if (exception instanceof AppError) {
     const response = exception.getResponse() as { message: string };
-    return { status: exception.getStatus(), body: { error: { code: exception.code, message: response.message } } };
+    const error: ErrorBody['error'] = { code: exception.code, message: response.message };
+    if (exception.details !== undefined) error.details = { ...exception.details };
+    return { status: exception.getStatus(), body: { error } };
   }
   if (exception instanceof InvalidTransitionError) {
     return { status: 409, body: { error: { code: 'INVALID_TRANSITION', message: exception.message } } };

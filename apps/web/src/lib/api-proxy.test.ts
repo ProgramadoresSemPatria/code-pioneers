@@ -150,3 +150,11 @@ describe('resolveApiUrl', () => {
     }
   });
 });
+
+describe('buildApiHeaders: referer', () => {
+  it('não encaminha o Referer do navegador (pode carregar token de URL)', () => {
+    const incoming = new Headers({ referer: 'https://web.exemplo.com/certificado/liberar/segredo' });
+    expect(buildApiHeaders(incoming, 's3gredo').has('referer')).toBe(false);
+    expect(buildApiHeaders(incoming, undefined).has('referer')).toBe(false);
+  });
+});

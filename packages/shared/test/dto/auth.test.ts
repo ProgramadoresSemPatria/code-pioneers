@@ -45,6 +45,15 @@ describe('dto/auth', () => {
     expect(apiErrorSchema.safeParse({ error: 'm' }).success).toBe(false);
   });
 
+  it('apiErrorSchema aceita details opcional (string/número/booleano) e segue strict', () => {
+    const base = { code: 'X', message: 'm' };
+    expect(apiErrorSchema.safeParse({ error: { ...base, details: { remainingAttempts: 4, a: 'b', c: true } } }).success).toBe(true);
+    expect(apiErrorSchema.safeParse({ error: { ...base, details: {} } }).success).toBe(true);
+    expect(apiErrorSchema.safeParse({ error: { ...base, details: { x: { y: 1 } } } }).success).toBe(false);
+    expect(apiErrorSchema.safeParse({ error: { ...base, details: [1] } }).success).toBe(false);
+    expect(apiErrorSchema.safeParse({ error: { ...base, extra: 1 } }).success).toBe(false);
+  });
+
   it('normaliza e-mail (trim + minúsculas) no registro e no login', () => {
     const r = registerSchema.parse({ ...ok, email: '  Ana@Example.COM ' });
     expect(r.email).toBe('ana@example.com');

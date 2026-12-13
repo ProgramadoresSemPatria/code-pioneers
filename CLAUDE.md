@@ -46,7 +46,7 @@ docs/              adr/, architecture, team, backlog, product, ai-usage, superpo
 - Toda saída da IA passa por um schema Zod. O conteúdo do aluno vai em `<student_submission>`, como dado.
 - Mudou um prompt? Crie `<tarefa>.v2.md`; não edite o `v1`.
 - Status só muda depois de `assertTransition(...)`.
-- Erros da API: `{ "error": { "code": "CODIGO", "message": "…" } }`. Recurso de outro aluno → **404**.
+- Erros da API: `{ "error": { "code": "CODIGO", "message": "…" } }`, com `details` opcional (só escalares preenchidos no servidor, ex.: `remainingAttempts`; ADR 0024). Recurso de outro aluno → **404**.
 - Testes primeiro (TDD), ao lado do código (**exceção:** `packages/shared` guarda os testes em `packages/shared/test/`, espelhando `src/`, ADR 0011); testes de API e jobs montam o estado com `apps/api/test/factories.ts`.
 - Textos da interface em pt-BR. UI: Playwright nos 3 tamanhos + axe sem violações `serious`/`critical`.
 - Commits em Conventional Commits, em pt-BR.

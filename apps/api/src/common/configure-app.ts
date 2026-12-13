@@ -18,7 +18,9 @@ export function jsonOnly(req: Request, res: Response, next: NextFunction): void 
   if (BODY_METHODS.has(req.method) && hasBody(req) && !req.is('application/json')) {
     res
       .status(415)
-      .json({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Envie o corpo como application/json.' } });
+      .json({
+        error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Envie o corpo como application/json.' },
+      });
     return;
   }
   next();
@@ -59,6 +61,39 @@ export function resolveProxySecret(env: NodeJS.ProcessEnv = process.env): string
   return secret ? secret : undefined;
 }
 
+/**
+ * `PUBLIC_WEB_URL`: base dos links do certificado (liberação, QR do PDF). Em produção é obrigatória e
+ * em https, senão a API não sobe (issue #41): sem isso o token iria num link para localhost.
+ * Fora de produção, o padrão é http://localhost:3000. Nunca inclui o valor na mensagem.
+ */
+export function resolvePublicWebUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const url = env.PUBLIC_WEB_URL?.trim();
+  if (env.NODE_ENV === 'production') {
+    const invalid = new Error(
+      'PUBLIC_WEB_URL ausente ou inválida: em produção informe só a URL pública do web em https://, sem credenciais, query nem fragmento.',
+    );
+    if (!url) throw invalid;
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw invalid;
+    }
+    if (
+      parsed.protocol !== 'https:' ||
+      !parsed.hostname ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      throw invalid;
+    }
+    return (parsed.origin + parsed.pathname).replace(/\/+$/, '');
+  }
+  return (url || 'http://localhost:3000').replace(/\/+$/, '');
+}
+
 const sha256 = (v: string): Buffer => createHash('sha256').update(v).digest();
 
 /** Exige o header secreto do proxy do web (exceto GET /health). Comparação em tempo constante sobre hashes. */
@@ -72,7 +107,9 @@ export function requireProxySecret(secret: string) {
     const header = req.headers[PROXY_AUTH_HEADER];
     const received = typeof header === 'string' ? header : '';
     if (typeof header !== 'string' || !timingSafeEqual(sha256(received), expected)) {
-      res.status(403).json({ error: { code: 'PROXY_REQUIRED', message: 'Acesso permitido só pelo site.' } });
+      res
+        .status(403)
+        .json({ error: { code: 'PROXY_REQUIRED', message: 'Acesso permitido só pelo site.' } });
       return;
     }
     next();
@@ -85,6 +122,7 @@ export function configureApp(app: INestApplication): void {
   express.set('trust proxy', trustProxy);
   const proxySecret = resolveProxySecret();
   if (proxySecret) app.use(requireProxySecret(proxySecret));
+  resolvePublicWebUrl(); // falha cedo em produção, no boot
   app.use(noStore);
   app.use(jsonOnly);
   app.use(cookieParser());

@@ -160,3 +160,11 @@ describe('lessonViewSchema', () => {
     expect(lessonViewSchema.safeParse(v).success).toBe(false);
   });
 });
+
+describe('comprehensionSubmitSchema', () => {
+  const ok = 'Explico com as minhas palavras o que aprendi sobre o tema.';
+  it('recusa caractere nulo (o Postgres não aceita em texto)', () => {
+    expect(comprehensionSubmitSchema.safeParse({ responseText: ok }).success).toBe(true);
+    expect(comprehensionSubmitSchema.safeParse({ responseText: `${ok}\u0000` }).success).toBe(false);
+  });
+});

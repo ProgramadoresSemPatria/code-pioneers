@@ -24,7 +24,6 @@ describe('stubs de rota (T1B)', () => {
   });
 
   it.each([
-    ['post', '/enrollments/e1/finalize'],
     ['post', '/assessments/practical'],
     ['post', '/assessments/a1/retry'],
     ['post', '/assessments/interview/start'],

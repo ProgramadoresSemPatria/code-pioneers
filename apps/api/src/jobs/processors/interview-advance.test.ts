@@ -37,6 +37,9 @@ function setup(
     status?: AssessmentStatus;
     enrollmentStatus?: EnrollmentStatus;
     consistencyFlag?: boolean;
+    aiMode?: 'mock' | 'live';
+    aiModel?: string;
+    initialAiModel?: string | null;
   } = {},
 ) {
   const assessment = {
@@ -46,7 +49,7 @@ function setup(
     status: opts.status ?? 'AWAITING_AI',
     score: null as number | null,
     rubricVersion: null as string | null,
-    aiModel: null as string | null,
+    aiModel: opts.initialAiModel ?? null,
     finishedAt: null as Date | null,
   };
   const enrollmentStatus: EnrollmentStatus = opts.enrollmentStatus ?? 'ASSESSING';
@@ -59,6 +62,7 @@ function setup(
       enrollmentId: assessment.enrollmentId,
       type: assessment.type,
       status: assessment.status,
+      aiModel: assessment.aiModel,
       interviewTurns: [...turns].sort((a, b) => a.turnNo - b.turnNo),
       enrollment: {
         status: enrollmentStatus,
@@ -136,7 +140,7 @@ function setup(
     loadChallenge: vi.fn().mockReturnValue({ desafio: 'Enunciado', rubrica: RUBRICA_MD, amostras: [] }),
   } as unknown as ContentService;
 
-  const ai = new AiService({ mode: 'mock', model: 'mock' });
+  const ai = new AiService({ mode: opts.aiMode ?? 'mock', model: opts.aiModel ?? 'mock' });
   const origRun = ai.run.bind(ai);
   const runSpy = vi.spyOn(ai, 'run');
   if (opts.consistencyFlag) {
@@ -279,5 +283,76 @@ describe('createInterviewAdvance', () => {
     expect(t.assessment.score).toBeNull();
     expect(t.assessment.status).toBe('AWAITING_AI');
     expect(t.turns).toHaveLength(0);
+  });
+
+  it('matrícula em IN_PROGRESS avança normalmente e conclui (COMPLETED)', async () => {
+    const t = setup({ enrollmentStatus: 'IN_PROGRESS' });
+
+    await t.advance({ assessmentId: 'asm-int-1' });
+    expect(t.assessment.status).toBe('IN_PROGRESS');
+    expect(t.turns).toHaveLength(1);
+
+    for (let round = 1; round <= INTERVIEW_TURNS; round++) {
+      t.turns.push({
+        id: `cand-${round}`,
+        assessmentId: 'asm-int-1',
+        turnNo: t.turns.length + 1,
+        speaker: 'CANDIDATE',
+        text: `Resposta do candidato na rodada ${round}`,
+        rubricScores: null,
+      });
+      t.assessment.status = 'AWAITING_AI';
+      await t.advance({ assessmentId: 'asm-int-1' });
+    }
+
+    expect(t.assessment.status).toBe('COMPLETED');
+    expect(t.assessment.score).toBe(28);
+    expect(t.turns).toHaveLength(INTERVIEW_TURNS * 2);
+  });
+
+  it('reexecução após a 5ª resposta já avaliada usa assessment.aiModel ou ai.model (sem gravar literal mock em live)', async () => {
+    const rubric = { mastery: 4, codeConsistency: 4, depth: 4 };
+    const seedFiveScoredTurns = (turns: TurnRow[]) => {
+      for (let round = 1; round <= INTERVIEW_TURNS; round++) {
+        turns.push(
+          {
+            id: `ai-${round}`,
+            assessmentId: 'asm-int-1',
+            turnNo: round * 2 - 1,
+            speaker: 'AI',
+            text: `Pergunta ${round}`,
+            rubricScores: null,
+          },
+          {
+            id: `cand-${round}`,
+            assessmentId: 'asm-int-1',
+            turnNo: round * 2,
+            speaker: 'CANDIDATE',
+            text: `Resposta ${round}`,
+            rubricScores: rubric,
+          },
+        );
+      }
+    };
+
+    // Caso 1: reexecução em modo live sem assessment.aiModel gravado → usa ai.model
+    const tLive = setup({ aiMode: 'live', aiModel: 'claude-sonnet-4-6' });
+    seedFiveScoredTurns(tLive.turns);
+    await tLive.advance({ assessmentId: 'asm-int-1' });
+    expect(tLive.assessment.status).toBe('COMPLETED');
+    expect(tLive.assessment.aiModel).toBe('claude-sonnet-4-6');
+    expect(tLive.runSpy).not.toHaveBeenCalled();
+
+    // Caso 2: reexecução quando assessment.aiModel já está preenchido → preserva assessment.aiModel
+    const tExisting = setup({
+      aiMode: 'live',
+      aiModel: 'claude-sonnet-4-6',
+      initialAiModel: 'claude-opus-4-6',
+    });
+    seedFiveScoredTurns(tExisting.turns);
+    await tExisting.advance({ assessmentId: 'asm-int-1' });
+    expect(tExisting.assessment.status).toBe('COMPLETED');
+    expect(tExisting.assessment.aiModel).toBe('claude-opus-4-6');
+    expect(tExisting.runSpy).not.toHaveBeenCalled();
   });
 });

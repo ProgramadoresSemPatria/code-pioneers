@@ -10,6 +10,7 @@ import { interviewTurnRubricSchema, scoreInterview, type InterviewTurnRubric } f
 import { assertTransition } from '@cp/shared/transitions';
 import type { GithubClient } from '../../assessments/github.client';
 import type { ContentService } from '../../content/content.service';
+import { isWritableStatus } from '../../enrollments/module-states';
 import type { PrismaClient } from '../../prisma/prisma';
 import { AiConfigError, type AiService } from '../ai/ai.service';
 import { buildSubmission } from './practical-review';
@@ -62,6 +63,7 @@ export function createInterviewAdvance(deps: InterviewAdvanceDeps) {
         enrollmentId: true,
         type: true,
         status: true,
+        aiModel: true,
         interviewTurns: {
           orderBy: { turnNo: 'asc' },
           select: { id: true, turnNo: true, speaker: true, text: true, rubricScores: true },
@@ -83,7 +85,7 @@ export function createInterviewAdvance(deps: InterviewAdvanceDeps) {
       },
     });
 
-    if (!a || a.type !== 'INTERVIEW' || a.status !== 'AWAITING_AI' || a.enrollment.status !== 'ASSESSING') {
+    if (!a || a.type !== 'INTERVIEW' || a.status !== 'AWAITING_AI' || !isWritableStatus(a.enrollment.status)) {
       return;
     }
 
@@ -206,7 +208,7 @@ export function createInterviewAdvance(deps: InterviewAdvanceDeps) {
           status: 'COMPLETED',
           score,
           rubricVersion: lastRubricVersion ?? 'interview-score.v1',
-          aiModel: lastModel ?? 'mock',
+          aiModel: lastModel ?? a.aiModel ?? deps.ai.model,
           finishedAt: new Date(),
         },
       });

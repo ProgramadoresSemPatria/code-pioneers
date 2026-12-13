@@ -1,13 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { assessmentAcceptedSchema } from '@cp/shared/dto/assessment';
 import { assertTransition } from '@cp/shared/transitions';
-import { Prisma, type EnrollmentStatus } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { AppError } from '../common/errors';
 import { AiQueueService } from '../common/queues.module';
+import { WRITABLE_STATUSES } from '../enrollments/module-states';
 import { PrismaClient } from '../prisma/prisma';
 
 const INTERVIEW_MAX_SCORE = 35;
-const ACTIVE_ENROLLMENT: EnrollmentStatus[] = ['IN_PROGRESS', 'ASSESSING'];
 
 const notYourTurn = (): AppError =>
   new AppError(409, 'NOT_YOUR_TURN', 'Aguarde a próxima pergunta antes de responder.');
@@ -23,7 +23,7 @@ export class InterviewService {
 
   async startInterview(userId: string): Promise<{ assessmentId: string }> {
     const enrollment = await this.prisma.enrollment.findFirst({
-      where: { userId, status: { in: ACTIVE_ENROLLMENT } },
+      where: { userId, status: { in: [...WRITABLE_STATUSES] } },
       select: {
         id: true,
         assessments: {
@@ -88,7 +88,7 @@ export class InterviewService {
         where: {
           id: assessmentId,
           type: 'INTERVIEW',
-          enrollment: { userId, status: { in: ACTIVE_ENROLLMENT } },
+          enrollment: { userId, status: { in: [...WRITABLE_STATUSES] } },
         },
         select: {
           id: true,

@@ -334,5 +334,36 @@ describe('POST /assessments/interview/start (e2e)', () => {
       expect(assessmentAcceptedSchema.parse(retryRes.body)).toEqual({ assessmentId });
       expect(enqueue).toHaveBeenCalledWith('interview.advance', { assessmentId });
     });
+
+    it('matrícula em IN_PROGRESS com prático COMPLETED inicia (202) e aceita turn (202)', async () => {
+      const enrollment = await createEnrollment({ status: 'IN_PROGRESS' });
+      const cookie = await cookieFor(enrollment.userId);
+      await createCompletedAssessment(enrollment.id, 'EXAM', 18);
+      await createPracticalWithReview(enrollment.id);
+
+      const startRes = await post('/assessments/interview/start', cookie).expect(202);
+      const { assessmentId } = assessmentAcceptedSchema.parse(startRes.body);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      expect(enqueue).toHaveBeenCalledWith('interview.advance', { assessmentId });
+
+      // Simula a 1ª pergunta gerada pelo worker
+      await prisma.$transaction([
+        prisma.assessment.update({ where: { id: assessmentId }, data: { status: 'IN_PROGRESS' } }),
+        prisma.interviewTurn.create({
+          data: {
+            assessmentId,
+            turnNo: 1,
+            speaker: 'AI',
+            text: 'Explique a decisão de arquitetura do seu prático.',
+          },
+        }),
+      ]);
+
+      const turnRes = await post(`/assessments/interview/${assessmentId}/turn`, cookie)
+        .send({ text: 'Separei em módulos para isolar regras de negócio.' })
+        .expect(202);
+      expect(assessmentAcceptedSchema.parse(turnRes.body)).toEqual({ assessmentId });
+      expect(enqueue).toHaveBeenCalledTimes(2);
+    });
   });
 });

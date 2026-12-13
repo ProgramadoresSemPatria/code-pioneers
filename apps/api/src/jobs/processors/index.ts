@@ -1,6 +1,7 @@
 import type { JobMap, JobName } from '@cp/shared/queues';
 import { NotImplementedError } from '../../common/not-implemented.error';
 import { createComprehensionProcessor, type ComprehensionDeps } from './comprehension';
+import { createInterviewAdvance, type InterviewAdvanceDeps } from './interview-advance';
 import { createPracticalReview, type PracticalReviewDeps } from './practical-review';
 
 export type Processors = {
@@ -17,13 +18,14 @@ export const processors: Processors = {
   'interview.advance': notImplemented('T14'),
 };
 
-export type ProcessorDeps = ComprehensionDeps & PracticalReviewDeps;
+export type ProcessorDeps = ComprehensionDeps & PracticalReviewDeps & InterviewAdvanceDeps;
 
-/** Mapa de produção: o que já tem processor real entra aqui; o resto continua stub. */
+/** Mapa de produção: todos os processors reais da fila `ai`. */
 export function createProcessors(deps: ProcessorDeps): Processors {
   return {
     ...processors,
     'comprehension.evaluate': createComprehensionProcessor(deps),
     'practical.review': createPracticalReview(deps),
+    'interview.advance': createInterviewAdvance(deps),
   };
 }

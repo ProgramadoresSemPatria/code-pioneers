@@ -29,6 +29,7 @@ export function createComprehensionProcessor({ prisma, ai, content }: Comprehens
       where: { id: checkId },
       select: {
         status: true,
+        enrollmentId: true,
         responseText: true,
         enrollment: { select: { status: true } },
         lesson: { select: { key: true, title: true, module: { select: { trail: { select: { slug: true } } } } } },
@@ -60,10 +61,14 @@ export function createComprehensionProcessor({ prisma, ai, content }: Comprehens
 
     assertTransition('check', 'PENDING', 'DONE');
     // Só grava se ainda estiver PENDING (não sobrescreve um FAILED_AI que chegou durante a chamada)
-    // e se a matrícula não foi finalizada nesse meio-tempo: a checagem e a escrita num só UPDATE.
-    const { count } = await prisma.comprehensionCheck.updateMany({
-      where: { id: checkId, status: 'PENDING', enrollment: { status: { in: [...WRITABLE_STATUSES] } } },
-      data: { status: 'DONE', aiLevel: data.level, aiFeedback: data.feedback },
+    // e se a matrícula não foi finalizada nesse meio-tempo. O FOR SHARE espera o FOR UPDATE do
+    // finalize (um SELECT comum, como o filtro de status, não esperaria): issue #35.
+    const { count } = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Enrollment" WHERE id = ${check.enrollmentId} FOR SHARE`;
+      return tx.comprehensionCheck.updateMany({
+        where: { id: checkId, status: 'PENDING', enrollment: { status: { in: [...WRITABLE_STATUSES] } } },
+        data: { status: 'DONE', aiLevel: data.level, aiFeedback: data.feedback },
+      });
     });
     if (count === 0) await markStale(prisma, checkId);
   };

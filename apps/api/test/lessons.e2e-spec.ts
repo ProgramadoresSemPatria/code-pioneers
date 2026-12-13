@@ -532,6 +532,77 @@ describe('aulas e checagem de entendimento (e2e)', () => {
     });
   });
 
+  describe('trava do finalize (FOR UPDATE) segura as escritas da P11 (issue #35)', () => {
+    /** Segura FOR UPDATE na matrícula, dispara `during`, espera ele bloquear e só então muda o status e comita. */
+    const holdLockWhile = async (enrollmentId: string, during: () => Promise<unknown>) => {
+      let started: Promise<unknown> | undefined;
+      await getTestPrisma().$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Enrollment" WHERE id = ${enrollmentId} FOR UPDATE`;
+        let settled = false;
+        started = Promise.resolve(during()).finally(() => {
+          settled = true;
+        });
+        // Espera a escrita bloquear na nossa trava (ou terminar, se nada a segurar): só então muda o status.
+        for (let i = 0; i < 100 && !settled; i++) {
+          // pg_locks não é cacheado dentro da transação (pg_stat_activity é).
+          const waiting = await tx.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted AND pid <> pg_backend_pid()`;
+          if (waiting[0]!.n > 0) break;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        await tx.enrollment.update({ where: { id: enrollmentId }, data: { status: 'APPROVED' } });
+      }, { timeout: 20_000 });
+      return started!;
+    };
+
+    it('completedAt: a escrita espera a trava, vê APPROVED e não grava (409)', async () => {
+      const seed = await seedTrail(FS);
+      const s = await student();
+      const id = seed.fundLessons[0]!.id;
+      await call('get', `/lessons/${id}`, s.cookie).expect(200); // aquece app e pool
+      const res = (await holdLockWhile(s.id, () =>
+        call('post', `/lessons/${id}/progress`, s.cookie).send({ completed: true }),
+      )) as request.Response;
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ error: { code: 'ENROLLMENT_FINALIZED' } });
+      const row = await getTestPrisma().lessonProgress.findFirst({ where: { enrollmentId: s.id } });
+      expect(row?.completedAt ?? null).toBeNull();
+    });
+
+    it('watchedSeconds que levaria à conclusão: não grava depois da finalização', async () => {
+      const seed = await seedTrail(FS);
+      const s = await student();
+      const id = seed.fundLessons[1]!.id; // VIDEO 1000s
+      await call('get', `/lessons/${id}`, s.cookie).expect(200);
+      const res = (await holdLockWhile(s.id, () =>
+        call('post', `/lessons/${id}/progress`, s.cookie).send({ watchedSeconds: 900 }),
+      )) as request.Response;
+      expect(res.status).toBe(409);
+      const row = await getTestPrisma().lessonProgress.findFirst({ where: { enrollmentId: s.id } });
+      expect(row?.watchedSeconds ?? 0).toBe(0);
+      expect(row?.completedAt ?? null).toBeNull();
+    });
+
+    it('processor: o DONE espera a trava, vê APPROVED e o check vira FAILED_AI', async () => {
+      const seed = await seedTrail(FS);
+      const s = await student();
+      const id = seed.fundLessons[0]!.id;
+      await call('post', `/lessons/${id}/progress`, s.cookie).send({ completed: true }).expect(200);
+      const created = await call('post', `/lessons/${id}/comprehension`, s.cookie)
+        .send({ responseText: EXPLANATION })
+        .expect(202);
+      const { checkId } = comprehensionAcceptedSchema.parse(created.body);
+      const processor = createComprehensionProcessor({
+        prisma: getTestPrisma(),
+        ai: new AiService({ mode: 'mock', model: 'mock' }),
+        content: new ContentService(),
+      });
+      await holdLockWhile(s.id, () => processor({ checkId }));
+      const row = await getTestPrisma().comprehensionCheck.findUniqueOrThrow({ where: { id: checkId } });
+      expect(row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
+    });
+  });
+
   it('respostas de /lessons e /comprehension nunca são cacheáveis (no-store)', async () => {
     const seed = await seedTrail(FS);
     const s = await student();

@@ -157,6 +157,20 @@ export class LessonsService {
     });
   }
 
+  /**
+   * `SELECT ... FOR SHARE` na matrícula: espera o `FOR UPDATE` do finalize (ADR 0019) e, já com a
+   * trava, relê o status. Finalizada nesse meio-tempo → 409, sem gravar. Vários FOR SHARE convivem.
+   */
+  private async lockEnrollmentForWrite(
+    tx: Pick<PrismaClient, '$queryRaw'>,
+    enrollmentId: string,
+  ): Promise<void> {
+    const rows = await tx.$queryRaw<{ status: string }[]>`
+      SELECT status::text AS status FROM "Enrollment" WHERE id = ${enrollmentId} FOR SHARE`;
+    const status = rows[0]?.status;
+    if (status === undefined || !isWritableStatus(status)) throw finalized();
+  }
+
   async saveProgress(
     userId: string,
     lessonId: string,
@@ -164,8 +178,9 @@ export class LessonsService {
   ): Promise<{ completed: boolean }> {
     const { enrollmentId, lesson } = await this.access(userId, lessonId, 'write');
     const where = { enrollmentId, lessonId: lesson.id };
-    // As escritas que mudam a nota repetem a trava de status: uma finalização entre o access() e
-    // aqui não deixa o progresso subir. O insert só cria a linha zerada, sem efeito na nota.
+    // As escritas que mudam a nota repetem a trava de status e correm sob FOR SHARE na matrícula
+    // (issue #35): o filtro por status sozinho é um SELECT comum e não espera o FOR UPDATE do finalize.
+    // O insert só cria a linha zerada, sem efeito na nota.
     const writable = { enrollment: { status: { in: [...WRITABLE_STATUSES] } } };
     // O servidor não confia no cliente: nunca passa da duração da aula.
     const watched =
@@ -180,9 +195,12 @@ export class LessonsService {
       skipDuplicates: true,
     });
     if (watched > 0) {
-      await this.prisma.lessonProgress.updateMany({
-        where: { ...where, ...writable, watchedSeconds: { lt: watched } },
-        data: { watchedSeconds: watched },
+      await this.prisma.$transaction(async (tx) => {
+        await this.lockEnrollmentForWrite(tx, enrollmentId);
+        await tx.lessonProgress.updateMany({
+          where: { ...where, ...writable, watchedSeconds: { lt: watched } },
+          data: { watchedSeconds: watched },
+        });
       });
     }
 
@@ -195,9 +213,12 @@ export class LessonsService {
         ? row.watchedSeconds * WATCHED_DEN >= lesson.durationSec * WATCHED_NUM
         : input.completed === true;
     if (done && row.completedAt === null) {
-      await this.prisma.lessonProgress.updateMany({
-        where: { ...where, ...writable, completedAt: null },
-        data: { completedAt: new Date() },
+      await this.prisma.$transaction(async (tx) => {
+        await this.lockEnrollmentForWrite(tx, enrollmentId);
+        await tx.lessonProgress.updateMany({
+          where: { ...where, ...writable, completedAt: null },
+          data: { completedAt: new Date() },
+        });
       });
     }
     return lessonProgressResultSchema.parse({ completed: done || row.completedAt !== null });

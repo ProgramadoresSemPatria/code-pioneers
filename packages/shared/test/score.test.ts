@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DISTINCTION_SCORE,
+  MAX_TOTAL,
+  PASS_SCORE,
   STAGE_MAX,
   STAGE_MIN,
   certLevelSchema,
@@ -303,5 +306,28 @@ describe('não finitos, contagens e rubricas (ADR 0013)', () => {
     const semCampo = { ...turn, codeConsistency: undefined } as never;
     expect(() => scoreInterview([semCampo])).toThrow(RangeError);
     expect(() => scoreInterview([semCampo])).toThrow(/codeConsistency/);
+  });
+
+  it('MAX_TOTAL é a soma dos máximos e os limiares de nível valem nas bordas', () => {
+    expect(MAX_TOTAL).toBe(100);
+    expect(MAX_TOTAL).toBe(Object.values(STAGE_MAX).reduce((a, b) => a + b, 0));
+    expect(PASS_SCORE).toBe(70);
+    expect(DISTINCTION_SCORE).toBe(85);
+    // todas as etapas acima dos mínimos, na mesma proporção entre o mínimo e o máximo; só o total varia
+    const at = (total: number) => {
+      const minSum = Object.values(STAGE_MIN).reduce((x, y) => x + y, 0);
+      const f = (total - minSum) / (MAX_TOTAL - minSum);
+      const pick = (k: keyof typeof STAGE_MAX) => STAGE_MIN[k] + (STAGE_MAX[k] - STAGE_MIN[k]) * f;
+      return computeFinalScore({
+        exam: pick('exam'),
+        practical: pick('practical'),
+        interview: pick('interview'),
+        tracking: pick('tracking'),
+      });
+    };
+    expect(at(PASS_SCORE - 0.1).level).toBe(null);
+    expect(at(PASS_SCORE).level).toBe('approved');
+    expect(at(DISTINCTION_SCORE - 0.1).level).toBe('approved');
+    expect(at(DISTINCTION_SCORE).level).toBe('distinction');
   });
 });

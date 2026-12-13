@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { releaseViewSchema, type ReleaseViewDto } from '@cp/shared/dto/result';
 import { CROCKFORD } from '@cp/shared/public-code';
+import { resolvePublicWebUrl } from '../common/configure-app';
 import { AppError } from '../common/errors';
 import { IntegrityService } from '../integrity/integrity.service';
 import { Prisma } from '@prisma/client';
@@ -118,11 +119,7 @@ export async function createRelease(
     },
   });
 
-  const baseUrl = (
-    opts.publicWebUrl ??
-    process.env.PUBLIC_WEB_URL ??
-    'http://localhost:3000'
-  ).replace(/\/+$/, '');
+  const baseUrl = (opts.publicWebUrl ?? resolvePublicWebUrl()).replace(/\/+$/, '');
 
   return releaseViewSchema.parse({
     url: `${baseUrl}/certificado/liberar/${token}`,

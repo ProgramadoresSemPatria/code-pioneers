@@ -45,7 +45,7 @@ Para conferir o build no seu computador: `docker build -f apps/api/Dockerfile .`
 | `COOKIE_SECURE`                                    |  ✓  |      | P08       | `true` em produção.                                                                                                                                                                                           |
 | `TRUST_PROXY`                                      |  ✓  |      | P08       | Número de proxies na frente da API.                                                                                                                                                                           |
 | `PROXY_SHARED_SECRET`                              |  ✓  |  ✓*  | #12       | Header secreto `x-proxy-auth` do proxy do web (ADR 0020). Obrigatória em produção (mín. 32 caracteres; `openssl rand -hex 32`); a api não sobe sem ela. *Na Vercel (web), mesmo valor, nunca `NEXT_PUBLIC_*`. |
-| `PUBLIC_WEB_URL`                                   |  ✓  |  ✓   | P24       | Links do certificado e QR code.                                                                                                                                                                               |
+| `PUBLIC_WEB_URL`                                   |  ✓  |      | #41      | Links do certificado (liberação e QR do PDF). Obrigatória em produção, em https (sem barra final); a api não sobe sem ela. Só a api lê; o jobs não. |
 | `VARIANT_SECRET`                                   |  ✓  |      | P24       | HMAC da seed da variante da prova.                                                                                                                                                                            |
 | `CERT_SIGNING_PRIVATE_KEY` · `CERT_SIGNING_KEY_ID` |  ✓  |      | P24       | Assinatura Ed25519 do certificado, feita no request da api (ADR 0010). Só a api tem a chave. Gere com `pnpm keys:generate`, na sua máquina.                                                                   |
 | `IP_HASH_SALT`                                     |  ✓  |      | P24       | Hash do IP no log de verificação.                                                                                                                                                                             |
@@ -81,7 +81,7 @@ No log do serviço `jobs` deve aparecer `job system.ping #<id> concluído: pong`
 
 - **Root do projeto:** `apps/web` (monorepo pnpm; o build roda a partir desse diretório).
 - **`API_URL`:** configurada pelo humano no painel da Vercel, com a URL do serviço `api`. Não vai para o repositório.
-- **`PUBLIC_WEB_URL`:** URL de produção do web. Preencher quando o domínio estiver definido.
+- **`PUBLIC_WEB_URL`:** URL de produção do web, em https. Obrigatória: vai na **api** (Railway), não no web, e a api não sobe sem ela (issue #41). Preencher quando o domínio estiver definido; sem isso o deploy da api falha de propósito.
 - **Encaminhamento:** `apps/web/src/proxy.ts` cuida de `/api/*` e `/.well-known/*`, reescrevendo para `API_URL` com o header `x-proxy-auth` (valor de `PROXY_SHARED_SECRET`, só no servidor; um `x-proxy-auth` vindo do navegador é descartado). O `next.config.ts` só valida a `API_URL`. O navegador só conversa com o domínio do web.
 - **`PROXY_SHARED_SECRET` (web):** defina no painel da Vercel (Production e Preview), com o mesmo valor da api e sem prefixo `NEXT_PUBLIC_`. Sem ele o web encaminha sem o header e a API em produção responde 403 `PROXY_REQUIRED`. Redeploy depois de definir.
 

@@ -8,9 +8,9 @@
 python content/data-engineer/gabarito/gerar_amostra.py
 ```
 
-O gerador usa a seed fixa `27` e só `random.random()`, então a saída é idêntica a cada execução (confira os hashes abaixo). Tudo é sintético: nomes inventados, e-mails em `example.com`/`example.org`, telefones com DDD `00` e documentos iniciados em `000.000.`.
+O gerador usa a seed fixa `27` e só `random.random()`, então a saída é idêntica a cada execução (confira os hashes abaixo). Tudo é sintético: nomes inventados, e-mails em `example.com`/`example.org`, telefones com DDD `00` e documentos iniciados em `000.000.` com dígito verificador inválido (o gerador falha se algum passar como CPF válido).
 
-- `pedidos_sujos.csv`: SHA-256 `3a0235cdfad56f1623873f5c445f574c52f5651405bc2ed56ea3fc4a40a31314`
+- `pedidos_sujos.csv`: SHA-256 `0bd830db1e50f0d94d6b57147c20b318ceefba641f31bbe881eda186211202f3`
 - `produtos.csv`: SHA-256 `d2fd896586af4ab71af58a613b3fd9615ed82aa115406a5505aa26aeb36e7f76`
 
 ## Formato

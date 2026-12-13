@@ -8,7 +8,7 @@ Só biblioteca padrão. A saída é reprodutível byte a byte: o gerador usa ape
 (Mersenne Twister, estável entre versões do Python) e nunca lê o relógio.
 
 Tudo é inventado: nomes, e-mails (example.com/example.org), telefones com DDD "00" e documentos
-iniciados em 000.000. Nenhum dado real.
+iniciados em 000.000. com dígito verificador inválido (nunca um CPF válido). Nenhum dado real.
 """
 import csv
 import hashlib
@@ -126,6 +126,28 @@ def sem_acento(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
 
 
+def cpf_valido(documento: str) -> bool:
+    """True se os 11 dígitos formam um CPF com dígitos verificadores corretos."""
+    d = re.sub(r"\D", "", documento)
+    if len(d) != 11 or d == d[0] * 11:
+        return False
+    for n in (9, 10):
+        dv = sum(int(d[k]) * (n + 1 - k) for k in range(n)) * 10 % 11 % 10
+        if dv != int(d[n]):
+            return False
+    return True
+
+
+def documento_ficticio(i: int) -> str:
+    """Documento 000.000.iii-DD com dígito verificador sempre errado: nunca é um CPF válido."""
+    base = f"000.000.{i:03d}"
+    for dv in ("00", "01"):          # cada base tem um único DV válido; se "00" for o válido, "01" não é
+        documento = f"{base}-{dv}"
+        if not cpf_valido(documento):
+            return documento
+    raise AssertionError(base)
+
+
 def montar_clientes(n: int):
     clientes = []
     for i in range(1, n + 1):
@@ -135,7 +157,7 @@ def montar_clientes(n: int):
             "nome": nome,
             "email": f"{slug}.{i}@{'example.com' if i % 2 else 'example.org'}",
             "telefone": f"(00) 90000-{i:04d}",          # DDD "00" não existe: telefone fictício
-            "documento": f"000.000.{i:03d}-00",         # prefixo 000.000.: documento fictício
+            "documento": documento_ficticio(i),         # prefixo 000.000. e DV inválido: documento fictício
             "cidade": pick(CIDADES),
         })
     return clientes
@@ -363,6 +385,9 @@ def censo(linhas):
 def principal():
     AMOSTRAS.mkdir(exist_ok=True)
     linhas, validos = gerar()
+    i_doc = COLUNAS.index("cliente_documento")
+    cpfs = sorted({x["campos"][i_doc] for x in linhas if len(x["campos"]) > i_doc and cpf_valido(x["campos"][i_doc])})
+    assert not cpfs, f"documentos fictícios que passam como CPF válido: {cpfs}"
     escrever_csv(AMOSTRAS / "pedidos_sujos.csv", COLUNAS, [x["campos"] for x in linhas])
     escrever_csv(
         AMOSTRAS / "produtos.csv", ["sku", "nome", "categoria", "preco_lista"],
@@ -383,7 +408,8 @@ def principal():
           "```bash\npython content/data-engineer/gabarito/gerar_amostra.py\n```\n",
           f"O gerador usa a seed fixa `{SEED}` e só `random.random()`, então a saída é idêntica a cada execução "
           "(confira os hashes abaixo). Tudo é sintético: nomes inventados, e-mails em `example.com`/`example.org`, "
-          "telefones com DDD `00` e documentos iniciados em `000.000.`.\n",
+          "telefones com DDD `00` e documentos iniciados em `000.000.` com dígito verificador inválido "
+          "(o gerador falha se algum passar como CPF válido).\n",
           f"- `pedidos_sujos.csv`: SHA-256 `{sha256(AMOSTRAS / 'pedidos_sujos.csv')}`\n"
           f"- `produtos.csv`: SHA-256 `{sha256(AMOSTRAS / 'produtos.csv')}`\n",
           "## Formato\n",

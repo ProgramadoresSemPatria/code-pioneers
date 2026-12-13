@@ -1,6 +1,6 @@
 # Amostras do desafio: pedidos da Lume Mercado
 
-Dados **100% sintéticos**, gerados para este desafio. A **Lume Mercado** é uma loja fictícia: os nomes são inventados, os e-mails usam os domínios reservados `example.com` e `example.org`, os telefones têm DDD `00` e os documentos começam em `000.000.`. Nenhuma pessoa real aparece aqui.
+Dados **100% sintéticos**, gerados para este desafio. A **Lume Mercado** é uma loja fictícia: os nomes são inventados, os e-mails usam os domínios reservados `example.com` e `example.org`, os telefones têm DDD `00` e os documentos começam em `000.000.` e têm dígito verificador inválido, ou seja, nenhum é um CPF válido. Nenhuma pessoa real aparece aqui.
 
 ## O que tem aqui
 

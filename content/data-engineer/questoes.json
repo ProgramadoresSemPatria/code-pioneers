@@ -1,0 +1,304 @@
+{
+  "questions": [
+    {
+      "key": "fund-q01",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Na modelagem dimensional, o que a granularidade (grão) de uma tabela fato define?",
+      "options": [
+        "O que uma linha da fato representa, como \"um item de um pedido\"",
+        "Quantas tabelas de dimensão podem se ligar à fato ao mesmo tempo numa consulta",
+        "Com que frequência a fato é recarregada pelo pipeline de dados",
+        "O nível de normalização exigido das tabelas de dimensão em volta"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q02",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Por que as dimensões de um esquema estrela usam chaves substitutas (surrogate keys) em vez da chave natural, como o e-mail do cliente?",
+      "options": [
+        "Porque o banco não aceita a restrição UNIQUE em colunas de texto, como é o caso do e-mail",
+        "Porque a chave natural precisa ser apagada da dimensão depois da carga",
+        "Porque a chave natural pode mudar ou ser reaproveitada, e a fato quebraria",
+        "Porque chaves numéricas dispensam as chaves estrangeiras entre fato e dimensão"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q03",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Qual é a principal diferença entre o GROUP BY e uma window function (função de janela) em SQL?",
+      "options": [
+        "A window function só opera sobre colunas numéricas, enquanto o GROUP BY aceita colunas de qualquer tipo",
+        "A window function não colapsa as linhas; o GROUP BY reduz cada grupo a uma linha",
+        "O GROUP BY é calculado depois do ORDER BY; a window function é calculada antes do WHERE",
+        "A window function só pode ser usada dentro de uma CTE; o GROUP BY pode ser usado em qualquer consulta"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q04",
+      "moduleKey": "fundamentos",
+      "difficulty": "EASY",
+      "statement": "Uma checagem de qualidade de dados foi escrita como uma consulta SQL, seguindo o padrão \"uma regra, uma consulta\". Quando essa checagem passa?",
+      "options": [
+        "Quando a consulta devolve uma única linha com a contagem total de linhas da tabela",
+        "Quando a consulta devolve todas as linhas da tabela sem nenhum valor NULL",
+        "Quando a consulta termina sem erro de sintaxe, seja qual for o resultado devolvido",
+        "Quando a consulta devolve zero linhas, pois ela lista as que violam a regra"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q05",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "A fato de vendas da Lume tem o grão \"um item de um pedido\". Alguém acrescenta a coluna valor_frete, copiando o frete do pedido em cada item. O que acontece ao somar essa coluna?",
+      "options": [
+        "O frete de um pedido com vários itens entra uma vez por item e infla o total",
+        "O banco recusa a soma, porque a nova coluna viola a chave primária composta da fato",
+        "A soma sai correta, porque cada pedido continua tendo um único valor de frete",
+        "O frete dos pedidos com um só item deixa de ser contado na soma"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q06",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Para listar os 2 produtos mais vendidos de cada categoria, um analista escreve WHERE ROW_NUMBER() OVER (PARTITION BY categoria ORDER BY faturamento DESC) <= 2. O que acontece?",
+      "options": [
+        "Funciona, mas devolve só 2 linhas no total; é preciso trocar ROW_NUMBER por RANK para respeitar as categorias",
+        "Funciona, mas ignora o PARTITION BY; é preciso mover a partição para um GROUP BY",
+        "Dá erro, porque a janela é calculada depois do WHERE; calcula-se numa CTE e filtra-se por fora",
+        "Dá erro por falta de agrupamento; basta trocar o WHERE por HAVING na mesma consulta"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q07",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Uma checagem de integridade usa WHERE sku NOT IN (SELECT sku FROM ...) e devolve zero linhas, embora exista um SKU órfão no staging. Qual é a causa mais provável?",
+      "options": [
+        "O NOT IN diferencia maiúsculas de minúsculas e por isso ignora os SKUs escritos em caixa baixa",
+        "O staging não tem chave primária, e o NOT IN precisa de uma para comparar",
+        "A subconsulta devolve linhas demais, e o NOT IN só compara as primeiras mil",
+        "A lista da subconsulta contém um NULL, e com ele o NOT IN nunca é verdadeiro"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q08",
+      "moduleKey": "fundamentos",
+      "difficulty": "MEDIUM",
+      "statement": "Numa carga de pedidos, cada checagem de qualidade recebe uma severidade. Qual destas regras deveria ser bloqueante, e não apenas de alerta?",
+      "options": [
+        "Cidade do cliente vazia em 3% das linhas do arquivo recebido",
+        "Duas linhas com a mesma chave (pedido_id, item_seq)",
+        "E-mail do cliente ausente em alguns dos pedidos",
+        "Observação do pedido com mais de 200 caracteres"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q09",
+      "moduleKey": "fundamentos",
+      "difficulty": "HARD",
+      "statement": "SELECT SUM(v.valor_total) FROM vendas v JOIN pagamentos p ON p.pedido_id = v.pedido_id roda sem erro, mas o total sai maior que a soma das vendas. Pedidos têm vários itens e podem ter várias parcelas. Qual correção resolve mantendo o JOIN?",
+      "options": [
+        "Trocar o JOIN por LEFT JOIN, para manter também os pedidos sem pagamento",
+        "Trocar SUM(v.valor_total) por SUM(DISTINCT v.valor_total) para tirar as repetições",
+        "Agregar os pagamentos numa CTE, com uma linha por pedido_id, e só então fazer o JOIN",
+        "Acrescentar ORDER BY pedido_id, para cada item casar com uma única parcela"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "fund-q10",
+      "moduleKey": "fundamentos",
+      "difficulty": "HARD",
+      "statement": "Dois produtos da categoria casa empatam em 2º lugar no faturamento. A consulta do \"top 2\" usa ROW_NUMBER() OVER (PARTITION BY categoria ORDER BY faturamento DESC) e filtra posicao <= 2 por fora. O que acontece?",
+      "options": [
+        "Os dois empatados recebem a posição 2, e o top 2 da categoria passa a ter três linhas",
+        "Um dos empatados some do top 2 sem aviso, escolhido de forma arbitrária pelo banco de dados",
+        "A consulta falha, porque ROW_NUMBER não aceita valores repetidos no ORDER BY",
+        "Os dois empatados recebem a posição 3, e nenhum deles aparece no top 2"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q01",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "O que significa dizer que uma carga de dados é idempotente?",
+      "options": [
+        "Ela processa só as linhas novas ou alteradas desde a última execução bem-sucedida",
+        "Ela nunca falha, porque repete cada passo automaticamente até dar certo",
+        "Executá-la uma ou várias vezes com a mesma entrada deixa o banco exatamente no mesmo estado",
+        "Ela grava todas as linhas do arquivo, inclusive as rejeitadas, para não perder nada"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q02",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "Qual é a diferença entre ETL e ELT?",
+      "options": [
+        "No ETL o dado é transformado antes de carregar; no ELT vai quase cru ao staging e é transformado no banco",
+        "No ETL a carga é sempre incremental; no ELT a carga é sempre completa, relendo a origem inteira a cada execução",
+        "O ETL só funciona com arquivos CSV; o ELT só funciona quando a origem é um banco relacional",
+        "No ETL as regras de limpeza ficam em SQL; no ELT ficam em código Python, fora do banco"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q03",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "Num orquestrador de pipelines, o que o DAG representa?",
+      "options": [
+        "A lista de alertas do pipeline, ordenada pela severidade e pelo responsável de cada um",
+        "O histórico de execuções, com uma linha por tentativa de cada tarefa",
+        "O esquema do banco de destino, com as tabelas fato e dimensão",
+        "As tarefas e suas dependências, sem ciclos: o que termina antes do quê"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q04",
+      "moduleKey": "nivel-1",
+      "difficulty": "EASY",
+      "statement": "Uma execução do pipeline de pedidos leu zero linhas, gravou zero linhas e não lançou nenhuma exceção. Como ela deve ser tratada?",
+      "options": [
+        "Como sucesso, porque nenhuma exceção foi lançada durante toda a execução do pipeline",
+        "Como falha, ou no mínimo alerta, porque zero linhas lidas quase nunca é normal",
+        "Como sucesso, desde que a duração tenha ficado abaixo da média das anteriores",
+        "Como falha só se a tabela de destino também estiver completamente vazia"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q05",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "Uma carga usa INSERT ... ON CONFLICT (pedido_id, item_seq) DO UPDATE, mas a tabela de destino foi criada sem PRIMARY KEY e sem UNIQUE. O que acontece no PostgreSQL?",
+      "options": [
+        "O comando roda como um INSERT puro e duplica as linhas a cada reexecução",
+        "O comando roda, mas atualiza todas as linhas da tabela de destino a cada conflito encontrado",
+        "O banco recusa o comando, porque precisa de PRIMARY KEY ou UNIQUE nessas colunas",
+        "O banco cria sozinho um índice único em (pedido_id, item_seq) e segue a carga"
+      ],
+      "answer": 2,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q06",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "A regra de limpeza \"data no futuro\" chama date.today() dentro da própria função. Qual é o problema dessa escolha?",
+      "options": [
+        "A função fica lenta, porque date.today() consulta um servidor de horário externo a cada linha processada",
+        "A função passa a aceitar datas no formato mês/dia, além do formato dia/mês",
+        "A função deixa de rejeitar datas no futuro quando roda depois da meia-noite",
+        "A função deixa de ser determinística: o mesmo dado dá outro resultado em outro dia"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q07",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "Numa carga incremental, a nova marca-d'água é gravada no início da execução, antes de ler os dados, e a carga falha no meio. O que acontece na rodada seguinte?",
+      "options": [
+        "Ela relê tudo desde o início, porque a falha apaga a marca anterior",
+        "Ela pula os dados que nunca chegaram ao destino, porque começa a ler a partir da marca nova",
+        "Ela repete só as linhas que falharam, porque o upsert registra as que faltaram",
+        "Ela também falha, porque a marca não pode ficar à frente dos dados do destino"
+      ],
+      "answer": 1,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q08",
+      "moduleKey": "nivel-1",
+      "difficulty": "MEDIUM",
+      "statement": "Pelo contrato de dados do export de pedidos, qual destas mudanças é compatível, ou seja, não quebra quem consome o dado?",
+      "options": [
+        "Renomear a coluna valor_total para valor",
+        "Passar a permitir nulo na coluna data_pedido",
+        "Mudar o tipo de pedido_id de inteiro para texto",
+        "Acrescentar uma nova coluna opcional canal_venda"
+      ],
+      "answer": 3,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q09",
+      "moduleKey": "nivel-1",
+      "difficulty": "HARD",
+      "statement": "A marca-d'água está em 10h00 e a carga lê updated_at > marca. Um pedido aparece na origem com updated_at = 9h30, porque a transação dele demorou a confirmar. O que acontece e qual é a defesa?",
+      "options": [
+        "Ele nunca entra; a defesa é ler com >= e uma folga antes da marca, e o upsert absorve as repetições",
+        "Ele é lido normalmente, porque o upsert compara a chave do pedido e não a sua data de atualização na origem",
+        "Ele nunca entra; a defesa é apagar a tabela de controle a cada rodada para a marca recomeçar",
+        "Ele só entra num backfill; a defesa é trocar a carga incremental por uma carga completa diária"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    },
+    {
+      "key": "n1-q10",
+      "moduleKey": "nivel-1",
+      "difficulty": "HARD",
+      "statement": "Uma carga incremental lê as linhas com updated_at >= marca e, no fim, grava como nova marca o max(updated_at) da origem naquele momento. Linhas continuam chegando durante a leitura. Qual é o risco?",
+      "options": [
+        "Linhas que chegaram durante a leitura ficam abaixo da nova marca e se perdem; fixe o teto antes de ler",
+        "A carga deixa de ser idempotente, porque o upsert passa a duplicar as linhas que estão na fronteira da marca",
+        "Registros apagados na origem voltam a aparecer no destino na rodada seguinte da carga incremental",
+        "A marca anda para trás, e a rodada seguinte relê a tabela de origem inteira desde o começo"
+      ],
+      "answer": 0,
+      "source": "AI",
+      "reviewed": true
+    }
+  ]
+}

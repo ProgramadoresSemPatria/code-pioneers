@@ -75,4 +75,4 @@ Cada critério recebe uma nota de 0 a 5 a partir do que está visível no códig
 - **Testes:** testes das regras de limpeza e das checagens de qualidade, e da idempotência.
 - **README:** como rodar, decisões justificadas e o relatório de uma execução.
 
-Depois, a entrevista parte do **seu** código. Espere perguntas sobre **modelagem** (por que essas tabelas e esse grão), **idempotência** (o que acontece se a carga falhar no meio e for repetida) e **qualidade de dados** (como você decidiu o que rejeitar e como saberia que algo saiu errado).
+Depois, a entrevista parte do seu código.

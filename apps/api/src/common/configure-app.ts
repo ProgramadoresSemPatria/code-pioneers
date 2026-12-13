@@ -31,7 +31,7 @@ export function noStore(req: Request, res: Response, next: NextFunction): void {
     req.path.startsWith('/enrollments/') ||
     req.path.startsWith('/lessons/') ||
     req.path.startsWith('/comprehension/') ||
-    req.path === '/admin/users/recovery-code' ||
+    req.path.startsWith('/admin/') ||
     req.path === '/certificates/release' ||
     req.path.startsWith('/verify/')
   ) {

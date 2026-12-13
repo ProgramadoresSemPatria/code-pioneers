@@ -30,7 +30,6 @@ describe('stubs de rota (T1B)', () => {
     ['post', '/assessments/a1/retry'],
     ['post', '/assessments/interview/start'],
     ['post', '/assessments/interview/a1/turn'],
-    ['post', '/admin/certificates/TLFS26-AAAA-AAAA-AAAA/revoke'],
   ] as const)('%s %s → 501', async (method, path) => {
     await request(http)[method](path).expect(501);
   });

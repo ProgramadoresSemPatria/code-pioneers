@@ -2,6 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { JwtService } from '@nestjs/jwt';
 import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -400,6 +401,111 @@ describe('GET /verify/:code (e2e)', () => {
       }
       const over = await call(`/certificates/${publicCode}/pdf`, throttleIp).expect(429);
       expect(errorCode(over)).toBe('TOO_MANY_REQUESTS');
+    });
+  });
+
+  describe('POST /admin/certificates/:code/revoke', () => {
+    const cookieFor = async (userId: string, role: 'STUDENT' | 'ADMIN'): Promise<string> => {
+      const token = await app
+        .get(JwtService)
+        .signAsync({ sub: userId, role, sv: 0 }, { algorithm: 'HS256', expiresIn: '1h' });
+      return `cp_session=${token}`;
+    };
+
+    const postRevoke = (path: string, cookie?: string, ip = nextIp()) => {
+      const r = request(http).post(path).set('X-Forwarded-For', ip);
+      return cookie ? r.set('Cookie', cookie) : r;
+    };
+
+    it('sem sessão → 401; logado como STUDENT → 403 (Foco 5)', async () => {
+      const { publicCode } = await seedSignedCertificate();
+      const student = await createUser({ role: 'STUDENT' });
+      const studentCookie = await cookieFor(student.id, 'STUDENT');
+
+      const unauth = await postRevoke(`/admin/certificates/${publicCode}/revoke`)
+        .send({ reason: 'Plágio confirmado na auditoria' })
+        .expect(401);
+      expect(errorCode(unauth)).toBe('UNAUTHORIZED');
+
+      const forbidden = await postRevoke(`/admin/certificates/${publicCode}/revoke`, studentCookie)
+        .send({ reason: 'Plágio confirmado na auditoria' })
+        .expect(403);
+      expect(errorCode(forbidden)).toBe('FORBIDDEN');
+    });
+
+    it('ADMIN com reason inválido → 400; código inválido → 400 INVALID_CODE; inexistente → 404 NOT_FOUND', async () => {
+      const { publicCode } = await seedSignedCertificate();
+      const admin = await createUser({ role: 'ADMIN' });
+      const adminCookie = await cookieFor(admin.id, 'ADMIN');
+
+      const shortReason = await postRevoke(`/admin/certificates/${publicCode}/revoke`, adminCookie)
+        .send({ reason: 'abc' })
+        .expect(400);
+      expect(errorCode(shortReason)).toBe('VALIDATION_ERROR');
+
+      const nulReason = await postRevoke(`/admin/certificates/${publicCode}/revoke`, adminCookie)
+        .send({ reason: 'Motivo com nulo\u0000' })
+        .expect(400);
+      expect(errorCode(nulReason)).toBe('VALIDATION_ERROR');
+
+      const badCode = await postRevoke('/admin/certificates/invalido/revoke', adminCookie)
+        .send({ reason: 'Motivo válido com mais de 5 chars' })
+        .expect(400);
+      expect(errorCode(badCode)).toBe('INVALID_CODE');
+
+      const missing = generatePublicCode('TLFS26', () => randomBytes(11));
+      const notFound = await postRevoke(`/admin/certificates/${missing}/revoke`, adminCookie)
+        .send({ reason: 'Motivo válido com mais de 5 chars' })
+        .expect(404);
+      expect(errorCode(notFound)).toBe('NOT_FOUND');
+    });
+
+    it('ADMIN revoga certificado e matrícula, reflete no /verify e no /pdf, e 2ª revogação → 409', async () => {
+      const { publicCode, enrollment } = await seedSignedCertificate();
+      const admin = await createUser({ role: 'ADMIN' });
+      const adminCookie = await cookieFor(admin.id, 'ADMIN');
+      const reason = 'Violação grave comprovada na revisão técnica';
+
+      const res = await postRevoke(`/admin/certificates/${publicCode.toLowerCase()}/revoke`, adminCookie)
+        .send({ reason })
+        .expect(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body).toEqual({ code: publicCode, status: 'REVOKED' });
+
+      const certDb = await prisma.certificate.findUniqueOrThrow({ where: { publicCode } });
+      expect(certDb.status).toBe('REVOKED');
+      expect(certDb.revokedReason).toBe(reason);
+
+      const enrollmentDb = await prisma.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } });
+      expect(enrollmentDb.status).toBe('REVOKED');
+
+      // /verify reflete REVOKED com motivo e assinatura continua válida (payload não foi adulterado)
+      const verifyRes = await call(`/verify/${publicCode}`).expect(200);
+      const verifyBody = verifyResponseSchema.parse(verifyRes.body);
+      expect(verifyBody.status).toBe('REVOKED');
+      expect(verifyBody.revokedReason).toBe(reason);
+      expect(verifyBody.signatureValid).toBe(true);
+
+      // /pdf passa a gerar o documento com REVOGADO
+      const pdfRes = await call(`/certificates/${publicCode}/pdf`)
+        .buffer(true)
+        .parse((r: request.Response, cb: (err: Error | null, body: Buffer) => void) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (chunk: Buffer | string) => {
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          });
+          r.on('end', () => cb(null, Buffer.concat(chunks)));
+          r.on('error', (err: Error) => cb(err, Buffer.alloc(0)));
+        })
+        .expect(200);
+      const doc = await PDFDocument.load(pdfRes.body as Buffer);
+      expect(doc.getSubject()).toContain('REVOGADO');
+
+      // Segunda revogação → 409 ALREADY_REVOKED
+      const again = await postRevoke(`/admin/certificates/${publicCode}/revoke`, adminCookie)
+        .send({ reason: 'Tentativa repetida de revogação' })
+        .expect(409);
+      expect(errorCode(again)).toBe('ALREADY_REVOKED');
     });
   });
 });

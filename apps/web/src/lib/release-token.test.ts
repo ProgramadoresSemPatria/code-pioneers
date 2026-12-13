@@ -37,7 +37,7 @@ describe('sessionStorage do token', () => {
   it('guarda e consome uma vez só (apaga ao ler)', () => {
     const s = fakeStore();
     expect(stashReleaseToken(token, s)).toBe(true);
-    expect(JSON.parse(s.data.get(RELEASE_TOKEN_KEY) ?? '').t).toBe(token);
+    expect((JSON.parse(s.data.get(RELEASE_TOKEN_KEY) ?? '') as { t: string }).t).toBe(token);
     expect(takeReleaseToken(s)).toBe(token);
     expect(s.data.size).toBe(0);
     expect(takeReleaseToken(s)).toBeNull();

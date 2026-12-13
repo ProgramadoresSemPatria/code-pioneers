@@ -36,9 +36,8 @@ function gemini(response: FakeResponse) {
   const client = { models: { generateContent } } as unknown as GeminiClient;
   const svc = new AiService({
     mode: 'live',
-    provider: 'gemini',
     model: 'gemini-flash-latest',
-    geminiClient: client,
+    client: client,
   });
   return { svc, generateContent };
 }
@@ -61,7 +60,7 @@ interface SentParams {
   };
 }
 
-describe('AiService (live, provedor gemini)', () => {
+describe('AiService (live, Gemini)', () => {
   it('envia prompt v1 interpolado, <student_submission> seguro, JSON Schema e thinking por tarefa', async () => {
     const { svc, generateContent } = gemini(ok({ level: 4, feedback: 'Boa explicação.' }));
 
@@ -185,9 +184,8 @@ describe('AiService (live, provedor gemini)', () => {
     const generateContent = vi.fn().mockRejectedValue(new Error('429 RESOURCE_EXHAUSTED'));
     const svc = new AiService({
       mode: 'live',
-      provider: 'gemini',
-      model: 'gemini-flash-latest',
-      geminiClient: { models: { generateContent } },
+        model: 'gemini-flash-latest',
+      client: { models: { generateContent } },
     });
     const err = await svc
       .run('comprehension', liveInput('comprehension'), comprehensionResultSchema)

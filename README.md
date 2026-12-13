@@ -13,7 +13,7 @@
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
-![Claude](https://img.shields.io/badge/Claude-D97757?style=flat-square&logo=anthropic&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
 [**Problema**](#-problema) · [**Como funciona**](#-como-funciona) · [**Arquitetura**](#%EF%B8%8F-arquitetura-técnica) · [**Como rodar**](#-como-rodar) · [**Decisões**](#-decisões-adrs) · [**Verificar certificado**](#-verificação-do-certificado)
@@ -99,7 +99,7 @@ flowchart LR
     REDIS --> JOBS
     API --> PG[(PostgreSQL<br/>Prisma)]
     JOBS --> PG
-    JOBS -- saída validada por schema --> CLAUDE[[Claude API]]
+    JOBS -- saída validada por schema --> GEMINI[[Gemini API]]
 
     SHARED[/packages/shared<br/>schemas · tipos · assinatura/]
     WEB -.-> SHARED
@@ -190,7 +190,7 @@ Detalhes completos em [`docs/architecture.md`](docs/architecture.md).
 | 🖥️ Front | Next.js (App Router), TypeScript, Tailwind |
 | ⚙️ API | NestJS, Prisma, PostgreSQL, Zod, JWT em cookie, argon2 |
 | 📬 Jobs | Redis + BullMQ (mesmo código da API, processo separado) |
-| 🤖 IA | Gemini Flash via `@google/genai` (padrão, free tier) ou Claude via `@anthropic-ai/sdk`, com saída estruturada validada (ADR 0027) |
+| 🤖 IA | Gemini Flash via `@google/genai` (free tier), com saída estruturada validada (ADR 0027) |
 | 🔏 Certificado | liberação por link + código, Ed25519 (`node:crypto` + WebCrypto), pdf-lib, qrcode |
 | 🧪 Testes | Vitest, Supertest, Playwright + axe |
 
@@ -209,7 +209,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                        # web :3000 · api :4000 · jobs
 ```
 
-> 💡 **Sem chave de IA?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo. Para o modo live de graça, gere uma chave no Google AI Studio e use `AI_PROVIDER=gemini`.
+> 💡 **Sem chave de IA?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo. Para o modo live (de graça), gere uma chave no Google AI Studio e preencha `GEMINI_API_KEY`, `AI_MODEL` e `AI_MODE=live`.
 
 ### Testes
 

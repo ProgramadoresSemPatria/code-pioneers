@@ -81,7 +81,7 @@ flowchart LR
   A -->|assina na liberação · PDF na hora| P[Ed25519 + pdf-lib + qrcode]
   Q --> J[jobs<br/>apps/api: pnpm start:jobs]
   J --> DB
-  J -->|saída estruturada| C[Claude API]
+  J -->|saída estruturada| C[Gemini API]
   J -->|arquivos| G
   J -.->|fora do MVP| V[STT / TTS: entrevista por voz]
   J -.->|fora do MVP| GA[GitHub Actions: testes do desafio]
@@ -213,7 +213,7 @@ sequenceDiagram
   participant API
   participant Redis as Redis/BullMQ
   participant Jobs as jobs (apps/api)
-  participant Claude
+  participant Gemini
   Web->>API: POST (ex.: /lessons/:id/comprehension)
   API->>API: valida (Zod), autoriza, grava PENDING / AWAITING_AI
   API->>Redis: enfileira job
@@ -222,8 +222,8 @@ sequenceDiagram
     Web->>API: GET status
   end
   Redis->>Jobs: job
-  Jobs->>Claude: prompt vN + <student_submission>
-  Claude-->>Jobs: JSON estruturado
+  Jobs->>Gemini: prompt vN + <student_submission>
+  Gemini-->>Jobs: JSON estruturado
   Jobs->>Jobs: valida com Zod (fora da faixa → erro → retry)
   Jobs->>Jobs: grava o resultado (COMPLETED / DONE)
   Web->>API: GET status → resultado
@@ -236,18 +236,18 @@ sequenceDiagram
   participant Aluno
   participant API
   participant Jobs as jobs (apps/api)
-  participant Claude
+  participant Gemini
   Aluno->>API: POST /assessments/interview/start
   API->>Jobs: interview.advance
-  Jobs->>Claude: arquivos do repositório + review + pontos de decisão
-  Claude-->>Jobs: pergunta 1
+  Jobs->>Gemini: arquivos do repositório + review + pontos de decisão
+  Gemini-->>Jobs: pergunta 1
   Jobs-->>API: turno AI, IN_PROGRESS
   loop 5 vezes
     Aluno->>API: POST /assessments/interview/:id/turn
     API->>Jobs: interview.advance
-    Jobs->>Claude: avaliar a resposta (rubrica + consistência)
+    Jobs->>Gemini: avaliar a resposta (rubrica + consistência)
     Note over Jobs: consistencyFlag → IntegrityEvent "inconsistency"
-    Jobs->>Claude: próxima pergunta (se < 5)
+    Jobs->>Gemini: próxima pergunta (se < 5)
   end
   Jobs-->>API: score /35, COMPLETED
 ```

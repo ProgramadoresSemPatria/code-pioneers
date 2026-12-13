@@ -8,7 +8,7 @@ export interface GeminiClient {
   };
 }
 
-/** Esforço da tarefa → `thinkingLevel` do Gemini (equivalente ao `effort` do Claude). */
+/** Esforço da tarefa (`AI_EFFORT`) → `thinkingLevel` do Gemini. */
 export const GEMINI_THINKING_LEVEL = {
   low: 'LOW',
   medium: 'MEDIUM',

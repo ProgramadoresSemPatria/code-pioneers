@@ -22,7 +22,6 @@
     "gen:questions": "tsx --env-file-if-exists=../../.env scripts/gen-questions.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.17.0",
     "@cp/shared": "workspace:*",
     "@google/genai": "3.9.0",
     "@nestjs/common": "12.6.3",

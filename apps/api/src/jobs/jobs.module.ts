@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ContentModule } from '../content/content.module';
 import { PrismaModule } from '../prisma/prisma.module';
-import { resolveAiMode, resolveAiModel, resolveAiProvider } from './ai/ai-mode';
+import { resolveAiMode, resolveAiModel } from './ai/ai-mode';
 import { AiService } from './ai/ai.service';
 
 /** Módulo do processo de jobs. Os processors reais entram pelo mapa em `processors/index.ts`. */
@@ -13,7 +13,6 @@ import { AiService } from './ai/ai.service';
       useFactory: () =>
         new AiService({
           mode: resolveAiMode(process.env),
-          provider: resolveAiProvider(process.env),
           model: resolveAiModel(process.env),
         }),
     },

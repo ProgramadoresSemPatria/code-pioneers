@@ -4,11 +4,19 @@ import { apiErrorSchema } from '@cp/shared/dto/auth';
 export class ApiErrorWeb extends Error {
   readonly code: string;
   readonly status: number;
-  constructor(code: string, status: number, message?: string) {
+  /** Dados extras do erro (ex.: `remainingAttempts` no INVALID_RELEASE_CODE). */
+  readonly details?: Record<string, string | number | boolean>;
+  constructor(
+    code: string,
+    status: number,
+    message?: string,
+    details?: Record<string, string | number | boolean>,
+  ) {
     super(message ?? code);
     this.name = 'ApiErrorWeb';
     this.code = code;
     this.status = status;
+    if (details) this.details = details;
   }
 }
 
@@ -43,7 +51,12 @@ export async function api<T = unknown>(
     const parsed = apiErrorSchema.safeParse(parseJson(text));
     if (parsed.success) {
       // A message é só para debug; a UI mapeia por `code`.
-      throw new ApiErrorWeb(parsed.data.error.code, res.status, parsed.data.error.message);
+      throw new ApiErrorWeb(
+        parsed.data.error.code,
+        res.status,
+        parsed.data.error.message,
+        parsed.data.error.details,
+      );
     }
     throw new ApiErrorWeb(`HTTP_${res.status}`, res.status);
   }

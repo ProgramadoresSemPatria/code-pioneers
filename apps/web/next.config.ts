@@ -26,10 +26,20 @@ const securityHeaders = [
   },
 ];
 
+// Link de liberação do certificado: o token está na URL. Sem Referer para ninguém e fora de buscadores.
+// Vem DEPOIS da regra global: quando duas regras casam, o Next aplica a última para a mesma chave.
+const releaseHeaders = [
+  { key: 'Referrer-Policy', value: 'no-referrer' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+];
+
 const config: NextConfig = {
   transpilePackages: ['@cp/shared'],
   headers() {
-    return Promise.resolve([{ source: '/:path*', headers: securityHeaders }]);
+    return Promise.resolve([
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/certificado/liberar/:path*', headers: releaseHeaders },
+    ]);
   },
 };
 

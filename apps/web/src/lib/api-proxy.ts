@@ -86,6 +86,8 @@ export function parseClientIp(raw: string | null | undefined): string | null {
 
 // Headers de IP que o cliente pode forjar: nunca seguem para a API.
 const CLIENT_IP_HEADERS = ['x-forwarded-for', 'forwarded', 'x-real-ip', 'x-client-ip'];
+// O Referer do navegador pode trazer URL com token (ex.: link de liberação); a API não precisa dele.
+const DROPPED_HEADERS = ['referer'];
 
 /**
  * Cópia dos headers do cliente sem `x-proxy-auth` forjado, com o segredo do servidor quando definido.
@@ -102,7 +104,7 @@ export function buildApiHeaders(incoming: Headers, secret: string | undefined): 
   );
   const headers = new Headers(incoming);
   headers.delete(PROXY_HEADER);
-  for (const h of CLIENT_IP_HEADERS) headers.delete(h);
+  for (const h of [...CLIENT_IP_HEADERS, ...DROPPED_HEADERS]) headers.delete(h);
   const s = secret?.trim();
   if (s) {
     headers.set(PROXY_HEADER, s);

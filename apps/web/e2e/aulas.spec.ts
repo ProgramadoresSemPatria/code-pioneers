@@ -781,6 +781,25 @@ test.describe('checagem de entendimento', () => {
     await expectSemViolacoes(page);
   });
 
+  test('429 DAILY_LIMIT mostra mensagem própria do limite diário; axe sem violações', async ({ page }) => {
+    await mockLesson(page, concluida());
+    await page.route('**/api/lessons/l1/comprehension', (route) =>
+      route.fulfill({
+        status: 429,
+        json: { error: { code: 'DAILY_LIMIT', message: 'Você atingiu o limite diário.' } },
+      }),
+    );
+    await page.goto('/aulas/l1');
+    await page.getByRole('textbox', { name: 'Explique com suas palavras' }).fill(TEXTO);
+    await page.getByRole('button', { name: 'Enviar explicação' }).click();
+    await expect(
+      page.getByText('Você chegou ao limite de explicações de hoje. Tente de novo amanhã.'),
+    ).toBeVisible();
+    await expect(page.getByText('Aguarde um minuto')).toHaveCount(0);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    await expectSemViolacoes(page);
+  });
+
   test('aviso de captura associado ao campo por aria-describedby; axe sem violações', async ({ page }) => {
     await mockLesson(page, concluida());
     await page.goto('/aulas/l1');

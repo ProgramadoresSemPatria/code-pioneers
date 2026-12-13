@@ -56,6 +56,7 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
               position: mod.position,
               unlockRequiresModuleId,
               unlockMinScore,
+              archivedAt: null,
             },
             create: {
               key: stableModuleKey,
@@ -83,6 +84,7 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
                 contentUrl: lesson.contentUrl ?? null,
                 durationSec: lesson.durationSec,
                 position: index + 1,
+                archivedAt: null,
               },
               create: {
                 key: stableLessonKey,
@@ -97,19 +99,26 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
           }
         }
 
-        // Remove aulas e módulos que saíram do trail.json na ordem segura (aulas antes de módulos).
-        await tx.lesson.deleteMany({
+        // ADR 0023: aula e módulo que saíram do trail.json são arquivados, nunca apagados (o
+        // `onDelete: Cascade` levaria `LessonProgress` e `ComprehensionCheck` dos alunos junto).
+        // Só marca os que ainda estão ativos, para preservar a data do primeiro arquivamento.
+        const archivedAt = new Date();
+        await tx.lesson.updateMany({
           where: {
             module: { trailId: trail.id },
             key: { notIn: currentLessonKeys },
+            archivedAt: null,
           },
+          data: { archivedAt },
         });
 
-        await tx.module.deleteMany({
+        await tx.module.updateMany({
           where: {
             trailId: trail.id,
             key: { notIn: currentModuleKeys },
+            archivedAt: null,
           },
+          data: { archivedAt },
         });
 
         const reviewedQuestions = (questions?.questions ?? []).filter((q) => q.reviewed);

@@ -20,7 +20,7 @@
 | `apps/api/src/<feature>/` | controllers e services HTTP (auth, trilhas, matrícula, aulas, avaliações, finalização, certificados, verify, admin) | valida a entrada com Zod, autoriza, **nunca chama a IA**; muda status só com `assertTransition` |
 | `apps/api/src/content/` | lê `content/<trilha>/` do disco | o web nunca lê o disco: pede à API (`GET /trails/:slug/challenge`) |
 | `apps/api/src/certificates/` | liberação (link + código), emissão com assinatura Ed25519 (`node:crypto`) e PDF gerado na hora | a chave privada vem do ambiente; token e código guardados só como hash |
-| `apps/api/src/jobs/` | fila BullMQ: só a IA (checagem, review, entrevista) | roda no processo `jobs`; saída da IA validada por schema |
+| `apps/api/src/jobs/` | fila BullMQ `ai` (checagem, review, entrevista) e job periódico `system.housekeeping` na fila `system` (a cada 5 min: checks PENDING abandonados → FAILED_AI, `LoginThrottle` e `PracticalAttempt` antigos apagados) | roda no processo `jobs`; saída da IA validada por schema; faxina idempotente e segura com várias réplicas (`upsertJobScheduler`); só loga contagens |
 | `apps/web/` | telas (Next.js App Router) e `/verify` público | chama a API; **não calcula nota** (só verifica a assinatura no navegador) |
 | `content/<trilha>/` | `trail.json`, `aulas/*.md`, `questoes.json` (reservados) + `desafio.md`, `rubrica.md`, `amostras/` (públicos via API) | validado por `pnpm content:check` (ADR 0009) |
 | `apps/api/scripts/` | geração de questões, geração de chaves, checagem de conteúdo | nunca gravam segredos |
@@ -35,7 +35,7 @@ Não há tabela de sessões: a sessão é um cookie `cp_session` (`httpOnly`, `S
 | Tabela | Conteúdo |
 |---|---|
 | `User` | nome, e-mail único, hash da senha, papel (`STUDENT`/`ADMIN`) |
-| `Trail` · `Module` · `Lesson` | catálogo das 3 trilhas (seed a partir de `content/`). `Module` tem pré-requisito e nota mínima de desbloqueio |
+| `Trail` · `Module` · `Lesson` | catálogo das 3 trilhas (seed a partir de `content/`). `Module` tem pré-requisito e nota mínima de desbloqueio. Aula e módulo que saem do `trail.json` ficam com `archivedAt` preenchido (o seed não apaga; ADR 0023) |
 | `Enrollment` | matrícula aluno ↔ trilha, status, `shareEvidence`. **Uma ativa por aluno** (índice parcial) |
 | `LessonProgress` | segundos assistidos / leitura, `completedAt` (por matrícula) |
 | `ComprehensionCheck` | explicação do aluno + `aiLevel` 1–5 + feedback, status `PENDING/DONE/FAILED_AI` |

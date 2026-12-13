@@ -18,6 +18,7 @@ import { loginUrl } from '@/lib/useApiResource';
 
 const MIN = 30;
 const MAX = 3000;
+const DAILY_LIMIT_MSG = 'Você chegou ao limite de explicações de hoje. Tente de novo amanhã.';
 const CHECK_PENDING_MSG = 'Sua explicação anterior ainda está sendo avaliada.';
 
 type Phase = 'idle' | 'sending' | 'polling' | 'done' | 'failed' | 'timeout';
@@ -134,9 +135,11 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
       setProblem(
         err instanceof ApiErrorWeb && err.code === 'LESSON_NOT_COMPLETED'
           ? 'Conclua a aula antes de enviar.'
-          : err instanceof ApiErrorWeb && err.status === 429
-            ? 'Muitos envios seguidos. Aguarde um minuto e tente de novo.'
-            : 'Não foi possível enviar. Tente de novo.',
+          : err instanceof ApiErrorWeb && err.status === 429 && err.code === 'DAILY_LIMIT'
+            ? DAILY_LIMIT_MSG
+            : err instanceof ApiErrorWeb && err.status === 429
+              ? 'Muitos envios seguidos. Aguarde um minuto e tente de novo.'
+              : 'Não foi possível enviar. Tente de novo.',
       );
       setPhase('idle');
     }

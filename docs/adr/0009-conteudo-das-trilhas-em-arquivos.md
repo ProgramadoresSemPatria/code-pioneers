@@ -9,7 +9,7 @@ As três trilhas entram no MVP, com conteúdo que ensine de verdade. São 3 pess
 - **Uma pasta por trilha:** `content/<slug>/`.
   - Reservado (nunca servido cru): `trail.json` (módulos e aulas), `aulas/*.md` e `questoes.json` (o gabarito).
   - Público, servido pela API: `desafio.md`, `rubrica.md` e `amostras/`.
-- Lido pelo `ContentService` (`apps/api/src/content`), carregado no banco pelo seed (upsert por chaves estáveis) e validado por `pnpm content:check`.
+- Lido pelo `ContentService` (`apps/api/src/content`), carregado no banco pelo seed (upsert por chaves estáveis; o que sai do `trail.json` é arquivado, ADR 0023) e validado por `pnpm content:check`.
 - **Toda aula tem as seções** Objetivo · Explicação · Exemplo · Armadilhas comuns · Explique com suas palavras · Resumo para a IA. O "Resumo para a IA" é a referência da checagem de entendimento.
 - **Cada trilha tem um dono:** Full Stack = Nycolas, AI Engineer = Matheus, Data Engineer = Danilo. Outra pessoa faz a revisão cruzada.
 - **20 questões por trilha** (8 fáceis, 8 médias, 4 difíceis; 10 por módulo), geradas por IA e revisadas uma a uma pelo dono.

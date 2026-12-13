@@ -132,6 +132,21 @@ describe('ContentService (raiz temporária)', () => {
     expect(r!.problems[0]).toContain('Explicação');
   });
 
+  it('reprova cabeçalho Setext nas aulas, com arquivo, linha e orientação', () => {
+    const body = LESSON_SECTIONS.map((t) => `## ${t}\nx`).join('\n') + '\n\nResumo para a IA\n=====\nvaza\n';
+    const s = setup({ files: { 'aulas/fund-1.md': body } });
+    const [r] = s.checkContent({ requireComplete: false });
+    expect(r!.problems).toHaveLength(1);
+    expect(r!.problems[0]).toMatch(/^aulas\/fund-1\.md:\d+: cabeçalho estilo Setext/);
+    expect(r!.problems[0]).toContain('use "## Resumo para a IA"');
+  });
+
+  it('aula com " ## Resumo para a IA" recuado conta como seção', () => {
+    const body = LESSON_SECTIONS.filter((t) => t !== 'Resumo para a IA').map((t) => `## ${t}\nx`).join('\n') + '\n  ## Resumo para a IA\nr\n';
+    const s = setup({ files: { 'aulas/fund-1.md': body } });
+    expect(s.checkContent({ requireComplete: false })[0]!.problems).toEqual([]);
+  });
+
   it('requireComplete acusa as 6 aulas, as questões e a rubrica que faltam', () => {
     const [r] = setup({}).checkContent({ requireComplete: true });
     expect(r!.problems.filter((p) => p.includes('aulas/'))).toHaveLength(6);

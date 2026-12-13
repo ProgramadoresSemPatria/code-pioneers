@@ -104,6 +104,27 @@ model User {
   recoveryLockedUntil DateTime?
   /// Incrementa ao trocar a senha (recover); o JWT leva `sv` e o JwtGuard confere (ADR 0015).
   sessionVersion      Int       @default(0)
+  /// Tentativas de login seguidas de todos os IPs; zera no sucesso e na recuperação. Teto global por conta (ADR 0021).
+  loginFailures       Int       @default(0)
+  loginLockedUntil    DateTime?
+  loginThrottles      LoginThrottle[]
+  practicalAttempts   PracticalAttempt[]
+}
+
+/// Atraso progressivo de login por conta + IP (ADR 0021). `ipHash` é HMAC do IP, nunca o IP cru.
+model LoginThrottle {
+  userId      String
+  ipHash      String
+  failures    Int       @default(0)
+  lockedUntil DateTime?
+  /// Última atividade; a faxina apaga linhas paradas há 24 h. `@updatedAt` é só do Prisma Client (não muda o banco) e
+  /// cobre escritas via ORM; o SQL atômico do login (`$queryRaw`) NÃO passa pelo client e seta `now()` por conta
+  /// própria. Qualquer escrita em SQL cru nova precisa setar esta coluna, senão a faxina apaga a linha por engano.
+  updatedAt   DateTime  @default(now()) @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, ipHash])
+  @@index([updatedAt])
 }
 
 model Trail {
@@ -125,6 +146,7 @@ model Module {
   position               Int
   unlockRequiresModuleId String?
   unlockMinScore         Float?
+  archivedAt             DateTime?
   trail                  Trail      @relation(fields: [trailId], references: [id], onDelete: Cascade)
   unlockRequiresModule   Module?    @relation("ModuleUnlockRequirement", fields: [unlockRequiresModuleId], references: [id], onDelete: SetNull)
   unlockedByModules      Module[]   @relation("ModuleUnlockRequirement")
@@ -143,6 +165,7 @@ model Lesson {
   contentUrl          String?
   durationSec         Int
   position            Int
+  archivedAt          DateTime?
   module              Module               @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress            LessonProgress[]
   comprehensionChecks ComprehensionCheck[]
@@ -199,6 +222,10 @@ model ComprehensionCheck {
   enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   lesson       Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
+  // Regra de negócio (issue #29): no máximo 1 checagem PENDING por matrícula+aula (índice único parcial
+  // `one_pending_check`, criado na migration 20261212140000). O service trata o P2002 como 409 CHECK_PENDING.
+  // Expressão na forma normalizada do PostgreSQL para evitar drift no `prisma migrate dev`.
+  @@unique([enrollmentId, lessonId], map: "one_pending_check", where: raw("status = 'PENDING'::\"CheckStatus\""))
   @@index([enrollmentId, lessonId])
 }
 
@@ -226,6 +253,8 @@ model Assessment {
   type                AssessmentType
   status              AssessmentStatus     @default(PENDING)
   seed                String?
+  // Retrato imutável da variante da prova (#28). Contém o gabarito: nunca vai a DTO nem a log.
+  variantSnapshot     Json?
   score               Float?
   maxScore            Float
   rubricVersion       String?
@@ -235,6 +264,7 @@ model Assessment {
   enrollment          Enrollment           @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   answers             AssessmentAnswer[]
   practicalSubmission PracticalSubmission?
+  practicalAttempts   PracticalAttempt[]
   interviewTurns      InterviewTurn[]
   integrityEvents     IntegrityEvent[]
 
@@ -262,6 +292,18 @@ model PracticalSubmission {
   testResults  Json?
   aiReview     Json?
   assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+}
+
+// Um registro por envio (primeiro, reenvio ou retry) do desafio prático: base do teto diário (ADR 0022).
+model PracticalAttempt {
+  id           String     @id @default(uuid())
+  userId       String
+  assessmentId String
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model InterviewTurn {

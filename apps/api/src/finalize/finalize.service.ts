@@ -3,6 +3,7 @@ import { finalizeResultSchema, type FinalizeResult } from '@cp/shared/dto/result
 import { computeFinalScore, computeTrackingScore } from '@cp/shared/score';
 import { assertTransition, InvalidTransitionError } from '@cp/shared/transitions';
 import { createRelease } from '../certificates/release.service';
+import { ACTIVE_LESSON_IN_MODULE, ACTIVE_MODULE } from '../common/active-content';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 
@@ -29,8 +30,9 @@ export class FinalizeService {
             trail: {
               select: {
                 modules: {
+                  where: ACTIVE_MODULE,
                   select: {
-                    lessons: { select: { id: true } },
+                    lessons: { where: ACTIVE_LESSON_IN_MODULE, select: { id: true } },
                   },
                 },
               },

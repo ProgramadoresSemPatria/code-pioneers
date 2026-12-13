@@ -14,6 +14,7 @@ import { lessonSection } from '@cp/shared/content';
 import { trailSlugSchema } from '@cp/shared/public-code';
 import { assertTransition } from '@cp/shared/transitions';
 import { AiQueueService } from '../common/queues.module';
+import { ACTIVE_LESSON, ACTIVE_LESSON_IN_MODULE, ACTIVE_MODULE } from '../common/active-content';
 import { AppError } from '../common/errors';
 import { ContentService } from '../content/content.service';
 import {
@@ -24,7 +25,9 @@ import {
   WRITABLE_STATUSES,
 } from '../enrollments/module-states';
 import { computeModuleUnlocks } from '../enrollments/unlock';
+import { Prisma } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
+import { comprehensionJobId, expireStalePendingChecks } from './pending-checks';
 import { stripSection } from '../trails/strip-section';
 
 const EXPLAIN_SECTION = 'Explique com suas palavras';
@@ -33,8 +36,9 @@ const SUMMARY_SECTION = 'Resumo para a IA';
 const WATCHED_NUM = 8;
 const WATCHED_DEN = 10;
 
-/** Tempo em que um check PENDING ainda bloqueia um novo envio da mesma aula (depois, o worker é dado como morto). */
-export const PENDING_CHECK_WINDOW_MS = 10 * 60_000;
+/** Teto de checagens por usuário (todas as matrículas) nas últimas 24 h: cada envio custa uma chamada de IA. */
+export const DAILY_CHECK_LIMIT = 30;
+const DAY_MS = 24 * 3_600_000;
 const idSchema = z.uuid();
 
 const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
@@ -73,8 +77,9 @@ export class LessonsService {
   private async access(userId: string, lessonId: string, mode: 'read' | 'write'): Promise<LessonAccess> {
     // Id fora do formato responde igual a um inexistente: não revela o formato.
     if (!idSchema.safeParse(lessonId).success) throw notFound();
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
+    // Aula arquivada (saiu do trail.json, ADR 0023) responde 404 como uma inexistente.
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, ...ACTIVE_LESSON },
       select: {
         id: true,
         key: true,
@@ -102,13 +107,13 @@ export class LessonsService {
     if (mode === 'write' && !isWritableStatus(enrollment.status)) throw finalized();
 
     const modules = await this.prisma.module.findMany({
-      where: { trailId: lesson.module.trail.id },
+      where: { trailId: lesson.module.trail.id, ...ACTIVE_MODULE },
       orderBy: { position: 'asc' },
       select: {
         id: true,
         unlockRequiresModuleId: true,
         unlockMinScore: true,
-        lessons: { orderBy: { position: 'asc' }, select: { id: true } },
+        lessons: { where: ACTIVE_LESSON_IN_MODULE, orderBy: { position: 'asc' }, select: { id: true } },
       },
     });
     const completedAt = new Map(enrollment.lessonProgress.map((p) => [p.lessonId, p.completedAt]));
@@ -157,6 +162,20 @@ export class LessonsService {
     });
   }
 
+  /**
+   * `SELECT ... FOR SHARE` na matrícula: espera o `FOR UPDATE` do finalize (ADR 0019) e, já com a
+   * trava, relê o status. Finalizada nesse meio-tempo → 409, sem gravar. Vários FOR SHARE convivem.
+   */
+  private async lockEnrollmentForWrite(
+    tx: Pick<PrismaClient, '$queryRaw'>,
+    enrollmentId: string,
+  ): Promise<void> {
+    const rows = await tx.$queryRaw<{ status: string }[]>`
+      SELECT status::text AS status FROM "Enrollment" WHERE id = ${enrollmentId} FOR SHARE`;
+    const status = rows[0]?.status;
+    if (status === undefined || !isWritableStatus(status)) throw finalized();
+  }
+
   async saveProgress(
     userId: string,
     lessonId: string,
@@ -164,8 +183,9 @@ export class LessonsService {
   ): Promise<{ completed: boolean }> {
     const { enrollmentId, lesson } = await this.access(userId, lessonId, 'write');
     const where = { enrollmentId, lessonId: lesson.id };
-    // As escritas que mudam a nota repetem a trava de status: uma finalização entre o access() e
-    // aqui não deixa o progresso subir. O insert só cria a linha zerada, sem efeito na nota.
+    // As escritas que mudam a nota repetem a trava de status e correm sob FOR SHARE na matrícula
+    // (issue #35): o filtro por status sozinho é um SELECT comum e não espera o FOR UPDATE do finalize.
+    // O insert só cria a linha zerada, sem efeito na nota.
     const writable = { enrollment: { status: { in: [...WRITABLE_STATUSES] } } };
     // O servidor não confia no cliente: nunca passa da duração da aula.
     const watched =
@@ -180,9 +200,12 @@ export class LessonsService {
       skipDuplicates: true,
     });
     if (watched > 0) {
-      await this.prisma.lessonProgress.updateMany({
-        where: { ...where, ...writable, watchedSeconds: { lt: watched } },
-        data: { watchedSeconds: watched },
+      await this.prisma.$transaction(async (tx) => {
+        await this.lockEnrollmentForWrite(tx, enrollmentId);
+        await tx.lessonProgress.updateMany({
+          where: { ...where, ...writable, watchedSeconds: { lt: watched } },
+          data: { watchedSeconds: watched },
+        });
       });
     }
 
@@ -195,9 +218,12 @@ export class LessonsService {
         ? row.watchedSeconds * WATCHED_DEN >= lesson.durationSec * WATCHED_NUM
         : input.completed === true;
     if (done && row.completedAt === null) {
-      await this.prisma.lessonProgress.updateMany({
-        where: { ...where, ...writable, completedAt: null },
-        data: { completedAt: new Date() },
+      await this.prisma.$transaction(async (tx) => {
+        await this.lockEnrollmentForWrite(tx, enrollmentId);
+        await tx.lessonProgress.updateMany({
+          where: { ...where, ...writable, completedAt: null },
+          data: { completedAt: new Date() },
+        });
       });
     }
     return lessonProgressResultSchema.parse({ completed: done || row.completedAt !== null });
@@ -217,27 +243,37 @@ export class LessonsService {
       throw new AppError(409, 'LESSON_NOT_COMPLETED', 'Conclua a aula antes de enviar a sua explicação.');
     }
 
-    // Um check PENDING por aula: cada envio custa uma chamada de IA.
-    const pending = await this.prisma.comprehensionCheck.findFirst({
-      where: {
-        enrollmentId,
-        lessonId: lesson.id,
-        status: 'PENDING',
-        createdAt: { gt: new Date(Date.now() - PENDING_CHECK_WINDOW_MS) },
-      },
-      select: { id: true },
+    // Teto diário por usuário, contado no banco (o throttle por IP é por processo e na memória).
+    const usedToday = await this.prisma.comprehensionCheck.count({
+      where: { enrollment: { userId }, createdAt: { gt: new Date(Date.now() - DAY_MS) } },
     });
-    if (pending) {
-      throw new AppError(409, 'CHECK_PENDING', 'Sua explicação anterior ainda está sendo avaliada.');
+    if (usedToday >= DAILY_CHECK_LIMIT) {
+      throw new AppError(
+        429,
+        'DAILY_LIMIT',
+        `Você atingiu o limite diário de ${DAILY_CHECK_LIMIT} avaliações de explicação. Tente de novo amanhã.`,
+      );
     }
 
-    // Cada envio é uma tentativa nova; a mais recente é a que vale (mesma regra do overview).
-    const check = await this.prisma.comprehensionCheck.create({
-      data: { enrollmentId, lessonId: lesson.id, mode: 'TEXT', responseText: input.responseText },
-      select: { id: true },
-    });
+    // Faxina: PENDING velho (worker morto) sai da frente e vira FAILED_AI, sem nota.
+    await expireStalePendingChecks(this.prisma, { enrollmentId, lessonId: lesson.id });
+
+    // Um check PENDING por aula: o índice único parcial `one_pending_check` decide a corrida
+    // (P2002 → 409). Cada envio é uma tentativa nova; a mais recente é a que vale (mesma regra do overview).
+    let check: { id: string };
     try {
-      await this.queue.enqueue('comprehension.evaluate', { checkId: check.id });
+      check = await this.prisma.comprehensionCheck.create({
+        data: { enrollmentId, lessonId: lesson.id, mode: 'TEXT', responseText: input.responseText },
+        select: { id: true },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new AppError(409, 'CHECK_PENDING', 'Sua explicação anterior ainda está sendo avaliada.');
+      }
+      throw err;
+    }
+    try {
+      await this.queue.enqueue('comprehension.evaluate', { checkId: check.id }, { jobId: comprehensionJobId(check.id) });
     } catch (err) {
       // Só o motivo técnico no log: nunca o texto do aluno.
       this.logger.error(`falha ao enfileirar comprehension.evaluate: ${err instanceof Error ? err.message : 'erro desconhecido'}`);

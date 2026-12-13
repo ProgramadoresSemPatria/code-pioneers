@@ -8,7 +8,7 @@ import { comprehensionResultSchema } from '@cp/shared/ai-schemas/comprehension';
 import { interviewQuestionSchema, interviewScoreSchema } from '@cp/shared/ai-schemas/interview';
 import { practicalReviewSchema } from '@cp/shared/ai-schemas/practical';
 import { generatedQuestionsSchema } from '@cp/shared/ai-schemas/questions';
-import { AI_EFFORT, AiConfigError, AiOutputError, AiService, type AiTask } from './ai.service';
+import { AI_EFFORT, AiConfigError, AiOutputError, AiRefusalError, AiService, type AiTask } from './ai.service';
 
 const input = { submission: 'minha explicação' };
 const liveSystemByTask: Record<AiTask, Record<string, string>> = {
@@ -202,7 +202,7 @@ describe('AiService (live e esforço)', () => {
     ).rejects.toBeInstanceOf(AiOutputError);
   });
 
-  it('live: stop_reason refusal vira AiOutputError', async () => {
+  it('live: stop_reason refusal vira AiRefusalError (um AiOutputError que o worker não repete)', async () => {
     const parse = vi.fn().mockResolvedValue({
       stop_reason: 'refusal',
       model: 'claude-opus-5-5',
@@ -213,7 +213,13 @@ describe('AiService (live e esforço)', () => {
 
     await expect(
       live.run('comprehension', liveInput('comprehension'), comprehensionResultSchema),
-    ).rejects.toBeInstanceOf(AiOutputError);
+    ).rejects.toBeInstanceOf(AiRefusalError);
+  });
+
+  it('AiRefusalError é um AiOutputError e não um AiConfigError', () => {
+    const err = new AiRefusalError('x');
+    expect(err).toBeInstanceOf(AiOutputError);
+    expect(err).not.toBeInstanceOf(AiConfigError);
   });
 
   it('live: stop_reason max_tokens vira AiOutputError com mensagem de truncamento', async () => {

@@ -228,7 +228,7 @@ export async function createPracticalWithReview(enrollmentId: string): Promise<T
           tests: 3,
           readme: 4,
         },
-        comments: 'Boa estrutura e separação de camadas.',
+        comments: ['Boa estrutura e separação de camadas.'],
         skills: ['REST', 'PostgreSQL', 'TypeScript'],
         decisionPoints: ['Uso de índice parcial para matrícula ativa'],
       },

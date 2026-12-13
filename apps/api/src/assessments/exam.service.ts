@@ -8,12 +8,18 @@ import {
   type ExamSubmitInput,
   type ExamSubmitResult,
 } from '@cp/shared/dto/assessment';
-import { buildExamVariant, type Difficulty, type ExamPoolItem } from '@cp/shared/exam-variant';
+import {
+  buildExamVariant,
+  type Difficulty,
+  type ExamPoolItem,
+  type ExamVariantItem,
+} from '@cp/shared/exam-variant';
 import { STAGE_MAX, scoreExam } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
 import { AppError } from '../common/errors';
 import { PrismaClient, type Prisma } from '../prisma/prisma';
 import { deriveVariantSeed } from './variant-seed';
+import { variantSnapshotSchema, type VariantSnapshot } from './variant-snapshot';
 
 const ACTIVE_ENROLLMENT_STATUSES = ['IN_PROGRESS', 'ASSESSING', 'APPROVED', 'CERTIFIED'] as const;
 
@@ -65,7 +71,7 @@ export class ExamService implements OnModuleInit {
 
     const existing = await this.prisma.assessment.findUnique({
       where: { enrollmentId_type: { enrollmentId: enrollment.id, type: 'EXAM' } },
-      select: { id: true, status: true, seed: true },
+      select: { id: true, status: true, seed: true, variantSnapshot: true },
     });
     if (existing) {
       return this.resolveExistingExam(enrollment.trailId, existing);
@@ -89,7 +95,8 @@ export class ExamService implements OnModuleInit {
     const id = randomUUID();
     const seed = deriveVariantSeed(secret, id);
     // Valida antes da transação que o banco tem questões suficientes para montar a variante.
-    const response = this.buildStartResponse(id, seed, questions);
+    const snapshot = this.buildSnapshot(seed, questions);
+    const response = this.snapshotToResponse(id, snapshot);
 
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -100,6 +107,7 @@ export class ExamService implements OnModuleInit {
             type: 'EXAM',
             status: 'IN_PROGRESS',
             seed: String(seed),
+            variantSnapshot: snapshot,
             maxScore: STAGE_MAX.exam,
             rubricVersion: 'exam.v1',
             aiModel: 'none',
@@ -117,7 +125,7 @@ export class ExamService implements OnModuleInit {
       if (!isUniqueViolation(err)) throw err;
       const concurrent = await this.prisma.assessment.findUniqueOrThrow({
         where: { enrollmentId_type: { enrollmentId: enrollment.id, type: 'EXAM' } },
-        select: { id: true, status: true, seed: true },
+        select: { id: true, status: true, seed: true, variantSnapshot: true },
       });
       return this.resolveExistingExam(enrollment.trailId, concurrent, questions);
     }
@@ -136,6 +144,7 @@ export class ExamService implements OnModuleInit {
         id: true,
         status: true,
         seed: true,
+        variantSnapshot: true,
         enrollment: { select: { trailId: true, status: true } },
       },
     });
@@ -150,18 +159,26 @@ export class ExamService implements OnModuleInit {
     }
     assertTransition('assessment', assessment.status, 'COMPLETED');
 
-    if (assessment.seed === null) {
-      throw new AppError(500, 'INTERNAL', 'Avaliação sem seed registrada.');
+    // Prova com retrato (#28) corrige por ele; prova aberta antes da migration recalcula pelo pool atual.
+    const snapshot = this.parseSnapshot(assessment.variantSnapshot);
+    let variant: ExamVariantItem[];
+    let answerById: Map<string, number>;
+    if (snapshot) {
+      variant = snapshot.questions.map((q) => ({ questionId: q.questionId, optionOrder: q.optionOrder }));
+      answerById = new Map(snapshot.questions.map((q) => [q.questionId, q.answer]));
+    } else {
+      if (assessment.seed === null) {
+        throw new AppError(500, 'INTERNAL', 'Avaliação sem seed registrada.');
+      }
+      const questions = await this.loadReviewedQuestions(assessment.enrollment.trailId);
+      const pool: ExamPoolItem[] = questions.map((q) => ({
+        id: q.id,
+        difficulty: q.difficulty,
+        optionCount: q.options.length,
+      }));
+      variant = buildExamVariant(Number(assessment.seed), pool);
+      answerById = new Map(questions.map((q) => [q.id, q.answer]));
     }
-
-    const seed = Number(assessment.seed);
-    const questions = await this.loadReviewedQuestions(assessment.enrollment.trailId);
-    const pool: ExamPoolItem[] = questions.map((q) => ({
-      id: q.id,
-      difficulty: q.difficulty,
-      optionCount: q.options.length,
-    }));
-    const variant = buildExamVariant(seed, pool);
     if (input.answers.length !== variant.length) {
       throw new AppError(
         422,
@@ -169,7 +186,6 @@ export class ExamService implements OnModuleInit {
         `A prova exige exatamente ${variant.length} respostas.`,
       );
     }
-    const questionById = new Map(questions.map((q) => [q.id, q]));
     const variantByQuestionId = new Map(variant.map((item) => [item.questionId, item]));
 
     const rows: Prisma.AssessmentAnswerCreateManyInput[] = [];
@@ -182,12 +198,11 @@ export class ExamService implements OnModuleInit {
       if (originalIndex === undefined) {
         throw new AppError(422, 'UNPROCESSABLE', 'Índice de alternativa inválido.');
       }
-      const question = questionById.get(ans.questionId)!;
       rows.push({
         assessmentId: assessment.id,
         questionId: ans.questionId,
         response: originalIndex,
-        isCorrect: originalIndex === question.answer,
+        isCorrect: originalIndex === answerById.get(ans.questionId),
         timeSpentMs: ans.timeSpentMs,
       });
     }
@@ -241,11 +256,10 @@ export class ExamService implements OnModuleInit {
 
     if (assessment.type === 'PRACTICAL' && assessment.practicalSubmission?.aiReview) {
       const raw = assessment.practicalSubmission.aiReview as Record<string, unknown>;
-      // Remove decisionPoints e normaliza comments caso venha como string única (ex.: factories).
-      const comments = typeof raw.comments === 'string' ? [raw.comments] : raw.comments;
+      // Remove decisionPoints do que vai ao cliente.
       base.review = {
         rubric: raw.rubric,
-        comments,
+        comments: raw.comments,
         skills: raw.skills,
       };
     }
@@ -263,18 +277,60 @@ export class ExamService implements OnModuleInit {
 
   private async resolveExistingExam(
     trailId: string,
-    assessment: { id: string; status: string; seed: string | null },
+    assessment: { id: string; status: string; seed: string | null; variantSnapshot: Prisma.JsonValue },
     preloaded?: ReviewedQuestion[],
   ): Promise<ExamStartResponse> {
     if (assessment.status === 'COMPLETED') {
       throw new AppError(409, 'ALREADY_SUBMITTED', 'Prova já enviada.');
     }
+    const snapshot = this.parseSnapshot(assessment.variantSnapshot);
+    if (snapshot) {
+      return this.snapshotToResponse(assessment.id, snapshot);
+    }
+    // Prova aberta antes do retrato existir: recalcula pelo pool atual.
     if (assessment.seed === null) {
       throw new AppError(500, 'INTERNAL', 'Avaliação sem seed registrada.');
     }
     const seed = Number(assessment.seed);
     const questions = preloaded ?? (await this.loadReviewedQuestions(trailId));
     return this.buildStartResponse(assessment.id, seed, questions);
+  }
+
+  private parseSnapshot(raw: Prisma.JsonValue): VariantSnapshot | null {
+    if (raw === null) return null;
+    return variantSnapshotSchema.parse(raw);
+  }
+
+  private buildSnapshot(seed: number, questions: ReviewedQuestion[]): VariantSnapshot {
+    const pool: ExamPoolItem[] = questions.map((q) => ({
+      id: q.id,
+      difficulty: q.difficulty,
+      optionCount: q.options.length,
+    }));
+    const byId = new Map(questions.map((q) => [q.id, q]));
+    return variantSnapshotSchema.parse({
+      questions: buildExamVariant(seed, pool).map((item) => {
+        const q = byId.get(item.questionId)!;
+        return {
+          questionId: q.id,
+          statement: q.statement,
+          options: q.options,
+          optionOrder: item.optionOrder,
+          answer: q.answer,
+        };
+      }),
+    });
+  }
+
+  private snapshotToResponse(assessmentId: string, snapshot: VariantSnapshot): ExamStartResponse {
+    return examStartResponseSchema.parse({
+      assessmentId,
+      questions: snapshot.questions.map((q) => ({
+        questionId: q.questionId,
+        statement: q.statement,
+        options: q.optionOrder.map((origIdx) => q.options[origIdx]!),
+      })),
+    });
   }
 
   private async allLessonsDone(enrollmentId: string, trailId: string): Promise<boolean> {

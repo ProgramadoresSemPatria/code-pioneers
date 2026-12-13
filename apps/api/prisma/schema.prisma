@@ -233,6 +233,8 @@ model Assessment {
   type                AssessmentType
   status              AssessmentStatus     @default(PENDING)
   seed                String?
+  // Retrato imutável da variante da prova (#28). Contém o gabarito: nunca vai a DTO nem a log.
+  variantSnapshot     Json?
   score               Float?
   maxScore            Float
   rubricVersion       String?

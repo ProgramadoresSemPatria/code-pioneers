@@ -1,4 +1,4 @@
-# 0024 — Leitura do resultado por GET /enrollments/me/result
+# 0025 — Leitura do resultado por GET /enrollments/me/result
 
 - **Status:** aceita · 2026-12-13 · revisão da PR #42
 

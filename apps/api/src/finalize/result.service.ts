@@ -9,7 +9,7 @@ const noResult = (): AppError =>
   new AppError(404, 'NO_RESULT', 'Você ainda não tem um resultado de certificação.');
 
 /**
- * Leitura do resultado (ADR 0024). Sem efeito colateral: não muda status, não cria liberação.
+ * Leitura do resultado (ADR 0025). Sem efeito colateral: não muda status, não cria liberação.
  * A nota é recalculada por `computeResult`, a mesma função do finalize.
  */
 @Injectable()

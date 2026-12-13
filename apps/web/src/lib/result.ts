@@ -1,3 +1,4 @@
+import { tryParseUrl } from '@cp/shared/safe-schemas';
 import { STAGE_MAX, STAGE_MIN, stageSchema, type CertLevel, type ScoreBreakdown, type Stage } from '@cp/shared/score';
 
 export const STAGE_LABEL: Record<Stage, string> = {
@@ -69,7 +70,7 @@ const RELEASE_PATH = /^\/certificado\/liberar\/[A-Za-z0-9_-]{43}$/;
  */
 export function releaseHref(url: string, origin: string): string | null {
   if (url.includes('?') || url.includes('#')) return null;
-  const u = URL.parse(url);
+  const u = tryParseUrl(url);
   if (!u || u.origin !== origin || u.username || u.password) return null;
   return RELEASE_PATH.test(u.pathname) ? u.pathname : null;
 }

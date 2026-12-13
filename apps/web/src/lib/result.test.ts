@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { formatScore, levelLabel, releaseHref, resultErrorMessage, stageRows } from './result';
 
 const breakdown = { exam: 16, practical: 12, interview: 30, tracking: 7.5 };
@@ -80,5 +80,18 @@ describe('releaseHref', () => {
   });
   it('entrada que não é URL → null', () => {
     expect(releaseHref('não é url', origin)).toBeNull();
+  });
+  it('funciona sem URL.parse (Safari 17)', () => {
+    class NoParseURL extends URL {
+      static parse = undefined as unknown as typeof URL.parse;
+    }
+    vi.stubGlobal('URL', NoParseURL);
+    try {
+      expect(releaseHref(origin + path, origin)).toBe(path);
+      expect(releaseHref('não é url', origin)).toBeNull();
+      expect(releaseHref(`https://evil.example${path}`, origin)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

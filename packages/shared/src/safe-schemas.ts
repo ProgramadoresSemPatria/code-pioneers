@@ -1,10 +1,19 @@
 import { z } from 'zod';
 
+/** Parse sem `URL.parse` (exige Safari 18+/Chrome 126+): devolve null se inválida. */
+export function tryParseUrl(u: string): URL | null {
+  try {
+    return new URL(u);
+  } catch {
+    return null;
+  }
+}
+
 /** URL absoluta, só https (recusa javascript:, http:, data: etc.). */
 export const httpsUrl = z
   .url()
   .max(300)
-  .refine((u) => URL.parse(u)?.protocol === 'https:', { message: 'use uma URL https' });
+  .refine((u) => tryParseUrl(u)?.protocol === 'https:', { message: 'use uma URL https' });
 
 /**
  * Caminho relativo vindo de fora (ex.: IA): até 300 caracteres, sem `..`, sem caminho absoluto,
@@ -26,7 +35,7 @@ export const webUrl = z
   .max(300)
   .refine(
     (u) => {
-      const url = URL.parse(u);
+      const url = tryParseUrl(u);
       if (!url || url.username || url.password) return false;
       if (url.protocol === 'https:') return true;
       return url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');

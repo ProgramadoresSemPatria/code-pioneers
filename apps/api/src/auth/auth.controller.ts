@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   loginSchema,
   recoverSchema,
@@ -13,6 +13,7 @@ import {
   type UserDto,
 } from '@cp/shared/dto/auth';
 import { type AuthUser, CurrentUser } from '../common/auth/auth-user';
+import { clientIp } from '../common/client-ip';
 import { JwtGuard } from '../common/auth/jwt.guard';
 import { SessionService } from '../common/auth/session.service';
 import { THROTTLE_TTL_MS } from '../common/throttle.module';
@@ -42,9 +43,10 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Body(new ZodPipe(loginSchema)) body: LoginInput,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UserDto> {
-    const user = await this.auth.login(body);
+    const user = await this.auth.login(body, clientIp(req));
     await this.session.issue(res, user);
     return toUserDto(user);
   }

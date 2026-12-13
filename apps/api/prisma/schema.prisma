@@ -104,9 +104,21 @@ model User {
   recoveryLockedUntil DateTime?
   /// Incrementa ao trocar a senha (recover); o JWT leva `sv` e o JwtGuard confere (ADR 0015).
   sessionVersion      Int       @default(0)
-  /// Falhas de senha seguidas no login; zera no sucesso. Atraso progressivo por conta (ADR 0021).
+  /// Tentativas de login seguidas de todos os IPs; zera no sucesso e na recuperação. Teto global por conta (ADR 0021).
   loginFailures       Int       @default(0)
   loginLockedUntil    DateTime?
+  loginThrottles      LoginThrottle[]
+}
+
+/// Atraso progressivo de login por conta + IP (ADR 0021). `ipHash` é HMAC do IP, nunca o IP cru.
+model LoginThrottle {
+  userId      String
+  ipHash      String
+  failures    Int       @default(0)
+  lockedUntil DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, ipHash])
 }
 
 model Trail {

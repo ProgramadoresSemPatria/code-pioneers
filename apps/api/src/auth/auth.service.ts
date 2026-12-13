@@ -1,10 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { LoginInput, RecoverInput, RegisterInput, UserDto } from '@cp/shared/dto/auth';
+import { hashIp } from '../common/client-ip';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 import { getDummyHash, hashPassword, safeVerify } from './passwords';
-import { LOGIN_FREE_FAILURES, LOGIN_MAX_DELAY_MINUTES, LOGIN_MAX_EXPONENT } from './login-backoff';
+import {
+  LOGIN_ACCOUNT_FREE_FAILURES,
+  LOGIN_FREE_FAILURES,
+  LOGIN_MAX_DELAY_MINUTES,
+  LOGIN_MAX_EXPONENT,
+} from './login-backoff';
 import { createRecoveryCode } from './recovery-code';
 
 export const MAX_RECOVERY_ATTEMPTS = 5;
@@ -42,34 +48,42 @@ export class AuthService {
   }
 
   /**
-   * Login com atraso progressivo por conta (ADR 0021). Conta inexistente, senha errada e conta em atraso
-   * fazem o mesmo argon2 e devolvem a mesma resposta. A falha é contada por um UPDATE atômico (uma instrução),
-   * então falhas paralelas não se perdem. Durante o atraso a senha nem é considerada e a tentativa não conta.
+   * Login com atraso progressivo por conta e IP (ADR 0021). A tentativa é RESERVADA antes do argon2, num único
+   * comando SQL atômico: incrementa o contador do par (conta, IP) e o da conta, e calcula os atrasos. O comando só
+   * devolve a conta se nem o IP nem a conta estiverem em atraso; assim uma rajada paralela não passa do limiar
+   * (no máximo LOGIN_FREE_FAILURES verificações reais por IP). Sem linha (conta inexistente OU em atraso) faz o
+   * mesmo argon2 contra um hash fixo e devolve a mesma 401. Senha certa zera os contadores (da conta e deste IP).
    */
-  async login(input: LoginInput): Promise<SessionUser> {
-    const rows = await this.prisma.$queryRaw<
-      (SessionUser & { passwordHash: string; locked: boolean; loginFailures: number })[]
-    >`SELECT "id", "name", "email", "role", "sessionVersion", "passwordHash", "loginFailures",
-             COALESCE("loginLockedUntil" > now(), false) AS "locked"
-      FROM "User" WHERE "email" = ${input.email}`;
+  async login(input: LoginInput, ip: string): Promise<SessionUser> {
+    const ipHash = hashIp(ip);
+    const rows = await this.prisma.$queryRaw<(SessionUser & { passwordHash: string })[]>`
+      WITH target AS (SELECT "id" FROM "User" WHERE "email" = ${input.email}),
+      reserved AS (
+        INSERT INTO "LoginThrottle" ("userId", "ipHash", "failures", "lockedUntil")
+        SELECT "id", ${ipHash}::text, 1, NULL FROM target
+        ON CONFLICT ("userId", "ipHash") DO UPDATE
+          SET "failures" = "LoginThrottle"."failures" + 1,
+              "lockedUntil" = CASE WHEN "LoginThrottle"."failures" + 1 >= ${LOGIN_FREE_FAILURES}::int
+                THEN now() + make_interval(mins => LEAST(power(2, LEAST("LoginThrottle"."failures" + 1 - ${LOGIN_FREE_FAILURES}::int, ${LOGIN_MAX_EXPONENT}::int))::int, ${LOGIN_MAX_DELAY_MINUTES}::int))
+                ELSE "LoginThrottle"."lockedUntil" END
+          WHERE "LoginThrottle"."lockedUntil" IS NULL OR "LoginThrottle"."lockedUntil" <= now()
+        RETURNING "userId"
+      )
+      UPDATE "User"
+      SET "loginFailures" = "loginFailures" + 1,
+          "loginLockedUntil" = CASE WHEN "loginFailures" + 1 >= ${LOGIN_ACCOUNT_FREE_FAILURES}::int
+            THEN now() + make_interval(mins => LEAST(power(2, LEAST("loginFailures" + 1 - ${LOGIN_ACCOUNT_FREE_FAILURES}::int, ${LOGIN_MAX_EXPONENT}::int))::int, ${LOGIN_MAX_DELAY_MINUTES}::int))
+            ELSE "loginLockedUntil" END
+      WHERE "id" IN (SELECT "userId" FROM reserved)
+        AND ("loginLockedUntil" IS NULL OR "loginLockedUntil" <= now())
+      RETURNING "id", "name", "email", "role", "sessionVersion", "passwordHash"`;
     const user = rows[0];
-    // Sem usuário, verifica contra um hash fixo: o tempo de resposta é o mesmo.
     const ok = await safeVerify(user?.passwordHash ?? (await getDummyHash()), input.password);
-    if (!user) throw invalidCredentials();
-    if (user.locked) throw invalidCredentials();
-    if (!ok) {
-      await this.prisma.$executeRaw`
-        UPDATE "User"
-        SET "loginFailures" = "loginFailures" + 1,
-            "loginLockedUntil" = CASE WHEN "loginFailures" + 1 >= ${LOGIN_FREE_FAILURES}
-              THEN now() + make_interval(mins => LEAST(power(2, LEAST("loginFailures" + 1 - ${LOGIN_FREE_FAILURES}, ${LOGIN_MAX_EXPONENT}))::int, ${LOGIN_MAX_DELAY_MINUTES}))
-              ELSE "loginLockedUntil" END
-        WHERE "id" = ${user.id}`;
-      throw invalidCredentials();
-    }
-    if (user.loginFailures > 0) {
-      await this.prisma.user.update({ where: { id: user.id }, data: { loginFailures: 0, loginLockedUntil: null } });
-    }
+    if (!user || !ok) throw invalidCredentials();
+    // Sucesso: zera a conta e este IP. Os outros IPs ficam como estão (um atacante em atraso continua em atraso).
+    await this.prisma.$executeRaw`
+      WITH cleared AS (DELETE FROM "LoginThrottle" WHERE "userId" = ${user.id} AND "ipHash" = ${ipHash})
+      UPDATE "User" SET "loginFailures" = 0, "loginLockedUntil" = NULL WHERE "id" = ${user.id}`;
     return { id: user.id, name: user.name, email: user.email, role: user.role, sessionVersion: user.sessionVersion };
   }
 
@@ -93,15 +107,22 @@ export class AuthService {
     if (!row || !ok) throw invalidRecovery();
 
     const [passwordHash, recovery] = await Promise.all([hashPassword(input.newPassword), createRecoveryCode()]);
-    const swapped = await this.prisma.user.updateMany({
-      where: { id: row.id, recoveryCodeHash: row.recoveryCodeHash },
-      data: {
-        passwordHash,
-        recoveryCodeHash: recovery.hash,
-        recoveryAttempts: 0,
-        recoveryLockedUntil: null,
-        sessionVersion: { increment: 1 },
-      },
+    const swapped = await this.prisma.$transaction(async (tx) => {
+      const res = await tx.user.updateMany({
+        where: { id: row.id, recoveryCodeHash: row.recoveryCodeHash },
+        data: {
+          passwordHash,
+          recoveryCodeHash: recovery.hash,
+          recoveryAttempts: 0,
+          recoveryLockedUntil: null,
+          // Quem recupera a senha volta a poder entrar: zera também o atraso de login (conta e por IP).
+          loginFailures: 0,
+          loginLockedUntil: null,
+          sessionVersion: { increment: 1 },
+        },
+      });
+      if (res.count === 1) await tx.loginThrottle.deleteMany({ where: { userId: row.id } });
+      return res;
     });
     if (swapped.count !== 1) throw invalidRecovery();
     return { recoveryCode: recovery.code };

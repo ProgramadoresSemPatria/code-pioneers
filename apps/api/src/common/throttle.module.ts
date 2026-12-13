@@ -6,7 +6,7 @@ import { throttleTracker } from './client-ip';
 export const THROTTLE_TTL_MS = 60_000;
 export const THROTTLE_LIMIT = 10;
 /** Rotas com limite próprio ganham um contador separado do restante do controller. */
-const OWN_BUCKET = new Set(['recover', 'submitComprehension', 'redeem', 'newRelease', 'submitPractical']);
+const OWN_BUCKET = new Set(['recover', 'submitComprehension', 'redeem', 'newRelease', 'pdf', 'submitPractical']);
 
 /** Contador por controller (todas as rotas /auth/* dividem o mesmo) + IP; `recover` tem o seu. */
 export function throttleKey(ctx: ExecutionContext, tracker: string): string {

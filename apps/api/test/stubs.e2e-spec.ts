@@ -24,6 +24,8 @@ describe('stubs de rota (T1B)', () => {
   });
 
   it.each([
+    ['post', '/assessments/interview/start'],
+    ['post', '/assessments/interview/a1/turn'],
     ['get', '/certificates/TLFS26-AAAA-AAAA-AAAA/pdf'],
     ['get', '/verify/TLFS26-AAAA-AAAA-AAAA'],
     ['get', '/.well-known/cert-keys.json'],

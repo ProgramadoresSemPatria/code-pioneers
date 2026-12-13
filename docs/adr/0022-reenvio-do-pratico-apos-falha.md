@@ -24,3 +24,5 @@
 - Migration `20261212180000_practical_attempt` (tabela nova, reversível com `DROP TABLE`).
 - Um envio que falha ao enfileirar (503) já gravou a tentativa e conta no teto; a corrida entre duas requisições do mesmo aluno é contida pela condição de status, então o teto não estoura em paralelo.
 - Linhas de `PracticalAttempt` são só contadores; não guardam URL nem resultado.
+- **Custo real do teto:** o teto conta **envios**, não chamadas à IA. Cada envio vira um job `practical.review` com até `JOB_OPTS.attempts` tentativas (hoje 3), e cada tentativa pode ser uma chamada paga. No pior caso, são até 5 × 3 = **15 chamadas por aluno por dia** (erros de configuração e recusa da IA não repetem: `UnrecoverableError`). Se o custo apertar, o ajuste é baixar `PRACTICAL_DAILY_LIMIT` ou `JOB_OPTS.attempts`, não contar tentativas.
+- **503 de fila conta no teto:** o envio que falha ao enfileirar já gravou a `PracticalAttempt`, então também consome uma das 5 vagas, embora nenhuma chamada paga tenha ocorrido. É o lado seguro (nunca deixa passar mais do que o teto); o custo é o aluno perder uma vaga numa indisponibilidade do Redis.

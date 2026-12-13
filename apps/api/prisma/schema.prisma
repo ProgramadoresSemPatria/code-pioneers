@@ -117,8 +117,10 @@ model LoginThrottle {
   ipHash      String
   failures    Int       @default(0)
   lockedUntil DateTime?
-  // Última atividade (o UPDATE atômico do login a atualiza com now()); a faxina apaga linhas paradas há 24 h.
-  updatedAt   DateTime  @default(now())
+  /// Última atividade; a faxina apaga linhas paradas há 24 h. `@updatedAt` é só do Prisma Client (não muda o banco) e
+  /// cobre escritas via ORM; o SQL atômico do login (`$queryRaw`) NÃO passa pelo client e seta `now()` por conta
+  /// própria. Qualquer escrita em SQL cru nova precisa setar esta coluna, senão a faxina apaga a linha por engano.
+  updatedAt   DateTime  @default(now()) @updatedAt
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, ipHash])

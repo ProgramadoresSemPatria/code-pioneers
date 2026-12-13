@@ -117,7 +117,7 @@ test('CERTIFIED: mostra a nota e "Seu certificado já foi emitido"', async ({ pa
 
 test('409 ENROLLMENT_NOT_APPROVED ao gerar novo vira "já foi emitido"', async ({ page }) => {
   await mockMatricula(page, 'APPROVED');
-  await mockResult(page, resultView(APROVADO, 'APPROVED'), resultView(APROVADO, 'CERTIFIED', { code: CODIGO }));
+  await mockResult(page, resultView(APROVADO, 'APPROVED'), resultView(APROVADO, 'CERTIFIED', { code: CODIGO, status: 'VALID' }));
   await page.route('**/api/enrollments/e1/release', (route) =>
     route.fulfill({ status: 409, json: { error: { code: 'ENROLLMENT_NOT_APPROVED', message: 'x' } } }),
   );
@@ -281,7 +281,7 @@ test.describe('resultado lido por GET', () => {
 
   test('CERTIFIED com código: seção, código, link de verificação e PDF', async ({ page }) => {
     await mockMatricula(page, 'CERTIFIED');
-    await mockResult(page, resultView(APROVADO, 'CERTIFIED', { code: CODIGO }));
+    await mockResult(page, resultView(APROVADO, 'CERTIFIED', { code: CODIGO, status: 'VALID' }));
     await page.goto('/resultado');
     await expect(page.getByRole('heading', { level: 2, name: 'Seu certificado' })).toBeVisible();
     await expect(page.getByText(CODIGO)).toBeVisible();
@@ -304,9 +304,30 @@ test.describe('resultado lido por GET', () => {
     await expect(page.getByRole('link', { name: 'Baixar PDF' })).toHaveCount(0);
   });
 
+  test('CERTIFIED revogado: aviso e link de detalhes, sem PDF', async ({ page }) => {
+    await mockMatricula(page, 'CERTIFIED');
+    await mockResult(page, resultView(APROVADO, 'CERTIFIED', { code: CODIGO, status: 'REVOKED' }));
+    await page.goto('/resultado');
+    await expect(page.getByRole('heading', { level: 2, name: 'Seu certificado' })).toBeVisible();
+    await expect(page.getByText('Este certificado foi revogado.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver detalhes' })).toHaveAttribute('href', `/verify/${CODIGO}`);
+    await expect(page.getByRole('link', { name: 'Baixar PDF' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ver certificado' })).toHaveCount(0);
+    await page.waitForTimeout(1200);
+    await expectSemViolacoes(page);
+  });
+
+  test('revogado com código malformado: aviso sem link', async ({ page }) => {
+    await mockMatricula(page, 'CERTIFIED');
+    await mockResult(page, resultView(APROVADO, 'CERTIFIED', { code: '../x', status: 'REVOKED' }));
+    await page.goto('/resultado');
+    await expect(page.getByText('Este certificado foi revogado.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver detalhes' })).toHaveCount(0);
+  });
+
   test('código malformado não vira link', async ({ page }) => {
     await mockMatricula(page, 'CERTIFIED');
-    await mockResult(page, resultView(APROVADO, 'CERTIFIED', { code: '../../admin?x=1' }));
+    await mockResult(page, resultView(APROVADO, 'CERTIFIED', { code: '../../admin?x=1', status: 'VALID' }));
     await page.goto('/resultado');
     await expect(page.getByText('Seu certificado já foi emitido')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ver certificado' })).toHaveCount(0);

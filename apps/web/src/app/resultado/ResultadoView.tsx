@@ -145,6 +145,7 @@ export function ResultadoView() {
 
   const certified = issued || status === 'CERTIFIED' || loaded?.status === 'CERTIFIED';
   const links = loaded?.certificate ? certificateLinks(loaded.certificate.code) : null;
+  const revoked = loaded?.certificate?.status === 'REVOKED';
   const waiting = !overview && !loadError;
   const noEnrollment = !!overview && !result && (status === 'IN_PROGRESS' || (!enrollment && noResult));
   const consent = status === 'ASSESSING' && !result;
@@ -246,7 +247,9 @@ export function ResultadoView() {
           </Reveal>
 
           <Reveal i={3} className="mt-12">
-            {links ? (
+            {revoked ? (
+              <CertificateBlock links={links} revoked />
+            ) : links ? (
               <CertificateBlock links={links} />
             ) : certified ? (
               <Alert tone="ok">Seu certificado já foi emitido.</Alert>
@@ -313,23 +316,44 @@ function Failed({
   );
 }
 
-function CertificateBlock({ links }: { links: NonNullable<ReturnType<typeof certificateLinks>> }) {
+function CertificateBlock({
+  links,
+  revoked = false,
+}: {
+  links: ReturnType<typeof certificateLinks>;
+  revoked?: boolean;
+}) {
   return (
     <section aria-labelledby="certificado" className="border-t border-line-strong pt-6">
       <h2 id="certificado" className="font-display text-2xl font-semibold tracking-[-0.01em]">
         Seu certificado
       </h2>
-      <p className="mt-3 text-[15px] text-muted">Código público</p>
-      <p className="mt-1 font-mono text-xl font-semibold tracking-wide">{links.code}</p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={links.verifyHref} className={buttonClass('primary')}>
-          <span className="cp-btn-label">Ver certificado</span>
-          <ArrowIcon />
-        </Link>
-        <a href={links.pdfHref} className={buttonClass('ghost')}>
-          <span className="cp-btn-label">Baixar PDF</span>
-        </a>
-      </div>
+      {revoked ? (
+        <div className="mt-4 flex flex-col gap-4">
+          <Alert tone="danger">Este certificado foi revogado.</Alert>
+          {links ? (
+            <div>
+              <Link href={links.verifyHref} className={buttonClass('ghost')}>
+                <span className="cp-btn-label">Ver detalhes</span>
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      ) : links ? (
+        <>
+          <p className="mt-3 text-[15px] text-muted">Código público</p>
+          <p className="mt-1 font-mono text-xl font-semibold tracking-wide">{links.code}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href={links.verifyHref} className={buttonClass('primary')}>
+              <span className="cp-btn-label">Ver certificado</span>
+              <ArrowIcon />
+            </Link>
+            <a href={links.pdfHref} className={buttonClass('ghost')}>
+              <span className="cp-btn-label">Baixar PDF</span>
+            </a>
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

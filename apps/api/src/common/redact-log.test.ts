@@ -13,3 +13,11 @@ describe('redactSensitiveText', () => {
     expect(clean).not.toContain('ABCD-EFGH-JKMN');
   });
 });
+
+describe('redactSensitiveText: header do proxy', () => {
+  it('mascara x-proxy-auth em texto de log', () => {
+    const clean = redactSensitiveText('headers x-proxy-auth: s3cr3t-valor, x-other: ok');
+    expect(clean).not.toContain('s3cr3t-valor');
+    expect(clean).toContain('x-proxy-auth: [REDACTED]');
+  });
+});

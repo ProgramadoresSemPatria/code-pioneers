@@ -20,19 +20,21 @@ type Row = { status: CheckStatus; aiLevel: number | null; aiFeedback: string | n
 type Where = { id: string; status: CheckStatus; enrollment?: { status: { in: readonly string[] } } };
 
 function setup(
-  opts: { status?: CheckStatus; markdown?: string | undefined; enrollmentStatus?: EnrollmentStatus } = {},
+  opts: { status?: CheckStatus; markdown?: string | undefined; enrollmentStatus?: EnrollmentStatus; archived?: 'lesson' | 'module' } = {},
 ) {
   const row: Row = { status: opts.status ?? 'PENDING', aiLevel: null, aiFeedback: null };
   const enrollment = { status: opts.enrollmentStatus ?? 'IN_PROGRESS' };
   const findUnique = vi.fn(() =>
     Promise.resolve({
       status: row.status,
+      enrollmentId: 'e1',
       enrollment: { status: enrollment.status },
       responseText: 'minha explicação com as próprias palavras sobre HTTP e REST',
       lesson: {
         key: 'full-stack-engineer:fund-1',
         title: 'HTTP e REST',
-        module: { trail: { slug: 'full-stack-engineer' } },
+        archivedAt: opts.archived === 'lesson' ? new Date() : null,
+        module: { archivedAt: opts.archived === 'module' ? new Date() : null, trail: { slug: 'full-stack-engineer' } },
       },
     }),
   );
@@ -46,14 +48,17 @@ function setup(
       return Promise.resolve({ count: 1 });
     },
   );
-  const prisma = { comprehensionCheck: { findUnique, updateMany } } as unknown as PrismaClient;
+  // O DONE roda numa transação com `SELECT ... FOR SHARE` na matrícula (issue #35); aqui a trava é um no-op.
+  const queryRaw = vi.fn(() => Promise.resolve([]));
+  const prisma: Record<string, unknown> = { comprehensionCheck: { findUnique, updateMany }, $queryRaw: queryRaw };
+  prisma.$transaction = (fn: (tx: unknown) => unknown) => Promise.resolve(fn(prisma));
   const lessons: Record<string, string> =
     'markdown' in opts && opts.markdown === undefined ? {} : { 'fund-1': opts.markdown ?? MD };
   const loadTrail = vi.fn(() => ({ lessons }));
   const content = { loadTrail } as unknown as ContentService;
   const ai = new AiService({ mode: 'mock', model: 'mock' });
   const run = vi.spyOn(ai, 'run');
-  return { row, enrollment, prisma, content, ai, run, findUnique, updateMany, loadTrail };
+  return { row, enrollment, prisma: prisma as unknown as PrismaClient, queryRaw, content, ai, run, findUnique, updateMany, loadTrail };
 }
 
 describe('createComprehensionProcessor', () => {
@@ -62,6 +67,14 @@ describe('createComprehensionProcessor', () => {
     await createComprehensionProcessor(t)({ checkId: 'c1' });
     expect(t.row).toMatchObject({ status: 'DONE', aiLevel: 4 });
     expect(t.row.aiFeedback).toContain('Boa explicação');
+  });
+
+  it('o DONE trava a matrícula com FOR SHARE antes de gravar (issue #35)', async () => {
+    const t = setup();
+    await createComprehensionProcessor(t)({ checkId: 'c1' });
+    expect(t.queryRaw).toHaveBeenCalledTimes(1);
+    const sql = (t.queryRaw.mock.calls[0] as unknown as [TemplateStringsArray])[0].join('?');
+    expect(sql).toContain('FOR SHARE');
   });
 
   it('envia só o título e o "Resumo para a IA" como contexto; a explicação do aluno vai como submissão', async () => {
@@ -115,6 +128,17 @@ describe('createComprehensionProcessor', () => {
     await createComprehensionProcessor(t)({ checkId: 'c1' });
     expect(t.row).toMatchObject({ status: 'DONE', aiLevel: 4 });
   });
+
+  it.each(['lesson', 'module'] as const)(
+    'aula arquivada (%s, ADR 0023): marca FAILED_AI sem chamar a IA nem ler o conteúdo',
+    async (archived) => {
+      const t = setup({ archived });
+      await createComprehensionProcessor(t)({ checkId: 'c1' });
+      expect(t.row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
+      expect(t.run).not.toHaveBeenCalled();
+      expect(t.loadTrail).not.toHaveBeenCalled();
+    },
+  );
 
   it('matrícula finalizada durante a chamada à IA: não grava DONE (vira FAILED_AI)', async () => {
     const t = setup();

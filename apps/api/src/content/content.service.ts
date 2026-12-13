@@ -4,6 +4,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   CHALLENGE_SECTIONS,
   LESSON_SECTIONS,
+  findSetextHeadings,
   RUBRIC_SECTIONS,
   missingSections,
   questionFileSchema,
@@ -198,8 +199,14 @@ export class ContentService {
         if (requireComplete) problems.push(`${lesson.file}: aula não escrita`);
         continue;
       }
-      const miss = missingSections(this.readText(file), LESSON_SECTIONS);
+      const text = this.readText(file);
+      const miss = missingSections(text, LESSON_SECTIONS);
       if (miss.length) problems.push(`${lesson.file}: faltam as seções ${miss.join(', ')}`);
+      for (const h of findSetextHeadings(text)) {
+        problems.push(
+          `${lesson.file}:${h.line}: cabeçalho estilo Setext ("${h.text}" seguido de === ou ---) não é reconhecido no corte do "Resumo para a IA"; use "## ${h.text}"`,
+        );
+      }
     }
 
     // rubrica.md

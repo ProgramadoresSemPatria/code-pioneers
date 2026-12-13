@@ -47,6 +47,8 @@ export class AssessmentsController {
 
   @Post('practical')
   @HttpCode(202)
+  // cada envio inválido gasta 2 pedidos ao GitHub: limite próprio, bem abaixo do padrão do controller
+  @Throttle({ default: { limit: 5, ttl: THROTTLE_TTL_MS } })
   @UseGuards(JwtGuard)
   submitPractical(
     @CurrentUser() user: AuthUser,

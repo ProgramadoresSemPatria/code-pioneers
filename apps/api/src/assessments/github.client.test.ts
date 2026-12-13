@@ -156,4 +156,36 @@ describe('GithubClient', () => {
     expect(err).toBeInstanceOf(GithubError);
     expect((err as Error).message).not.toContain('connection reset');
   });
+
+  describe('cancel() que lança nunca vira erro cru', () => {
+    /** Corpo cujo cancel() rejeita, como um socket que já caiu. */
+    const brokenCancel = (): ReadableStream<Uint8Array> =>
+      new ReadableStream<Uint8Array>({
+        pull() {
+          /* nunca entrega dados */
+        },
+        cancel() {
+          throw new Error('socket já fechado');
+        },
+      });
+
+    it('content-length acima do teto + cancel() que lança → GithubError', async () => {
+      const route = { '/contents/': { stream: brokenCancel(), headers: { 'content-length': '99999' } } };
+      const err = await client(fakeFetch(route).impl)
+        .file(O, SHA, 'a.ts')
+        .catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(GithubError);
+      expect((err as Error).message).not.toContain('socket já fechado');
+    });
+
+    it('404 em chamada JSON + cancel() que lança → continua null (repositório não encontrado)', async () => {
+      const route = { '/repos/aluno/projeto': { status: 404, stream: brokenCancel() } };
+      await expect(client(fakeFetch(route).impl).headCommit(O)).resolves.toBeNull();
+    });
+
+    it('não-200 + cancel() que lança → GithubError', async () => {
+      const route = { '/contents/': { status: 500, stream: brokenCancel() } };
+      await expect(client(fakeFetch(route).impl).file(O, SHA, 'a.ts')).rejects.toBeInstanceOf(GithubError);
+    });
+  });
 });

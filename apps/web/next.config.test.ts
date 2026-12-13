@@ -7,50 +7,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it('reescreve /api e /.well-known para API_URL', async () => {
-  vi.stubEnv('API_URL', 'https://api.exemplo.com');
+it('não define rewrites (o encaminhamento da API vive no proxy.ts)', async () => {
   const { default: cfg } = await import('./next.config');
-  expect(await cfg.rewrites!()).toEqual([
-    { source: '/api/:path*', destination: 'https://api.exemplo.com/:path*' },
-    { source: '/.well-known/:path*', destination: 'https://api.exemplo.com/.well-known/:path*' },
-  ]);
-});
-
-it('sem API_URL usa http://localhost:4000', async () => {
-  vi.stubEnv('API_URL', '');
-  delete process.env.API_URL;
-  const { default: cfg } = await import('./next.config');
-  expect(await cfg.rewrites!()).toEqual([
-    { source: '/api/:path*', destination: 'http://localhost:4000/:path*' },
-    { source: '/.well-known/:path*', destination: 'http://localhost:4000/.well-known/:path*' },
-  ]);
-});
-
-it('API_URL vazia (definida) usa http://localhost:4000', async () => {
-  vi.stubEnv('API_URL', '');
-  const { default: cfg } = await import('./next.config');
-  expect(await cfg.rewrites!()).toEqual([
-    { source: '/api/:path*', destination: 'http://localhost:4000/:path*' },
-    { source: '/.well-known/:path*', destination: 'http://localhost:4000/.well-known/:path*' },
-  ]);
-});
-
-it('API_URL só com espaços usa http://localhost:4000', async () => {
-  vi.stubEnv('API_URL', '  ');
-  const { default: cfg } = await import('./next.config');
-  expect(await cfg.rewrites!()).toEqual([
-    { source: '/api/:path*', destination: 'http://localhost:4000/:path*' },
-    { source: '/.well-known/:path*', destination: 'http://localhost:4000/.well-known/:path*' },
-  ]);
-});
-
-it('API_URL com várias barras no fim remove todas', async () => {
-  vi.stubEnv('API_URL', 'https://api.x.com///');
-  const { default: cfg } = await import('./next.config');
-  expect(await cfg.rewrites!()).toEqual([
-    { source: '/api/:path*', destination: 'https://api.x.com/:path*' },
-    { source: '/.well-known/:path*', destination: 'https://api.x.com/.well-known/:path*' },
-  ]);
+  expect(cfg.rewrites).toBeUndefined();
 });
 
 it('headers() aplica os 4 cabeçalhos de segurança em /:path* e não duplica a CSP', async () => {
@@ -100,11 +59,26 @@ it('a mensagem de erro da API_URL não ecoa o valor informado', async () => {
   expect(msg).not.toContain('interno.corp');
 });
 
-it('API_URL com espaços ao redor e caminho é aceita (após trim)', async () => {
-  vi.stubEnv('API_URL', '  http://api.interna:4000/v1/  ');
-  const { default: cfg } = await import('./next.config');
-  expect(await cfg.rewrites!()).toEqual([
-    { source: '/api/:path*', destination: 'http://api.interna:4000/v1/:path*' },
-    { source: '/.well-known/:path*', destination: 'http://api.interna:4000/v1/.well-known/:path*' },
-  ]);
+it('em produção na Vercel, PROXY_SHARED_SECRET vazio ou curto derruba o build sem ecoar o valor', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production');
+  for (const bad of ['', '   ', 'curto-segredo-123']) {
+    vi.resetModules();
+    vi.stubEnv('PROXY_SHARED_SECRET', bad);
+    const msg = await import('./next.config').then(
+      () => '',
+      (e: Error) => e.message,
+    );
+    expect(msg).toContain('PROXY_SHARED_SECRET');
+    if (bad.trim()) expect(msg).not.toContain(bad);
+  }
+});
+
+it('em produção na Vercel, segredo com 32+ caracteres passa; fora de produção não exige', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('PROXY_SHARED_SECRET', ' '.concat('a'.repeat(32), ' '));
+  await expect(import('./next.config')).resolves.toBeDefined();
+  vi.resetModules();
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  vi.stubEnv('PROXY_SHARED_SECRET', '');
+  await expect(import('./next.config')).resolves.toBeDefined();
 });

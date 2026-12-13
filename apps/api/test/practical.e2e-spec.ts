@@ -7,6 +7,7 @@ import { apiErrorSchema, registerResponseSchema } from '@cp/shared/dto/auth';
 import { AppModule } from '../src/app.module';
 import { GithubClient, GithubError } from '../src/assessments/github.client';
 import { configureApp } from '../src/common/configure-app';
+import { PRACTICAL_DAILY_LIMIT } from '../src/assessments/practical.service';
 import { AiQueueService } from '../src/common/queues.module';
 import {
   createCompletedAssessment,
@@ -19,6 +20,7 @@ import {
 
 const PASSWORD = 'senha-forte-123';
 const SHA = 'b'.repeat(40);
+const SHA2 = 'd'.repeat(40);
 
 type Job = { name: string; data: { assessmentId: string } };
 const jobs: Job[] = [];
@@ -37,6 +39,7 @@ const fakeGithub = {
   headCommit(o: { owner: string; repo: string }) {
     headCalls.push(`${o.owner}/${o.repo}`);
     if (o.repo === 'quebrado') return Promise.reject(new GithubError('GitHub respondeu 500'));
+    if (o.repo === 'publico2') return Promise.resolve({ sha: SHA2, defaultBranch: 'main' });
     return Promise.resolve(o.repo === 'publico' ? { sha: SHA, defaultBranch: 'main' } : null);
   },
 };
@@ -193,6 +196,192 @@ describe('desafio prático (e2e)', () => {
       await call('post', `/assessments/${a.id}/retry`, cookie).expect(202);
       expect((await practicalOf(enrollment.id))!.status).toBe('AWAITING_AI');
       expect(jobs).toEqual([{ name: 'practical.review', data: { assessmentId: a.id } }]);
+    });
+  });
+
+  describe('POST /assessments/practical: throttle próprio (#34)', () => {
+    it('6º envio no mesmo minuto → 429; o contador não é o do restante do controller', async () => {
+      const { cookie } = await student();
+      const ip = '10.77.0.1';
+      const send = () =>
+        request(http)
+          .post('/assessments/practical')
+          .set('X-Forwarded-For', ip)
+          .set('Cookie', cookie)
+          .send({ repoUrl: 'gitlab.com/x/y' });
+      for (let i = 0; i < 5; i += 1) await send().expect(422);
+      await send().expect(429);
+      // o retry (mesmo controller) tem o contador do controller, não o do envio
+      await request(http).post('/assessments/nao-existe/retry').set('X-Forwarded-For', ip).set('Cookie', cookie).expect(404);
+    });
+  });
+
+  describe('reenvio do prático após falha (#34, ADR 0022)', () => {
+    const NEW_URL = 'https://github.com/aluno/publico2';
+    async function failedPractical() {
+      const s = await student();
+      await submit(s.cookie).expect(202);
+      const a = (await practicalOf(s.enrollment.id))!;
+      await prisma.practicalSubmission.update({
+        where: { assessmentId: a.id },
+        data: { testResults: { status: 'failed' }, aiReview: { comments: ['x'] } },
+      });
+      await prisma.assessment.update({ where: { id: a.id }, data: { status: 'FAILED_AI' } });
+      jobs.length = 0;
+      headCalls.length = 0;
+      return { ...s, assessmentId: a.id };
+    }
+
+    it('FAILED_AI + nova URL → 202, mesmo Assessment, submissão atualizada e job com a URL nova', async () => {
+      const { cookie, enrollment, assessmentId } = await failedPractical();
+      const res = await submit(cookie, NEW_URL).expect(202);
+      expect(res.body).toEqual({ assessmentId });
+
+      const a = (await practicalOf(enrollment.id))!;
+      expect(a.id).toBe(assessmentId);
+      expect(a.status).toBe('AWAITING_AI');
+      expect(a.practicalSubmission).toMatchObject({
+        repoUrl: NEW_URL,
+        commitSha: SHA2,
+        testResults: { status: 'skipped' },
+        aiReview: null,
+      });
+      expect(headCalls).toEqual(['aluno/publico2']);
+      expect(jobs).toEqual([{ name: 'practical.review', data: { assessmentId } }]);
+      expect(await prisma.assessment.count({ where: { enrollmentId: enrollment.id, type: 'PRACTICAL' } })).toBe(1);
+    });
+
+    it('FAILED_AI + URL inválida ou repositório privado → 422 e nada muda', async () => {
+      const { cookie, enrollment } = await failedPractical();
+      expect(code(await submit(cookie, 'https://gitlab.com/a/b').expect(422))).toBe('REPO_INVALID');
+      expect(code(await submit(cookie, 'https://github.com/aluno/privado').expect(422))).toBe('REPO_INVALID');
+      const a = (await practicalOf(enrollment.id))!;
+      expect(a.status).toBe('FAILED_AI');
+      expect(a.practicalSubmission!.repoUrl).toBe('https://github.com/aluno/publico');
+      expect(jobs).toEqual([]);
+    });
+
+    it.each(['AWAITING_AI', 'COMPLETED', 'IN_PROGRESS', 'PENDING'] as const)(
+      'prático em %s + novo envio → 409 PRACTICAL_ALREADY_SUBMITTED, sem mudar nada',
+      async (status) => {
+        const { cookie, enrollment } = await student();
+        await submit(cookie).expect(202);
+        const a = (await practicalOf(enrollment.id))!;
+        await prisma.assessment.update({ where: { id: a.id }, data: { status } });
+        jobs.length = 0;
+        expect(code(await submit(cookie, NEW_URL).expect(409))).toBe('PRACTICAL_ALREADY_SUBMITTED');
+        const after = (await practicalOf(enrollment.id))!;
+        expect(after.status).toBe(status);
+        expect(after.practicalSubmission!.repoUrl).toBe('https://github.com/aluno/publico');
+        expect(jobs).toEqual([]);
+      },
+    );
+
+    it('matrícula encerrada (REVOKED) não reabre: 404 ENROLLMENT_NOT_FOUND, sem mudar nada', async () => {
+      const { cookie, enrollment } = await failedPractical();
+      await prisma.enrollment.update({ where: { id: enrollment.id }, data: { status: 'REVOKED' } });
+      expect(code(await submit(cookie, NEW_URL).expect(404))).toBe('ENROLLMENT_NOT_FOUND');
+      expect((await practicalOf(enrollment.id))!.status).toBe('FAILED_AI');
+      expect(jobs).toEqual([]);
+    });
+
+    it('corrida de reenvios: só um passa, um só job', async () => {
+      const { cookie, enrollment } = await failedPractical();
+      const rs = await Promise.all([submit(cookie, NEW_URL), submit(cookie, NEW_URL), submit(cookie, NEW_URL)]);
+      expect(rs.map((r) => r.status).sort()).toEqual([202, 409, 409]);
+      expect(jobs).toHaveLength(1);
+      expect((await practicalOf(enrollment.id))!.status).toBe('AWAITING_AI');
+    });
+
+    it('fila fora do ar no reenvio → 503 e volta a FAILED_AI (dá para tentar de novo)', async () => {
+      const { cookie, enrollment } = await failedPractical();
+      queueDown = true;
+      expect(code(await submit(cookie, NEW_URL).expect(503))).toBe('QUEUE_UNAVAILABLE');
+      expect((await practicalOf(enrollment.id))!.status).toBe('FAILED_AI');
+      queueDown = false;
+      await submit(cookie, NEW_URL).expect(202);
+    });
+  });
+
+  describe('teto diário de envios (ADR 0022)', () => {
+    const NEW_URL = 'https://github.com/aluno/publico2';
+    const failIt = (id: string) => prisma.assessment.update({ where: { id }, data: { status: 'FAILED_AI' } });
+    const attemptsOf = (userId: string) => prisma.practicalAttempt.count({ where: { userId } });
+    async function seedAttempts(userId: string, assessmentId: string, n: number, ageMs = 0) {
+      await prisma.practicalAttempt.createMany({
+        data: Array.from({ length: n }, () => ({ userId, assessmentId, createdAt: new Date(Date.now() - ageMs) })),
+      });
+    }
+
+    it('envio e reenvios gravam uma tentativa cada; 5 passam e o 6º → 429 DAILY_LIMIT sem enfileirar', async () => {
+      const { cookie, enrollment } = await student();
+      await submit(cookie).expect(202);
+      const a = (await practicalOf(enrollment.id))!;
+      for (let i = 2; i <= PRACTICAL_DAILY_LIMIT; i++) {
+        await failIt(a.id);
+        await submit(cookie, NEW_URL).expect(202);
+      }
+      expect(await attemptsOf(enrollment.userId)).toBe(PRACTICAL_DAILY_LIMIT);
+      await failIt(a.id);
+      jobs.length = 0;
+      headCalls.length = 0;
+      const res = await submit(cookie, NEW_URL).expect(429);
+      expect(res.body).toEqual({
+        error: { code: 'DAILY_LIMIT', message: 'Você chegou ao limite de envios do desafio de hoje. Tente de novo amanhã.' },
+      });
+      expect(jobs).toEqual([]);
+      expect(headCalls).toEqual([]);
+      expect((await practicalOf(enrollment.id))!.status).toBe('FAILED_AI');
+      expect(await attemptsOf(enrollment.userId)).toBe(PRACTICAL_DAILY_LIMIT);
+    });
+
+    it('o retry (mesma URL) também conta e também bate no teto', async () => {
+      const { cookie, enrollment } = await student();
+      await submit(cookie).expect(202);
+      const a = (await practicalOf(enrollment.id))!;
+      await failIt(a.id);
+      await call('post', `/assessments/${a.id}/retry`, cookie).expect(202);
+      expect(await attemptsOf(enrollment.userId)).toBe(2);
+
+      await seedAttempts(enrollment.userId, a.id, PRACTICAL_DAILY_LIMIT - 2);
+      await failIt(a.id);
+      jobs.length = 0;
+      expect(code(await call('post', `/assessments/${a.id}/retry`, cookie).expect(429))).toBe('DAILY_LIMIT');
+      expect((await practicalOf(enrollment.id))!.status).toBe('FAILED_AI');
+      expect(jobs).toEqual([]);
+    });
+
+    it('envios de mais de 24 h não contam', async () => {
+      const { cookie, enrollment } = await student();
+      await submit(cookie).expect(202);
+      const a = (await practicalOf(enrollment.id))!;
+      await prisma.practicalAttempt.deleteMany({});
+      await seedAttempts(enrollment.userId, a.id, 10, 24 * 3_600_000 + 60_000);
+      await failIt(a.id);
+      await submit(cookie, NEW_URL).expect(202);
+    });
+
+    it('tentativas de outro aluno não contam', async () => {
+      const other = await student();
+      await submit(other.cookie).expect(202);
+      const oa = (await practicalOf(other.enrollment.id))!;
+      await seedAttempts(other.enrollment.userId, oa.id, PRACTICAL_DAILY_LIMIT);
+
+      const { cookie } = await student();
+      await submit(cookie).expect(202);
+    });
+
+    it('fila fora do ar: a tentativa foi gravada (a IA não foi chamada, mas o limite é por envio)', async () => {
+      const { cookie, enrollment } = await student();
+      queueDown = true;
+      await submit(cookie).expect(503);
+      expect(await attemptsOf(enrollment.userId)).toBe(1);
+    });
+
+    it('matrícula/validação inválida (422) não grava tentativa', async () => {
+      const { cookie, enrollment } = await student();
+      await submit(cookie, 'https://github.com/aluno/privado').expect(422);
+      expect(await attemptsOf(enrollment.userId)).toBe(0);
     });
   });
 

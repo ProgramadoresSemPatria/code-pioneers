@@ -10,7 +10,9 @@ import {
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
+import { variantSnapshotSchema } from '../src/assessments/variant-snapshot';
 import { configureApp } from '../src/common/configure-app';
+import { Prisma } from '@prisma/client';
 import {
   completeAllLessons,
   createCompletedAssessment,
@@ -622,5 +624,145 @@ describe('GET /assessments/:id (e2e)', () => {
       ],
     });
     expect(JSON.stringify(res.body)).not.toMatch(/rubricScores/);
+  });
+});
+
+describe('retrato da variante da prova (#28, e2e)', () => {
+  let app: INestApplication;
+  let http: Server;
+
+  const cookieFor = async (userId: string): Promise<string> => {
+    const token = await app
+      .get(JwtService)
+      .signAsync({ sub: userId, role: 'STUDENT', sv: 0 }, { algorithm: 'HS256', expiresIn: '1h' });
+    return `cp_session=${token}`;
+  };
+
+  async function startReadyExam() {
+    const trail = await seedTrailLessonsAndQuestions();
+    const enrollment = await createEnrollment({ trail: 'full-stack-engineer' });
+    await completeAllLessons(enrollment.id);
+    const cookie = await cookieFor(enrollment.userId);
+    const res = await request(http).post('/assessments/exam/start').set('Cookie', cookie).expect(200);
+    return { trail, cookie, res, started: examStartResponseSchema.parse(res.body) };
+  }
+
+  /** Respostas certas segundo o gabarito ORIGINAL (lido do banco antes de qualquer mutação). */
+  async function originalCorrectAnswers(started: ReturnType<typeof examStartResponseSchema.parse>) {
+    const rows = await getTestPrisma().question.findMany({
+      where: { id: { in: started.questions.map((q) => q.questionId) } },
+    });
+    const byId = new Map(rows.map((q) => [q.id, q]));
+    return started.questions.map((q) => {
+      const row = byId.get(q.questionId)!;
+      const text = (row.options as string[])[row.answer]!;
+      return { questionId: q.questionId, optionIndex: q.options.indexOf(text), timeSpentMs: 900 };
+    });
+  }
+
+  /** Simula um `pnpm db:seed` com a prova aberta: muda texto/gabarito das sorteadas e mexe no pool. */
+  async function simulateSeed(
+    trailId: string,
+    started: ReturnType<typeof examStartResponseSchema.parse>,
+  ) {
+    const prisma = getTestPrisma();
+    const drawn = started.questions.map((q) => q.questionId);
+    const drawnRows = await prisma.question.findMany({ where: { id: { in: drawn } } });
+    for (const row of drawnRows) {
+      await prisma.question.update({
+        where: { id: row.id },
+        data: {
+          statement: `${row.statement} (REVISADA)`,
+          options: ['Nova A', 'Nova B', 'Nova C', 'Nova D'],
+          answer: (row.answer + 1) % 4,
+        },
+      });
+    }
+    // Remove questões revisadas que não foram sorteadas e adiciona outras.
+    await prisma.question.deleteMany({ where: { trailId, id: { notIn: drawn } } });
+    await prisma.question.createMany({
+      data: Array.from({ length: 3 }, (_, i) => ({
+        key: `full-stack-engineer:novo-${i}`,
+        trailId,
+        difficulty: 'HARD' as const,
+        statement: `Questão nova ${i}?`,
+        options: ['a', 'b', 'c', 'd'],
+        answer: 0,
+        source: 'HUMAN' as const,
+        reviewed: true,
+      })),
+    });
+  }
+
+  beforeAll(async () => {
+    process.env.VARIANT_SECRET ??= 'segredo-variante-teste-0123456789';
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    http = app.getHttpServer() as Server;
+  });
+
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await disconnectTestPrisma();
+  });
+
+  it('grava o retrato com 10 questões no start', async () => {
+    const { started } = await startReadyExam();
+    const row = await getTestPrisma().assessment.findUniqueOrThrow({
+      where: { id: started.assessmentId },
+    });
+    const snapshot = variantSnapshotSchema.parse(row.variantSnapshot);
+    expect(snapshot.questions).toHaveLength(10);
+    expect(snapshot.questions.map((q) => q.questionId)).toEqual(
+      started.questions.map((q) => q.questionId),
+    );
+  });
+
+  it('retomada mostra o mesmo enunciado e as mesmas alternativas depois de o seed mudar o banco', async () => {
+    const { trail, cookie, res, started } = await startReadyExam();
+    await simulateSeed(trail.id, started);
+
+    const again = await request(http).post('/assessments/exam/start').set('Cookie', cookie).expect(200);
+    expect(again.body).toEqual(res.body);
+    expect(JSON.stringify(again.body)).not.toMatch(/"answer"/);
+    expect(JSON.stringify(again.body)).not.toMatch(/variantSnapshot/);
+  });
+
+  it('submit corrige pelo retrato (gabarito original) mesmo com o gabarito alterado no banco', async () => {
+    const { trail, cookie, started } = await startReadyExam();
+    const answers = await originalCorrectAnswers(started);
+    await simulateSeed(trail.id, started);
+
+    const res = await request(http)
+      .post(`/assessments/${started.assessmentId}/submit`)
+      .set('Cookie', cookie)
+      .send({ answers })
+      .expect(200);
+    expect(examSubmitResultSchema.parse(res.body)).toEqual({ score: 20, correct: 10, total: 10 });
+  });
+
+  it('prova sem retrato (aberta antes da migration) retoma e corrige pelo pool atual', async () => {
+    const { cookie, res, started } = await startReadyExam();
+    const answers = await originalCorrectAnswers(started);
+    await getTestPrisma().assessment.update({
+      where: { id: started.assessmentId },
+      data: { variantSnapshot: Prisma.DbNull },
+    });
+
+    const again = await request(http).post('/assessments/exam/start').set('Cookie', cookie).expect(200);
+    expect(again.body).toEqual(res.body);
+
+    const submit = await request(http)
+      .post(`/assessments/${started.assessmentId}/submit`)
+      .set('Cookie', cookie)
+      .send({ answers })
+      .expect(200);
+    expect(examSubmitResultSchema.parse(submit.body)).toEqual({ score: 20, correct: 10, total: 10 });
   });
 });

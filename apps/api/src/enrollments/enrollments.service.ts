@@ -7,6 +7,7 @@ import {
   type EnrollmentOverview,
 } from '@cp/shared/dto/enrollment';
 import type { TrailSlug } from '@cp/shared/public-code';
+import { ACTIVE_LESSON_IN_MODULE, ACTIVE_MODULE } from '../common/active-content';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 import { ACTIVE_STATUSES, buildModuleStates, indexChecks } from './module-states';
@@ -65,6 +66,7 @@ export class EnrollmentsService {
             slug: true,
             name: true,
             modules: {
+              where: ACTIVE_MODULE,
               orderBy: { position: 'asc' },
               select: {
                 id: true,
@@ -73,6 +75,7 @@ export class EnrollmentsService {
                 unlockRequiresModuleId: true,
                 unlockMinScore: true,
                 lessons: {
+                  where: ACTIVE_LESSON_IN_MODULE,
                   orderBy: { position: 'asc' },
                   select: { id: true, title: true, type: true, durationSec: true },
                 },

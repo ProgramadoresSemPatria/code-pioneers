@@ -2,7 +2,7 @@ import { inflateSync } from 'node:zlib';
 import { PDFArray, PDFDocument, PDFRawStream, StandardFonts } from 'pdf-lib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCertificatePayload } from './build-payload';
-import { fitTextLines, renderCertificatePdf } from './certificate-pdf';
+import { CONTENT_MAX_WIDTH, fitTextLines, renderCertificatePdf } from './certificate-pdf';
 
 const samplePayload = buildCertificatePayload({
   code: 'TLFS26-4K9M-2P7Q-8R3T',
@@ -115,7 +115,7 @@ describe('renderCertificatePdf', () => {
 
     const doc = await PDFDocument.create();
     const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
-    const maxWidth = 714;
+    const maxWidth = CONTENT_MAX_WIDTH;
 
     const holderFit = fitTextLines(longHolder, fontBold, maxWidth, 26, 14, 2);
     expect(holderFit.lines.length).toBeGreaterThanOrEqual(1);

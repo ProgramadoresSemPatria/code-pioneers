@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { normalizePublicCode, trailSlugSchema } from '@cp/shared/public-code';
 import { scoreBreakdownSchema } from '@cp/shared/score';
+import { resolvePublicWebUrl } from '../common/configure-app';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 import { buildCertificatePayload } from './build-payload';
@@ -57,7 +58,7 @@ export class CertificatePdfService {
       keyId: cert.keyId,
     });
 
-    const baseUrl = (process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+    const baseUrl = resolvePublicWebUrl();
     const verifyUrl = `${baseUrl}/verify/${cert.publicCode}?m=qr`;
     const bytes = await renderCertificatePdf({
       payload,

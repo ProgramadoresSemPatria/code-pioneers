@@ -59,6 +59,21 @@ export function resolveProxySecret(env: NodeJS.ProcessEnv = process.env): string
   return secret ? secret : undefined;
 }
 
+/**
+ * `PUBLIC_WEB_URL`: base dos links do certificado (liberação, QR do PDF). Em produção é obrigatória e
+ * em https, senão a API não sobe (issue #41): sem isso o token iria num link para localhost.
+ * Fora de produção, o padrão é http://localhost:3000. Nunca inclui o valor na mensagem.
+ */
+export function resolvePublicWebUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const url = env.PUBLIC_WEB_URL?.trim();
+  if (env.NODE_ENV === 'production' && (!url || !/^https:\/\//i.test(url))) {
+    throw new Error(
+      'PUBLIC_WEB_URL ausente ou sem https: em produção informe a URL pública do web, começando com https://.',
+    );
+  }
+  return (url || 'http://localhost:3000').replace(/\/+$/, '');
+}
+
 const sha256 = (v: string): Buffer => createHash('sha256').update(v).digest();
 
 /** Exige o header secreto do proxy do web (exceto GET /health). Comparação em tempo constante sobre hashes. */
@@ -85,6 +100,7 @@ export function configureApp(app: INestApplication): void {
   express.set('trust proxy', trustProxy);
   const proxySecret = resolveProxySecret();
   if (proxySecret) app.use(requireProxySecret(proxySecret));
+  resolvePublicWebUrl(); // falha cedo em produção, no boot
   app.use(noStore);
   app.use(jsonOnly);
   app.use(cookieParser());

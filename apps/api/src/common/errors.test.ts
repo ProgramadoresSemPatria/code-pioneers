@@ -7,6 +7,7 @@ import {
   NotImplementedException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { InvalidTransitionError } from '@cp/shared/transitions';
 import { ThrottlerException } from '@nestjs/throttler';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiExceptionFilter, AppError, toErrorBody } from './errors';
@@ -41,6 +42,19 @@ describe('toErrorBody', () => {
 
   it('erro do body-parser (JSON inválido, status 400) → 400', () => {
     expect(toErrorBody(Object.assign(new SyntaxError('Unexpected token'), { status: 400 })).status).toBe(400);
+  });
+
+  it('InvalidTransitionError → 409 INVALID_TRANSITION', () => {
+    const err = new InvalidTransitionError('enrollment', 'IN_PROGRESS', 'CERTIFIED');
+    expect(toErrorBody(err)).toEqual({
+      status: 409,
+      body: {
+        error: {
+          code: 'INVALID_TRANSITION',
+          message: 'Transição inválida (enrollment): IN_PROGRESS -> CERTIFIED',
+        },
+      },
+    });
   });
 
   it('erro inesperado → 500 INTERNAL sem stack nem mensagem original', () => {

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_PROXY_SECRET } from './e2e/proxy-secret.mjs';
 
-const port = Number(process.env.E2E_PORT ?? 3000);
+const port = Number(process.env.E2E_PORT ?? 3123);
 // API falsa só para o /verify do servidor (e2e/fake-api.mjs). Porta fixa, nunca a 4000 da API real de dev.
 const fakeApiPort = Number(process.env.E2E_FAKE_API_PORT ?? 4123);
 

@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Brand } from '@/components/ui/Brand';
 import { ArrowIcon, buttonClass } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
+import { nextAssessmentStep } from '@/lib/assessment/next-step';
 import { useApiResource } from '@/lib/useApiResource';
 
 type Lesson = EnrollmentOverview['modules'][number]['lessons'][number];
@@ -81,6 +82,7 @@ export function PainelView() {
   const modules = data ? [...data.modules].sort((a, b) => a.position - b.position) : [];
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);
   const done = modules.reduce((n, m) => n + m.lessons.filter((l) => l.completed).length, 0);
+  const step = data ? nextAssessmentStep(data) : null;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col px-6 pb-20 pt-8 sm:pt-12">
@@ -111,7 +113,7 @@ export function PainelView() {
         </Reveal>
       ) : null}
 
-      {data?.enrollment ? (
+      {data?.enrollment && step ? (
         <>
           <Reveal i={1} as="div" className="mt-4">
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-faint">Sua trilha</p>
@@ -165,19 +167,19 @@ export function PainelView() {
           </div>
 
           <Reveal i={4 + modules.length} as="section" className="mt-12 border-t border-line-strong pt-6">
-            <h2 className="font-display text-xl font-semibold tracking-[-0.01em]">Prova final</h2>
-            {data.canStartExam ? (
-              <Link href="/avaliacao/prova" className={buttonClass('primary', 'mt-5')}>
-                <span className="cp-btn-label">Iniciar prova</span>
+            <h2 className="font-display text-xl font-semibold tracking-[-0.01em]">{step.heading}</h2>
+            {'href' in step ? (
+              <Link href={step.href} className={buttonClass('primary', 'mt-5')}>
+                <span className="cp-btn-label">{step.label}</span>
                 <ArrowIcon />
               </Link>
             ) : (
               <>
                 <button type="button" disabled aria-describedby="prova-motivo" className={buttonClass('primary', 'mt-5')}>
-                  <span className="cp-btn-label">Iniciar prova</span>
+                  <span className="cp-btn-label">{step.label}</span>
                 </button>
                 <p id="prova-motivo" className="mt-3 text-[14px] text-muted">
-                  Conclua todas as aulas para liberar a prova.
+                  {step.disabledReason}
                 </p>
               </>
             )}

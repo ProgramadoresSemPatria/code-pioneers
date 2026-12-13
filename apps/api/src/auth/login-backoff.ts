@@ -10,8 +10,13 @@ export const LOGIN_MAX_EXPONENT = 10;
  * Atraso (em minutos) depois de `failures` falhas: 0 abaixo de `freeFailures`; depois 1, 2, 4, 8 e teto de 15.
  * Vale para o contador por IP (`LOGIN_FREE_FAILURES`) e para o da conta (`LOGIN_ACCOUNT_FREE_FAILURES`).
  */
-export function loginDelayMinutes(failures: number, freeFailures: number = LOGIN_FREE_FAILURES): number {
+export function delayMinutesAfter(failures: number, freeFailures: number): number {
   if (failures < freeFailures) return 0;
   const exponent = Math.min(failures - freeFailures, LOGIN_MAX_EXPONENT);
   return Math.min(2 ** exponent, LOGIN_MAX_DELAY_MINUTES);
+}
+
+/** Atraso por IP (mesmo contrato de antes): 0 até 4 falhas; 1, 2, 4, 8 e teto de 15. */
+export function loginDelayMinutes(failures: number): number {
+  return delayMinutesAfter(failures, LOGIN_FREE_FAILURES);
 }

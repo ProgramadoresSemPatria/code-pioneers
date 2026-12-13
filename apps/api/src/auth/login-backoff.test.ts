@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOGIN_ACCOUNT_FREE_FAILURES, LOGIN_FREE_FAILURES, LOGIN_MAX_DELAY_MINUTES, loginDelayMinutes } from './login-backoff';
+import { LOGIN_ACCOUNT_FREE_FAILURES, LOGIN_FREE_FAILURES, LOGIN_MAX_DELAY_MINUTES, delayMinutesAfter, loginDelayMinutes } from './login-backoff';
 
 describe('loginDelayMinutes', () => {
   it('constantes: 5 falhas livres, teto de 15 minutos', () => {
@@ -24,7 +24,7 @@ describe('loginDelayMinutes', () => {
 describe('loginDelayMinutes com limiar da conta', () => {
   it('teto global: 50 falhas acumuladas, mesmo backoff a partir daí', () => {
     expect(LOGIN_ACCOUNT_FREE_FAILURES).toBe(50);
-    expect(loginDelayMinutes(49, LOGIN_ACCOUNT_FREE_FAILURES)).toBe(0);
-    expect([50, 51, 52, 53, 54].map((n) => loginDelayMinutes(n, LOGIN_ACCOUNT_FREE_FAILURES))).toEqual([1, 2, 4, 8, 15]);
+    expect(delayMinutesAfter(49, LOGIN_ACCOUNT_FREE_FAILURES)).toBe(0);
+    expect([50, 51, 52, 53, 54].map((n) => delayMinutesAfter(n, LOGIN_ACCOUNT_FREE_FAILURES))).toEqual([1, 2, 4, 8, 15]);
   });
 });

@@ -5,7 +5,7 @@ import { mockOverview, overview } from './aprendizagem';
 type Status = 'IN_PROGRESS' | 'ASSESSING' | 'APPROVED' | 'CERTIFIED';
 
 // Mesma origem do baseURL do Playwright; o token tem 43 caracteres base64url.
-export const ORIGEM = `http://localhost:${process.env.E2E_PORT ?? 3000}`;
+export const ORIGEM = `http://localhost:${process.env.E2E_PORT ?? 3123}`;
 export const TOKEN = 'tokAbc123_-'.padEnd(43, 'A');
 export const TOKEN_2 = 'tokNovo456_-'.padEnd(43, 'B');
 

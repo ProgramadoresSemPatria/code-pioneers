@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { E2E_PROXY_SECRET } from './proxy-secret.mjs';
 import { CODES, KEY_ID, PUBLIC_KEY } from './verify-fixtures.mjs';
 import { ORIGEM } from './fixtures/resultado';
 
@@ -282,6 +283,52 @@ test('a fake-api responde com x-fake-api (o servidor do Next nunca fala com a AP
   expect(miss.headers()['x-fake-api']).toBe('1');
 });
 
+const FAKE_API = `http://127.0.0.1:${process.env.E2E_FAKE_API_PORT ?? 4123}`;
+const proxyHeaders = { 'x-proxy-auth': E2E_PROXY_SECRET, 'x-client-ip': '203.0.113.7' };
+
+test.describe('fake-api imita as regras da API real em /verify/:code', () => {
+  const get = (request: import('@playwright/test').APIRequestContext, code: string, headers: Record<string, string>) =>
+    request.get(`${FAKE_API}/verify/${encodeURIComponent(code)}`, { headers });
+
+  test('com o segredo e o IP do proxy: 200', async ({ request }) => {
+    expect((await get(request, CODES.valid, proxyHeaders)).status()).toBe(200);
+  });
+
+  for (const [nome, headers] of [
+    ['sem nenhum header', {}],
+    ['sem x-proxy-auth', { 'x-client-ip': '203.0.113.7' }],
+    ['x-proxy-auth errado', { ...proxyHeaders, 'x-proxy-auth': 'outro-segredo' }],
+    ['sem x-client-ip', { 'x-proxy-auth': E2E_PROXY_SECRET }],
+    ['x-client-ip inválido', { ...proxyHeaders, 'x-client-ip': 'não-é-ip' }],
+    ['x-client-ip com lista de IPs', { ...proxyHeaders, 'x-client-ip': '203.0.113.7, 198.51.100.1' }],
+    ['x-client-ip IPv4 fora de faixa', { ...proxyHeaders, 'x-client-ip': '999.1.1.1' }],
+  ] as const) {
+    test(`${nome}: 403 PROXY_REQUIRED`, async ({ request }) => {
+      const res = await get(request, CODES.valid, headers);
+      expect(res.status()).toBe(403);
+      expect((((await res.json()) as { error: { code: string } }).error.code)).toBe('PROXY_REQUIRED');
+    });
+  }
+
+  test('IPv6 válido em x-client-ip: 200', async ({ request }) => {
+    expect((await get(request, CODES.valid, { ...proxyHeaders, 'x-client-ip': '2001:db8::1' })).status()).toBe(200);
+  });
+
+  for (const code of ['abc', 'TLFS26-DMV2-9GQY-5CKE', 'x'.repeat(65)]) {
+    test(`código malformado ${code.slice(0, 22)}: 400 INVALID_CODE`, async ({ request }) => {
+      const res = await get(request, code, proxyHeaders);
+      expect(res.status()).toBe(400);
+      expect((((await res.json()) as { error: { code: string } }).error.code)).toBe('INVALID_CODE');
+    });
+  }
+
+  test('código válido e desconhecido continua 404', async ({ request }) => {
+    const res = await get(request, CODES.unknown, proxyHeaders);
+    expect(res.status()).toBe(404);
+    expect((((await res.json()) as { error: { code: string } }).error.code)).toBe('NOT_FOUND');
+  });
+});
+
 test('/login (para onde a liberação sem sessão vai) tem a meta referrer no-referrer', async ({ page }) => {
   await page.goto(`/login?next=${encodeURIComponent(BASE)}`);
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
@@ -403,6 +450,13 @@ test.describe('verificação pública', () => {
       await expect(page.getByTestId('seal')).toHaveText(/Válido/);
     });
   }
+
+  test('código malformado (a API responde 400 INVALID_CODE) mostra a mensagem de código inválido', async ({ page }) => {
+    await page.goto('/verify/TLFS26-DMV2-9GQY-5CKE'); // dígito verificador errado
+    await expect(page.getByRole('heading', { name: 'Certificado não encontrado' })).toBeVisible();
+    await expect(page.getByText('Não achamos nenhum certificado com esse código.')).toBeVisible();
+    await expect(page.getByTestId('seal')).toHaveCount(0);
+  });
 
   test('/verify sem código mostra só o campo', async ({ page }) => {
     await page.goto('/verify');

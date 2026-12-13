@@ -29,7 +29,7 @@ export async function comSessao(page: Page) {
 }
 
 function urlBase(): string {
-  return `http://localhost:${process.env.E2E_PORT ?? 3000}`;
+  return `http://localhost:${process.env.E2E_PORT ?? 3123}`;
 }
 
 export async function mockTrilhas(page: Page) {

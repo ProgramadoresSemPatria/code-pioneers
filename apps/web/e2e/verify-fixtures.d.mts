@@ -2,3 +2,5 @@ export const KEY_ID: string;
 export const PUBLIC_KEY: string;
 export const CODES: Record<'valid' | 'badSignature' | 'tampered' | 'revoked' | 'unknown' | 'codeMismatch' | 'keyMismatch', string>;
 export function verifyFixture(code: string): Record<string, unknown> | null;
+export function canonical(value: unknown): string;
+export function normalizeCode(input: string): string | null;

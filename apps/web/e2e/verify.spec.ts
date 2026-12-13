@@ -102,6 +102,26 @@ test.describe('liberação do certificado', () => {
     }
   });
 
+  test('hashchange: colar o link estando já em /certificado/liberar lê o token e limpa a barra', async ({ page }) => {
+    await comSessao(page);
+    let corpo: unknown;
+    await page.route('**/api/certificates/release', (route) => {
+      corpo = route.request().postDataJSON();
+      return route.fulfill(erroRelease(422, 'INVALID_RELEASE_CODE', { remainingAttempts: 3 }));
+    });
+    await page.goto(BASE);
+    await expect(page.getByText('Abra o link que você recebeu')).toBeVisible();
+    await page.evaluate((t) => {
+      location.hash = t;
+    }, TOKEN);
+    await expect(page.getByLabel('Código de liberação')).toBeVisible();
+    await expect.poll(() => new URL(page.url()).hash).toBe('');
+    await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
+    await page.getByRole('button', { name: 'Liberar certificado' }).click();
+    await expect(page.getByText('Código incorreto. Restam 3 tentativas.')).toBeVisible();
+    expect(corpo).toEqual({ token: TOKEN, code: 'ABCD-EFGH-JKMN' });
+  });
+
   test('a rota antiga com o token no path dá 404', async ({ page }) => {
     await comSessao(page);
     const res = await page.goto(`${BASE}/${TOKEN}`);

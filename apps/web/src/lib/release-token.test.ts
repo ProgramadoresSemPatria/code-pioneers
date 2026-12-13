@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearReleaseToken,
   parseReleaseHash,
   RELEASE_TOKEN_KEY,
   stashReleaseToken,
@@ -36,15 +37,45 @@ describe('sessionStorage do token', () => {
   it('guarda e consome uma vez só (apaga ao ler)', () => {
     const s = fakeStore();
     expect(stashReleaseToken(token, s)).toBe(true);
-    expect(s.data.get(RELEASE_TOKEN_KEY)).toBe(token);
+    expect(JSON.parse(s.data.get(RELEASE_TOKEN_KEY) ?? '').t).toBe(token);
     expect(takeReleaseToken(s)).toBe(token);
     expect(s.data.size).toBe(0);
     expect(takeReleaseToken(s)).toBeNull();
   });
-  it('valor malformado é descartado e apagado', () => {
-    const s = fakeStore({ [RELEASE_TOKEN_KEY]: 'lixo' });
-    expect(takeReleaseToken(s)).toBeNull();
+  it.each(['lixo', '{"t":1,"exp":9999999999999}', JSON.stringify({ t: 'curto', exp: 9999999999999 }), JSON.stringify({ t: token }), 'null', token])(
+    'valor malformado %j é descartado e apagado',
+    (v) => {
+      const s = fakeStore({ [RELEASE_TOKEN_KEY]: v });
+      expect(takeReleaseToken(s)).toBeNull();
+      expect(s.data.size).toBe(0);
+    },
+  );
+  it('guarda {t, exp} com validade de 15 minutos', () => {
+    const s = fakeStore();
+    stashReleaseToken(token, s, 1000);
+    expect(JSON.parse(s.data.get(RELEASE_TOKEN_KEY) ?? '')).toEqual({ t: token, exp: 1000 + 15 * 60_000 });
+  });
+  it('expirado é recusado e apagado; dentro do prazo é aceito', () => {
+    const s = fakeStore();
+    stashReleaseToken(token, s, 1000);
+    expect(takeReleaseToken(s, 1000 + 15 * 60_000)).toBeNull();
     expect(s.data.size).toBe(0);
+    stashReleaseToken(token, s, 1000);
+    expect(takeReleaseToken(s, 1000 + 15 * 60_000 - 1)).toBe(token);
+  });
+  it('clearReleaseToken apaga e tolera storage com erro', () => {
+    const s = fakeStore({ [RELEASE_TOKEN_KEY]: 'x' });
+    clearReleaseToken(s);
+    expect(s.data.size).toBe(0);
+    expect(() =>
+      clearReleaseToken({
+        getItem: () => null,
+        setItem: () => undefined,
+        removeItem: () => {
+          throw new Error('x');
+        },
+      }),
+    ).not.toThrow();
   });
   it('storage que lança erro não quebra', () => {
     const boom = {

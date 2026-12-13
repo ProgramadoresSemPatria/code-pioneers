@@ -99,6 +99,18 @@ test('Sair encerra a sessão e vai para /login', async ({ page }) => {
   expect(saiu).toBe(true);
 });
 
+test('Sair apaga o token de liberação guardado no sessionStorage', async ({ page }) => {
+  await comSessao(page);
+  await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/conta');
+  await page.evaluate(() =>
+    sessionStorage.setItem('cp_release_token', JSON.stringify({ t: 'A'.repeat(43), exp: Date.now() + 60_000 })),
+  );
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL('/login');
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+
 async function graves(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   return violations

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { normalizeRecoveryCode } from '@cp/shared/dto/auth';
 import { userDtoSchema } from '@cp/shared/dto/auth';
 import { releaseRedeemResultSchema, releaseRedeemSchema } from '@cp/shared/dto/verify';
@@ -69,32 +69,48 @@ export function LiberarForm() {
   const sending = useRef(false);
   const started = useRef(false);
 
+  const settle = useCallback(
+    (found: string) => {
+      // A página é pública (o fragmento não chega ao servidor): confere a sessão aqui.
+      api('/auth/me', { schema: userDtoSchema })
+        .then(() => {
+          setToken(found);
+          setPhase('ready');
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiErrorWeb && err.status === 401 && stashReleaseToken(found, window.sessionStorage)) {
+            router.replace(loginUrl(RELEASE_PATH));
+            return;
+          }
+          // Outro erro (ou storage indisponível): o token segue na memória e a API decide no envio.
+          setToken(found);
+          setPhase('ready');
+        });
+    },
+    [router],
+  );
+
   useEffect(() => {
-    if (started.current) return; // o modo estrito remonta: o storage já foi consumido
-    started.current = true;
-    const { hash, pathname, search } = window.location;
-    if (hash) window.history.replaceState(null, '', pathname + search);
-    const found = parseReleaseHash(hash) ?? takeReleaseToken(window.sessionStorage);
-    if (!found) {
-      setPhase('missing');
-      return;
+    // Lê o fragmento, limpa a barra e consome o storage (sempre, para não sobrar token velho).
+    function readUrl(initial: boolean) {
+      const { hash, pathname, search } = window.location;
+      if (hash) window.history.replaceState(null, '', pathname + search);
+      const stored = initial ? takeReleaseToken(window.sessionStorage) : null;
+      const found = parseReleaseHash(hash) ?? stored;
+      if (found) {
+        setPhase('checking');
+        settle(found);
+      } else if (initial) setPhase('missing');
     }
-    // A página é pública (o fragmento não chega ao servidor): confere a sessão aqui.
-    api('/auth/me', { schema: userDtoSchema })
-      .then(() => {
-        setToken(found);
-        setPhase('ready');
-      })
-      .catch((err: unknown) => {
-        if (err instanceof ApiErrorWeb && err.status === 401 && stashReleaseToken(found, window.sessionStorage)) {
-          router.replace(loginUrl(RELEASE_PATH));
-          return;
-        }
-        // Outro erro (ou storage indisponível): o token segue na memória e a API decide no envio.
-        setToken(found);
-        setPhase('ready');
-      });
-  }, [router]);
+    // hashchange: o aluno colou o link estando já nesta página.
+    const onHashChange = () => readUrl(false);
+    window.addEventListener('hashchange', onHashChange);
+    if (!started.current) {
+      started.current = true; // o modo estrito remonta: o storage já foi consumido
+      readUrl(true);
+    }
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [settle]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

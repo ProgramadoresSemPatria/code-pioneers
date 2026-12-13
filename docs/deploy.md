@@ -52,7 +52,32 @@ Para conferir o build no seu computador: `docker build -f apps/api/Dockerfile .`
 | `GITHUB_TOKEN` · `GITHUB_API_URL`                  |     |  ✓   | P24       | Leitura do repositório do desafio (o token é opcional).                                                                                                                                                       |
 | `SEED_ADMIN_EMAIL` · `SEED_ADMIN_PASSWORD`         |  ✓  |      | P24       | Usadas só no seed.                                                                                                                                                                                            |
 
+**No painel do Railway, os valores vão sem aspas.** O Railway guarda as aspas literalmente. O `pnpm keys:generate` imprime a chave entre aspas, no formato do `.env`: ao colar no Railway, tire as aspas. A API tolera um par de aspas em volta de `CERT_SIGNING_PRIVATE_KEY`, mas as outras variáveis não.
+
 Não use no Railway: `DATABASE_URL_TEST` (só testes) nem `CONTENT_DIR` (a imagem já define `/app/content`).
+
+### Migrations e seed
+
+A cada deploy da `api`, o Railway roda o **pré-deploy** (`deploy.preDeployCommand` do `railway.json`, que chama `pnpm release`) antes de trocar a versão no ar:
+
+1. `pnpm exec prisma migrate deploy` aplica as migrations pendentes;
+2. `pnpm seed:prod` (`node dist/main-seed.js`, o seed compilado no build) sincroniza as trilhas de `content/` com o banco e cria o admin se `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` existirem.
+
+O seed é idempotente (só `upsert`): rodar de novo não duplica nada. O que saiu do `content/` é **arquivado**, nunca apagado (ADR 0023), então o progresso dos alunos fica. Se uma etapa falhar, o deploy falha e a versão anterior continua no ar. O `jobs` não tem pré-deploy, para não correr junto com a api. Decisão na ADR 0026.
+
+Pontos de atenção:
+
+- **Falha no pré-deploy não desfaz nada que já foi feito.** As migrations aplicadas ficam, e cada trilha é uma transação própria: as que já sincronizaram continuam sincronizadas. A versão no ar não muda, e o próximo deploy retoma.
+- **Trava contra trilha sem questões:** se uma trilha tem questões revisadas no banco e o `content/` não traz nenhuma (ex.: `questoes.json` sumiu), o seed falha para aquela trilha, sem rebaixar nada.
+- **Admin:** o seed só cria o admin se ele não existir. Não troca a senha de um admin existente nem remove admin antigo. Depois do primeiro deploy que criar o admin, **remova `SEED_ADMIN_PASSWORD` do Railway**. A senha precisa ter de 8 a 128 caracteres (mesma regra do cadastro); senha inválida faz o seed falhar.
+- **Conflito de e-mail:** se `SEED_ADMIN_EMAIL` já pertence a um aluno, o seed no pré-deploy só registra o erro no log e segue (não promove ninguém e não trava o deploy). Já o `pnpm db:seed` local falha nesse caso.
+
+Em emergência, rode à mão, dentro do Railway:
+
+```bash
+railway ssh -s api -- pnpm exec prisma migrate deploy
+railway ssh -s api -- pnpm seed:prod
+```
 
 ### Conferir o deploy
 
@@ -72,8 +97,7 @@ No log do serviço `jobs` deve aparecer `job system.ping #<id> concluído: pong`
 
 ### Avisos
 
-- **Migrations e seed ainda não rodam no deploy:** isso entra na P24. O esqueleto não depende do banco para responder `/health`.
-- **OpenSSL na imagem (P24):** o `prisma generate` do build avisa que não achou o `libssl`. Hoje não afeta nada, porque as queries usam o `@prisma/adapter-pg`. Antes de rodar `prisma migrate deploy` dentro do container, instale o `openssl` na imagem.
+- **OpenSSL na imagem:** o `prisma generate` do build avisa que não achou o `libssl`. Não afeta nada: as queries usam o `@prisma/adapter-pg` e o `prisma migrate deploy` rodou na imagem, em homolog, em 13/12/2026 (`railway ssh -s api -- pnpm exec prisma migrate deploy`), sem instalar o openssl.
 - **API exposta:** com `PROXY_SHARED_SECRET` definida (obrigatória em produção), a API recusa com 403 `PROXY_REQUIRED` toda requisição sem o header `x-proxy-auth` correto, exceto `GET /health`. O web na Vercel injeta o header no proxy (`proxy.ts`). Sem isso, com `TRUST_PROXY=1`, o `X-Forwarded-For` seria forjável por quem acessasse a API direto. Ver ADR 0020.
 - A imagem roda como o usuário `node`, com os arquivos só para leitura. O `.dockerignore` tira `.env*`, `*.pem`, `*.key` e `.npmrc` do contexto do build em qualquer pasta (`**/`). Mesmo assim, não deixe segredo dentro do repositório.
 

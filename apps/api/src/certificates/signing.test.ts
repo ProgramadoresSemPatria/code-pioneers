@@ -51,6 +51,29 @@ describe('signing', () => {
     expect(publicKeyFromPrivate(escaped)).toBe(pub);
   });
 
+  it.each([
+    ['aspas duplas', '"'],
+    ['aspas simples', "'"],
+  ])('tolera valor com %s em volta e espaços', (_n, q) => {
+    const wrapped = `  ${q}${pem.trim().replace(/\n/g, '\\n')}${q}\n`;
+    expect(publicKeyFromPrivate(wrapped)).toBe(pub);
+    expect(signPayload(payload, wrapped).signature).toBe(signature);
+  });
+
+  it('valor lixo gera mensagem clara, sem o valor', () => {
+    const junk = 'segredo-lixo-123';
+    let message = '';
+    try {
+      publicKeyFromPrivate(junk);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toBe(
+      'CERT_SIGNING_PRIVATE_KEY inválida: esperado PEM PKCS#8 Ed25519 (gere com pnpm keys:generate e cole sem aspas)',
+    );
+    expect(message).not.toContain(junk);
+  });
+
   it('campo extra no payload é recusado', () => {
     expect(() => signPayload({ ...payload, extra: 'x' } as never, pem)).toThrow();
     expect(() =>

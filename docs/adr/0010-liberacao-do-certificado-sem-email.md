@@ -10,7 +10,7 @@ Na aprovação, a matrícula vai para `APPROVED` e a API gera uma **liberação*
 
 | Peça | Formato | Onde fica |
 |---|---|---|
-| Link | `/certificado/liberar/<token>`, token de 32 bytes aleatórios em base64url | só na resposta ao aluno; no banco, `sha256(token)` |
+| Link | `/certificado/liberar#<token>` (ver ADR 0027; antes era no path), token de 32 bytes aleatórios em base64url | só na resposta ao aluno; no banco, `sha256(token)` |
 | Código de liberação | 12 caracteres Crockford, exibido `XXXX-XXXX-XXXX` | só na resposta ao aluno; no banco, `sha256(código)` |
 
 - O link e o código aparecem **uma única vez**, na tela de resultado.

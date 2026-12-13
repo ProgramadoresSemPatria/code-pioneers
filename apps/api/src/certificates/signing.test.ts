@@ -14,6 +14,7 @@ const payload: CertificatePayload = {
   score: { total: 82.5, exam: 40, practical: 20, interview: 15, tracking: 7.5 },
   integrity: 'high',
   issuedAt: '2026-12-09T12:00:00.000Z',
+  evidenceHash: 'a'.repeat(64),
   keyId: 'key-2026-12',
 };
 
@@ -21,6 +22,10 @@ describe('signing', () => {
   const pem = newPem();
   const pub = publicKeyFromPrivate(pem);
   const { signature, payloadHash } = signPayload(payload, pem);
+
+  it('a assinatura cobre o evidenceHash (trocar o hash invalida)', () => {
+    expect(verifyPayload({ ...payload, evidenceHash: 'b'.repeat(64) }, signature, pub)).toBe(false);
+  });
 
   it('assina e verifica', () => {
     expect(verifyPayload(payload, signature, pub)).toBe(true);

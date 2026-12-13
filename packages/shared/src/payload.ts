@@ -17,6 +17,7 @@ export const certificatePayloadSchema = z.strictObject({
   }),
   integrity: z.enum(['high', 'medium', 'low']),
   issuedAt: z.iso.datetime(),
+  evidenceHash: z.string().regex(/^[0-9a-f]{64}$/), // sha256 hex de canonicalize(evidence), ADR 0028
   keyId: z.string().min(1).max(64),
 });
 export type CertificatePayload = z.infer<typeof certificatePayloadSchema>;

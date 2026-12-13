@@ -8,6 +8,7 @@ import { AppError } from '../common/errors';
 import { IntegrityService } from '../integrity/integrity.service';
 import type { Certificate, PrismaClient } from '../prisma/prisma';
 import { buildCertificatePayload } from './build-payload';
+import { buildEvidenceHash, EVIDENCE_ASSESSMENTS_SELECT } from './evidence';
 import { signPayload } from './signing';
 import { ensureSigningKey } from './signing-key';
 
@@ -39,7 +40,16 @@ export async function issueCertificate(
       status: true,
       user: { select: { name: true } },
       trail: { select: { id: true, slug: true } },
-      assessments: { select: { type: true, status: true, score: true } },
+      shareEvidence: true,
+      assessments: {
+        select: {
+          type: true,
+          status: true,
+          score: true,
+          practicalSubmission: EVIDENCE_ASSESSMENTS_SELECT.select.practicalSubmission,
+          interviewTurns: EVIDENCE_ASSESSMENTS_SELECT.select.interviewTurns,
+        },
+      },
       // ADR 0023: só conta progresso e checagens de aulas da trilha atual (não arquivadas).
       lessonProgress: { where: { lesson: ACTIVE_LESSON }, select: { completedAt: true } },
       comprehensionChecks: {
@@ -138,6 +148,8 @@ export async function issueCertificate(
     total,
     integrity,
     issuedAt,
+    // Mesma montagem do /verify: as evidências não mudam depois da emissão (ADR 0028).
+    evidenceHash: buildEvidenceHash(enrollment),
     keyId,
   });
   const { signature, payloadHash } = signPayload(payload, privateKeyPem);

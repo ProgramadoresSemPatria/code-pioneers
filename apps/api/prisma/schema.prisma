@@ -370,6 +370,7 @@ model SigningKey {
   keyId        String        @id
   publicKey    String
   active       Boolean       @default(true)
+  retiredAt    DateTime?
   createdAt    DateTime      @default(now())
   certificates Certificate[]
 }

@@ -6,7 +6,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiErrorSchema, registerResponseSchema } from '@cp/shared/dto/auth';
 import { releaseViewSchema } from '@cp/shared/dto/result';
-import { releaseRedeemResultSchema } from '@cp/shared/dto/verify';
+import { releaseRedeemResultSchema, verifyResponseSchema } from '@cp/shared/dto/verify';
+import { evidenceHash } from '@cp/shared/evidence';
 import { isValidPublicCode } from '@cp/shared/public-code';
 import { AppModule } from '../src/app.module';
 import { buildCertificatePayload } from '../src/certificates/build-payload';
@@ -182,9 +183,18 @@ describe('liberação e emissão do certificado (e2e)', () => {
       total: cert.finalScore,
       integrity: cert.integrityLevel as 'high' | 'medium' | 'low',
       issuedAt: cert.issuedAt,
+      // sem submissão prática nem trechos neste cenário: evidências vazias
+      evidenceHash: evidenceHash({ repoUrl: '', commitSha: '', skills: [], interviewExcerpts: [] }),
       keyId: cert.keyId,
     });
     expect(verifyPayload(payload, cert.signature, signingKey.publicKey)).toBe(true);
+
+    // O /verify devolve o mesmo hash e a assinatura emitida confere com ele
+    const verifyRes = await request(http).get(`/verify/${code}`).set('X-Forwarded-For', '10.77.0.1').expect(200);
+    const verified = verifyResponseSchema.parse(verifyRes.body);
+    expect(verified.payload.evidenceHash).toBe(payload.evidenceHash);
+    expect(verified.payload.evidenceHash).toBe(evidenceHash(verified.evidence));
+    expect(verified.signatureValid).toBe(true);
 
     // PDF determinístico a partir do payload emitido
     const pdf1 = await renderCertificatePdf({

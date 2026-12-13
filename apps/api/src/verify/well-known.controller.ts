@@ -14,7 +14,7 @@ export class WellKnownController {
   async certKeys(): Promise<CertKeys> {
     const rows = await this.prisma.signingKey.findMany({
       orderBy: [{ active: 'desc' }, { createdAt: 'desc' }, { keyId: 'asc' }],
-      select: { keyId: true, publicKey: true, active: true },
+      select: { keyId: true, publicKey: true, active: true, retiredAt: true },
     });
 
     return certKeysSchema.parse({
@@ -23,6 +23,7 @@ export class WellKnownController {
         alg: 'Ed25519' as const,
         publicKey: row.publicKey,
         active: row.active,
+        retiredAt: row.retiredAt ? row.retiredAt.toISOString() : null,
       })),
     });
   }

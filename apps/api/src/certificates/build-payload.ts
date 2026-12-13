@@ -12,6 +12,8 @@ export interface BuildCertificatePayloadInput {
   total: number;
   integrity: IntegrityLevel;
   issuedAt: Date;
+  /** sha256 hex das evidências (`evidenceHash` do shared). */
+  evidenceHash: string;
   keyId: string;
 }
 
@@ -37,6 +39,7 @@ export function buildCertificatePayload(input: BuildCertificatePayloadInput): Ce
     },
     integrity: input.integrity,
     issuedAt: input.issuedAt.toISOString(),
+    evidenceHash: input.evidenceHash,
     keyId: input.keyId,
   });
 }

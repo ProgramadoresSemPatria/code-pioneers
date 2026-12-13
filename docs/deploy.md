@@ -79,6 +79,22 @@ railway ssh -s api -- pnpm exec prisma migrate deploy
 railway ssh -s api -- pnpm seed:prod
 ```
 
+### Aposentar uma chave de assinatura
+
+Use na rotação de rotina ou se a chave privada vazar (ADR 0028). Os certificados emitidos **antes** de `retiredAt` continuam válidos no `/verify`; os emitidos depois dele, com essa chave, aparecem como inválidos.
+
+1. Gere um novo par com `pnpm keys:generate` (na sua máquina) e escolha um `CERT_SIGNING_KEY_ID` novo (a chave aposentada nunca é reativada: `ensureSigningKey` recusa).
+2. Aposente a chave antiga no banco, de dentro do Railway (use o `keyId` antigo):
+
+   ```sql
+   UPDATE "SigningKey" SET active = false, "retiredAt" = now() WHERE "keyId" = '<keyId antigo>';
+   ```
+
+3. No Railway, troque `CERT_SIGNING_PRIVATE_KEY` e `CERT_SIGNING_KEY_ID` na `api` (sem aspas) e faça redeploy. No boot, a nova chave é registrada como ativa.
+4. Confira: `curl -s "$API_URL/.well-known/cert-keys.json"` deve mostrar a antiga com `"active": false` e `"retiredAt"` preenchido, e a nova com `"active": true` e `"retiredAt": null`.
+
+Se a chave **vazou**, revogue também os certificados que ela assinou e que sejam suspeitos (`status = 'REVOKED'`), porque o `issuedAt` vem do payload assinado e pode ter sido forjado por quem tem a chave.
+
 ### Conferir o deploy
 
 ```bash

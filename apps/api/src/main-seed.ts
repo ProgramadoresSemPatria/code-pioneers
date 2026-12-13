@@ -4,7 +4,7 @@ import { runSeed } from './seed/run-seed';
 
 loadDevEnv();
 
-runSeed()
+runSeed({ adminConflict: 'warn' })
   .then(() => {
     console.log('db:seed concluído com sucesso.');
   })

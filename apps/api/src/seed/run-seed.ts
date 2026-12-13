@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { registerSchema } from '@cp/shared/dto/auth';
 import { ContentService } from '../content/content.service';
 import { createPrismaClient, type PrismaClient } from '../prisma/prisma';
 
@@ -7,6 +8,8 @@ export interface SeedOptions {
   content?: ContentService;
   adminEmail?: string;
   adminPassword?: string;
+  /** 'throw' (padrão): e-mail do admin pertence a não-ADMIN e o seed falha. 'warn': só loga e segue. */
+  adminConflict?: 'throw' | 'warn';
 }
 
 export async function runSeed(options: SeedOptions = {}): Promise<void> {
@@ -122,6 +125,19 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
         });
 
         const reviewedQuestions = (questions?.questions ?? []).filter((q) => q.reviewed);
+
+        // Trava: conteúdo sem nenhuma questão revisada para uma trilha que hoje tem (ex.:
+        // questoes.json ausente) rebaixaria o banco inteiro. Lança dentro da transação (rollback).
+        if (reviewedQuestions.length === 0) {
+          const existing = await tx.question.count({
+            where: { trailId: trail.id, reviewed: true },
+          });
+          if (existing > 0) {
+            throw new Error(
+              `db:seed: a trilha "${manifest.slug}" tem ${existing} questões revisadas no banco, mas o conteúdo não tem nenhuma (questoes.json ausente ou vazio?); seed abortado para não rebaixá-las.`,
+            );
+          }
+        }
         const reviewedQuestionKeys: string[] = [];
 
         for (const q of reviewedQuestions) {
@@ -183,6 +199,12 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
       });
 
       if (!existing) {
+        // Mesma regra do cadastro; erro de configuração do humano, falha o seed (nunca ecoa o valor).
+        if (!registerSchema.shape.password.safeParse(adminPassword).success) {
+          throw new Error(
+            'db:seed: SEED_ADMIN_PASSWORD inválida (use de 8 a 128 caracteres, como no cadastro).',
+          );
+        }
         const passwordHash = await argon2.hash(adminPassword);
         await prisma.user.create({
           data: {
@@ -193,9 +215,12 @@ export async function runSeed(options: SeedOptions = {}): Promise<void> {
           },
         });
       } else if (existing.role !== 'ADMIN') {
-        throw new Error(
-          `db:seed: o e-mail "${adminEmail}" já pertence a um usuário com papel ${existing.role}; não é permitido promovê-lo a ADMIN.`,
-        );
+        const message = `db:seed: SEED_ADMIN_EMAIL já pertence a um usuário com papel ${existing.role}; não é permitido promovê-lo a ADMIN.`;
+        if (options.adminConflict === 'warn') {
+          console.error(`${message} Admin não criado; seguindo o deploy.`);
+        } else {
+          throw new Error(message);
+        }
       }
     }
   } finally {

@@ -534,11 +534,20 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 **Interfaces:**
 - `POST /lessons/:id/progress { watchedSeconds?: int ≥0, completed?: true }` → 200 `{ completed: boolean }`. Guarda o maior `watchedSeconds`; define `completedAt` quando VIDEO tem `watchedSeconds ≥ 0.8 × durationSec` ou quando TEXT recebe `completed: true`. Aula de módulo travado → 403 `MODULE_LOCKED`.
 - `POST /lessons/:id/comprehension { responseText: 30..3000 }` → 202 `{ checkId }`; cria um check `PENDING` e enfileira `comprehension.evaluate`. Exige `completedAt` (senão 409 `LESSON_NOT_COMPLETED`). Uma nova tentativa substitui a anterior.
+- `GET /lessons/:id` → 200 `LessonView` (`lessonViewSchema`, `@cp/shared/dto/enrollment`; ADR 0017): aula com `markdown` sem as seções "Explique com suas palavras" e "Resumo para a IA", `explainPrompt`, `contentUrl`, `module`, `progress` e `comprehension` atual. Aula de módulo travado → 403 `MODULE_LOCKED`; aula inexistente ou de trilha sem matrícula do aluno → 404 `NOT_FOUND`.
 - `GET /comprehension/:checkId` → `{ status, aiLevel, aiFeedback }` (só para o dono; senão 404).
 - Processor: `AiService.run('comprehension', { system: { lessonTitle, lessonSummary: lessonSummary(markdownDaAula) }, submission: responseText })` → `DONE` com `aiLevel`/`aiFeedback`. Na falha final → `FAILED_AI`.
 
 - [ ] **Passo 1: Testes:** progresso em aula do Nível 1 travado → 403; vídeo com 79% → não concluída, com 80% → concluída; comprehension antes de concluir → 409; processor em mock grava `DONE` e o `aiLevel` da fixture; job que falha 3× → `FAILED_AI`.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat: progresso de aulas e checagem de entendimento por IA`
+
+> **Adendo (P11, entregue):**
+> - O contexto da IA é `lessonContent: lessonSummary(md)` (variável `{{lessonContent}}` do `comprehension.v1.md`, que não mudou), não `lessonSummary`.
+> - `watchedSeconds` é limitado a `durationSec` no servidor. A escrita é atômica (upsert + update condicional) e `completedAt` nunca é apagado.
+> - `GET /lessons/:id` (ADR 0017, consumido pela P20) foi entregue na P11: devolve o markdown sem "Resumo para a IA" e sem "Explique com suas palavras", mais o `explainPrompt`.
+> - Erro de configuração (`AiConfigError`: tarefa, prompt, variável de template ou fixture) vira `UnrecoverableError` no worker, desiste na hora e leva o check a `FAILED_AI` (`isFinalFailure(job, err)`).
+> - `POST /lessons/:id/comprehension` tem throttle próprio (6/min por IP) e aceita só um check `PENDING` por aula: um segundo envio em menos de 10 min responde 409 `CHECK_PENDING`. O enfileiramento tem prazo de 5 s; se a fila falhar, responde 503 `QUEUE_UNAVAILABLE` e o check vai a `FAILED_AI`.
+> - Matrícula `APPROVED`/`CERTIFIED` só lê aulas e checks: progresso e checagem respondem 409 `ENROLLMENT_FINALIZED`, e um check processado depois da finalização vira `FAILED_AI` sem chamar a IA (ADR 0019).
 
 ### Tarefa 12: prova com variante [C · backend-engineer]
 
@@ -720,6 +729,8 @@ export async function api<T>(path: string, init?: RequestInit & { schema?: z.Zod
 - [ ] **Passos 2–4:** FAIL → implementar → `pnpm --filter web test && pnpm --filter web e2e` PASS. **Passo 5: Commit** `feat(web): base visual e autenticação`
 
 ### Tarefa 20: web: trilhas, painel, aulas, checagem e captura de integridade [B · frontend-engineer]
+
+Plano detalhado: [2026-12-11-p20-web-aprendizagem.md](2026-12-11-p20-web-aprendizagem.md).
 
 **Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts` (`pollUntil` já está pronto e testado na T19a, em `src/lib/poll.ts`; não reimplementar)
 

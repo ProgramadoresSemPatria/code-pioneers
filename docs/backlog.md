@@ -23,7 +23,7 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 10 | P02 | Deploy do esqueleto | T2 | A | P07, T19a | nada | a fazer |
 | 11 | P09 | Trilhas, matrícula única, desbloqueio (+ download de amostras; "Foco da entrevista" fora da rubrica pública, ADR 0016) | T9 | B | P08 | nada | feito (API) |
 | 12 | P10 | Filas, AiService live, geração de questões | T10 | B | P01B (interface do mock) | nada | a fazer |
-| 13 | P11 | Progresso e checagem de entendimento | T11 | B | P09 | P10 (IA live) | a fazer |
+| 13 | P11 | Progresso e checagem de entendimento (+ `GET /lessons/:id`) | T11 | B | P09 | P10 (IA live) | feito (API) |
 | 14 | P12 | Prova com variante | T12 | C | P03, P06 (T6a), P08 | P11 (aulas concluídas de verdade), questões revisadas (P25–P27) | a fazer |
 | 15 | P13 | Desafio prático (rubrica por trilha) | T13 | C | P03, P08 | P10 (IA live), `desafio.md` + `rubrica.md` (P25–P27) | a fazer |
 | 16 | P15 | Sinais de integridade | T15 | B | P06 (T6b), P08 | nada | a fazer |
@@ -31,7 +31,7 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 18 | P14 | Entrevista sobre o código | T14 | C | P13 (exige o prático `COMPLETED`) | P10 (IA live) | a fazer |
 | 19 | P18 | Verificação pública, chaves, revogação | T18 | A | P17 | nada | a fazer |
 | 20 | P16 | Finalização e nota final | T16 | C | P03, P15 | P12, P13, P14 (as 3 etapas), P11 (acompanhamento), P17 (`createRelease`) | a fazer |
-| 21 | P20 | Web: trilhas, painel, aulas, integridade | T20 | B | T19a | P09, P11, P15 | a fazer |
+| 21 | P20 | Web: trilhas, painel, aulas, integridade | T20 | B | T19a | P09, P11, P15 | feito (web; `GET /lessons/:id` pendente na P11) |
 | 22 | P21 | Web: prova, prático, entrevista | T21 | C | T19a, P20 (`useIntegrityCapture`) | P12, P13, P14 | a fazer |
 | 23 | P22 | Web: resultado (T22a) e `/verify` + liberação (T22b) | T22 | C (T22a) · A (T22b) | T19a; T22b também P05 (verificação no navegador) | T22a: P16 · T22b: P17, P18 | a fazer |
 | 24 | P25 | Conteúdo Full Stack Engineer (aulas, desafio, questões) | T25 | C | P01B (formato do `content/`) | P10 (`gen:questions`) + revisão humana | a fazer |
@@ -39,6 +39,10 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | 26 | P27 | Conteúdo Data Engineer | T27 | A | P01B | P10 + revisão humana | a fazer |
 | 27 | P23 | E2E: jornada completa + smoke das 3 trilhas | T23 | A | P08–P22 todas mergeadas | P25–P27 (smoke das trilhas) | a fazer |
 | 28 | P24 | Deploy final, segurança, docs | T24 | A + todos | P23, P25–P27 completas (`content:check --require-complete`) | nada | a fazer |
+
+**P20b (ADR 0018):** CSP com nonce no `proxy.ts` e `sandbox` no iframe do player (feito). **P20c (feito):** HSTS (sem `preload`), `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy` via `headers()` no `next.config.ts`; aviso de captura de integridade (adendo da ADR 0017); `api()` lança `INVALID_RESPONSE` em 2xx não JSON; `API_URL` validada como URL absoluta; pista estática no botão ocupado com movimento reduzido.
+
+**P24, item (relatório de CSP):** criar na API um endpoint de relatório de CSP (`report-uri`/`report-to`) que aceite `application/csp-report` e `application/reports+json` apesar do middleware `jsonOnly`, com rate limit e destino em log/observabilidade (sem dados pessoais); depois ligar `report-to` (e o header `Reporting-Endpoints`) na CSP do web (ADR 0018).
 
 **Follow-ups de segurança da P08 (ADR 0015):** M2 (API sem ingresso público ou header secreto do proxy), M3 (backoff progressivo de login por conta, com migration), B2 (logout derruba todas as sessões), B4 (lista de senhas comuns), B5 (auditoria persistente, aviso ao aluno e MFA do admin), B6 (`JwtGuard` global via `APP_GUARD` + `@Public`).
 
@@ -68,3 +72,5 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | P34 | Revogação de sessão no servidor | ADR 0008 |
 | P35 | Prova adaptativa de verdade | hoje: variante por seed |
 | P36 | Tutor de IA durante as aulas | usa o "Resumo para a IA" das aulas |
+
+**P24, item (API_URL):** exigir `https:` em `API_URL` de produção (hoje o `next.config.ts` aceita `http:` e `https:`, para o dev local).

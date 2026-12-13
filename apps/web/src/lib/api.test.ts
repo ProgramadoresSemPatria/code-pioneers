@@ -93,4 +93,16 @@ describe('api()', () => {
     expect(err.code).toBe('NETWORK');
     expect(err.status).toBe(0);
   });
+
+  it('2xx sem schema com corpo não vazio que não é JSON lança INVALID_RESPONSE', async () => {
+    fetchMock.mockResolvedValue(new Response('<html>oi</html>', { status: 200 }));
+    const err = await fail(api('/x'));
+    expect(err.code).toBe('INVALID_RESPONSE');
+    expect(err.status).toBe(200);
+  });
+
+  it('2xx sem schema com corpo vazio continua undefined', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(api('/x')).resolves.toBeUndefined();
+  });
 });

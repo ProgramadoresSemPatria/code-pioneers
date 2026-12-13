@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { assessmentAcceptedSchema, assessmentViewSchema, type AssessmentView } from '@cp/shared/dto/assessment';
-import type { EnrollmentOverview } from '@cp/shared/dto/enrollment';
+import { enrollmentOverviewSchema, type EnrollmentOverview } from '@cp/shared/dto/enrollment';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
@@ -37,6 +37,7 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
   const [sending, setSending] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [problem, setProblem] = useState<{ text: string; needsPractical: boolean } | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -51,13 +52,13 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
   const { bind } = useIntegrityCapture({ assessmentId: id ?? undefined, enabled: active });
 
   const poll = useCallback(
-    async (assessmentId: string) => {
+    async (assessmentId: string): Promise<AssessmentView | null> => {
       controller.current?.abort();
       const ctrl = new AbortController();
       controller.current = ctrl;
       setTimedOut(false);
       try {
-        await pollUntil(
+        return await pollUntil(
           async () => {
             const v = await api(`/assessments/${encodeURIComponent(assessmentId)}`, { schema: assessmentViewSchema });
             if (!ctrl.signal.aborted) setView(v);
@@ -67,12 +68,13 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
           { signal: ctrl.signal },
         );
       } catch (err) {
-        if (ctrl.signal.aborted) return;
-        if (toLogin(err)) return;
+        if (ctrl.signal.aborted) return null;
+        if (toLogin(err)) return null;
         setTimedOut(true);
         if (!(err instanceof PollTimeoutError)) {
           setProblem({ text: 'Não foi possível consultar a entrevista.', needsPractical: false });
         }
+        return null;
       }
     },
     [toLogin],
@@ -105,10 +107,55 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
       return;
     } catch (err) {
       if (toLogin(err)) return;
+      // 503: a entrevista foi criada já em FAILED_AI (a fila caiu). Busca o id para oferecer o retry.
+      if (err instanceof ApiErrorWeb && err.status === 503) {
+        const found = await findInterviewId();
+        if (found.redirected) return;
+        const existing = found.id;
+        if (existing) {
+          setId(existing);
+          busy.current = false;
+          setStarting(false);
+          await poll(existing);
+          return;
+        }
+      }
       setProblem(startProblem(err));
     }
     busy.current = false;
     setStarting(false);
+  }
+
+  async function findInterviewId(): Promise<{ id: string | null; redirected: boolean }> {
+    try {
+      const o = await api('/enrollments/me', { schema: enrollmentOverviewSchema });
+      return { id: o.assessments.interview?.id ?? null, redirected: false };
+    } catch (err) {
+      return { id: null, redirected: toLogin(err) };
+    }
+  }
+
+  async function retry() {
+    if (busy.current || !id) return;
+    busy.current = true;
+    setRetrying(true);
+    setProblem(null);
+    try {
+      await api(`/assessments/${encodeURIComponent(id)}/retry`, { method: 'POST', schema: assessmentAcceptedSchema });
+      setView((v) => (v ? { ...v, status: 'AWAITING_AI' } : v));
+    } catch (err) {
+      if (toLogin(err)) return;
+      // 409 NOT_RETRYABLE: outra aba já retomou; o poll mostra o estado real.
+      if (!(err instanceof ApiErrorWeb && err.code === 'NOT_RETRYABLE')) {
+        setProblem({ text: 'Não foi possível tentar de novo agora. Tente em instantes.', needsPractical: false });
+        busy.current = false;
+        setRetrying(false);
+        return;
+      }
+    }
+    busy.current = false;
+    setRetrying(false);
+    await poll(id);
   }
 
   async function send(e: FormEvent) {
@@ -139,7 +186,15 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
         await poll(id);
         return;
       }
+      // O turno pode ter sido salvo antes da falha (ex.: 503 ao enfileirar): consulta o estado real.
+      const real = await poll(id);
+      busy.current = false;
+      setSending(false);
+      const last = real?.turns?.[real.turns.length - 1];
+      if (last && last.speaker === 'CANDIDATE' && last.text === answer) setText('');
+      if (real && deriveInterview(real).phase === 'failed') return;
       setProblem({ text: 'Não foi possível enviar sua resposta. Tente de novo.', needsPractical: false });
+      return;
     }
     busy.current = false;
     setSending(false);
@@ -260,9 +315,14 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
       {state.phase === 'failed' ? (
         <div className="mt-4 max-w-[560px]">
           <Alert tone="danger">
-            Não conseguimos avaliar a sua resposta agora. O que você respondeu está salvo. Tente de novo mais tarde ou{' '}
+            Não conseguimos avaliar a sua resposta agora. O que você respondeu está salvo. Tente de novo ou{' '}
             <Link href="/painel">volte ao painel</Link>.
           </Alert>
+          <div className="mt-4">
+            <Button onClick={() => void retry()} loading={retrying}>
+              Tentar de novo
+            </Button>
+          </div>
         </div>
       ) : null}
 

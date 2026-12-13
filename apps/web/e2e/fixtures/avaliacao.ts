@@ -151,13 +151,24 @@ type Turn = NonNullable<AssessmentView['turns']>[number];
  */
 export async function mockEntrevista(
   page: Page,
-  o: { emptyTurnBody?: boolean; startStatus?: number; startCode?: string; initialTurns?: Turn[]; initialStatus?: AssessmentView['status'] } = {},
+  o: {
+    emptyTurnBody?: boolean;
+    startStatus?: number;
+    startCode?: string;
+    /** O `start` falha como a API: a entrevista é criada já em FAILED_AI e o POST devolve `startStatus`. */
+    startCreatesFailed?: boolean;
+    /** O turno é salvo, mas o enfileiramento falha: FAILED_AI e o POST devolve este erro. */
+    turnFailure?: { status: number; code: string };
+    initialTurns?: Turn[];
+    initialStatus?: AssessmentView['status'];
+  } = {},
 ) {
   const state = {
     turns: [...(o.initialTurns ?? [])],
     status: o.initialStatus ?? 'IN_PROGRESS',
     waits: o.initialStatus === 'AWAITING_AI' ? 1 : 0,
     started: 0,
+    retries: 0,
     posted: [] as string[],
   };
   const aiCount = () => state.turns.filter((t) => t.speaker === 'AI').length;
@@ -176,6 +187,7 @@ export async function mockEntrevista(
   await page.route('**/api/assessments/interview/start', (route) => {
     state.started += 1;
     if (o.startStatus && o.startStatus !== 202) {
+      if (o.startCreatesFailed) state.status = 'FAILED_AI';
       return route.fulfill({ status: o.startStatus, json: ERRO(o.startCode ?? 'ERRO') });
     }
     if (state.turns.length === 0) {
@@ -188,9 +200,19 @@ export async function mockEntrevista(
     const body = interviewTurnSchema.parse(route.request().postDataJSON());
     state.posted.push(body.text);
     state.turns.push({ turnNo: nextNo(), speaker: 'CANDIDATE', text: body.text });
+    if (o.turnFailure) {
+      state.status = 'FAILED_AI';
+      return route.fulfill({ status: o.turnFailure.status, json: ERRO(o.turnFailure.code) });
+    }
     state.status = 'AWAITING_AI';
     state.waits = 1;
     if (o.emptyTurnBody) return route.fulfill({ status: 202, body: '' });
+    return route.fulfill({ status: 202, json: { assessmentId: INTERVIEW_ID } });
+  });
+  await page.route(`**/api/assessments/${INTERVIEW_ID}/retry`, (route) => {
+    state.retries += 1;
+    state.status = 'AWAITING_AI';
+    state.waits = 1;
     return route.fulfill({ status: 202, json: { assessmentId: INTERVIEW_ID } });
   });
   await page.route(`**/api/assessments/${INTERVIEW_ID}`, (route) => {

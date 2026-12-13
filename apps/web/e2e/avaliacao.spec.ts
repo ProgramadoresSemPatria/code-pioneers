@@ -260,6 +260,42 @@ test.describe('/avaliacao/pratico', () => {
     expect(calls.retry).toBe(1);
   });
 
+  test('FAILED_AI: mostra o formulário junto do retry e reenvia com outra URL', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: { id: PRACTICAL_ID, status: 'FAILED_AI', score: null } }));
+    const calls = await mockPratico(page, { views: [revisaoPratico('FAILED_AI'), revisaoPratico('AWAITING_AI'), revisaoPratico('COMPLETED')] });
+    await page.goto('/avaliacao/pratico');
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await expect(page.getByText('O repositório mudou, foi apagado ou ficou privado? Envie outra URL.')).toBeVisible();
+    const outra = 'https://github.com/ada/outro-repo';
+    await page.getByLabel('URL do repositório').fill(outra);
+    await page.getByRole('button', { name: 'Enviar desafio' }).click();
+    await expect(page.getByRole('region', { name: 'Resultado do desafio' })).toBeVisible();
+    expect(calls.bodies).toEqual([{ repoUrl: outra }]);
+    expect(calls.retry).toBe(0);
+  });
+
+  test('FAILED_AI: erro 422 no reenvio mantém o retry e mostra o motivo', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: { id: PRACTICAL_ID, status: 'FAILED_AI', score: null } }));
+    const calls = await mockPratico(page, { post: { status: 422, code: 'REPO_INVALID' }, views: [revisaoPratico('FAILED_AI')] });
+    await page.goto('/avaliacao/pratico');
+    await page.getByLabel('URL do repositório').fill(REPO);
+    await page.getByRole('button', { name: 'Enviar desafio' }).click();
+    await expect(page.getByText('Repositório não encontrado ou privado')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await expect(page.getByLabel('URL do repositório')).toHaveValue(REPO);
+    expect(calls.post).toBe(1);
+  });
+
+  test('axe: FAILED_AI com formulário e retry', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: { id: PRACTICAL_ID, status: 'FAILED_AI', score: null } }));
+    await mockPratico(page, { views: [revisaoPratico('FAILED_AI')] });
+    await page.goto('/avaliacao/pratico');
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await expect(page.getByLabel('URL do repositório')).toBeVisible();
+    await page.waitForTimeout(900);
+    await expectSemViolacoes(page);
+  });
+
   test('axe: formulário', async ({ page }) => {
     await mockOverviewAv(page, overviewAv({ exam: PROVA_OK }));
     await page.goto('/avaliacao/pratico');
@@ -357,6 +393,69 @@ test.describe('/avaliacao/entrevista', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Não conseguimos avaliar a sua resposta' })).toBeVisible();
   });
 
+  test('FAILED_AI: Tentar de novo chama o retry e traz a próxima pergunta', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: PRATICO_OK, interview: { id: INTERVIEW_ID, status: 'FAILED_AI', score: null } }));
+    const estado = await mockEntrevista(page, { initialStatus: 'FAILED_AI', initialTurns: [{ turnNo: 1, speaker: 'AI', text: 'Pergunta 1: fale.' }, { turnNo: 2, speaker: 'CANDIDATE', text: 'R1' }] });
+    await page.goto('/avaliacao/entrevista');
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'volte ao painel' })).toHaveAttribute('href', '/painel');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByText('Pergunta 2 de 5')).toBeVisible();
+    await expect(page.getByLabel('Sua resposta')).toBeEnabled();
+    expect(estado.retries).toBe(1);
+  });
+
+  test('503 no turno: a resposta salva fica no histórico, o campo esvazia e o retry funciona', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: PRATICO_OK, interview: { id: INTERVIEW_ID, status: 'IN_PROGRESS', score: null } }));
+    const estado = await mockEntrevista(page, {
+      turnFailure: { status: 503, code: 'QUEUE_UNAVAILABLE' },
+      initialTurns: [{ turnNo: 1, speaker: 'AI', text: 'Pergunta 1: fale do arquivo.' }],
+    });
+    await page.goto('/avaliacao/entrevista');
+    await page.getByLabel('Sua resposta').fill('Minha resposta salva');
+    await page.getByRole('button', { name: 'Enviar resposta' }).click();
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await expect(page.getByRole('log')).toContainText('Minha resposta salva');
+    await expect(page.getByLabel('Sua resposta')).toHaveCount(0);
+    await expect(page.getByText('Não foi possível enviar sua resposta')).toHaveCount(0);
+    await page.waitForTimeout(900);
+    await expectSemViolacoes(page);
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByText('Pergunta 2 de 5')).toBeVisible();
+    await expect(page.getByLabel('Sua resposta')).toHaveValue('');
+    expect(estado.retries).toBe(1);
+    expect(estado.posted).toEqual(['Minha resposta salva']);
+  });
+
+  test('503 no start: busca a entrevista no painel e oferece o retry', async ({ page }) => {
+    const estado = await mockEntrevista(page, { startStatus: 503, startCode: 'QUEUE_UNAVAILABLE', startCreatesFailed: true });
+    await page.route('**/api/enrollments/me', (route) =>
+      route.fulfill({
+        status: 200,
+        json: overviewAv({
+          exam: PROVA_OK,
+          practical: PRATICO_OK,
+          interview: estado.started > 0 ? { id: INTERVIEW_ID, status: 'FAILED_AI', score: null } : null,
+        }),
+      }),
+    );
+    await page.goto('/avaliacao/entrevista');
+    await page.getByRole('button', { name: 'Iniciar entrevista' }).click();
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByText('Pergunta 1 de 5')).toBeVisible();
+    expect(estado.retries).toBe(1);
+  });
+
+  test('axe: FAILED_AI da entrevista com retry', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: PRATICO_OK, interview: { id: INTERVIEW_ID, status: 'FAILED_AI', score: null } }));
+    await mockEntrevista(page, { initialStatus: 'FAILED_AI', initialTurns: [{ turnNo: 1, speaker: 'AI', text: 'P1' }, { turnNo: 2, speaker: 'CANDIDATE', text: 'R1' }] });
+    await page.goto('/avaliacao/entrevista');
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+    await page.waitForTimeout(900);
+    await expectSemViolacoes(page);
+  });
+
   test('409 PRACTICAL_PENDING mostra o link para o prático', async ({ page }) => {
     await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: PRATICO_OK }));
     await mockEntrevista(page, { startStatus: 409, startCode: 'PRACTICAL_PENDING' });
@@ -380,6 +479,24 @@ test.describe('/avaliacao/entrevista', () => {
     await page.waitForTimeout(900);
     await expectSemViolacoes(page);
   });
+});
+
+test.describe('/painel: próxima etapa da avaliação', () => {
+  const casos: [string, Parameters<typeof overviewAv>[0], string, string, string][] = [
+    ['prova em andamento', { exam: PROVA_ABERTA }, 'Prova final', 'Continuar a prova', '/avaliacao/prova'],
+    ['prova concluída', { exam: PROVA_OK }, 'Desafio prático', 'Ir para o desafio prático', '/avaliacao/pratico'],
+    ['prático em correção', { exam: PROVA_OK, practical: { id: PRACTICAL_ID, status: 'FAILED_AI', score: null } }, 'Desafio prático', 'Continuar o desafio prático', '/avaliacao/pratico'],
+    ['prático concluído', { exam: PROVA_OK, practical: PRATICO_OK }, 'Entrevista', 'Ir para a entrevista', '/avaliacao/entrevista'],
+    ['entrevista concluída', { exam: PROVA_OK, practical: PRATICO_OK, interview: { id: INTERVIEW_ID, status: 'COMPLETED', score: 28 } }, 'Resultado', 'Ver resultado', '/resultado'],
+  ];
+  for (const [nome, o, heading, label, href] of casos) {
+    test(nome, async ({ page }) => {
+      await mockOverviewAv(page, overviewAv({ ...o, canStartExam: false }));
+      await page.goto('/painel');
+      await expect(page.getByRole('heading', { level: 2, name: heading, exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', href);
+    });
+  }
 });
 
 test('sem sessão, a API devolve 401 e o aluno vai para o login', async ({ page }) => {

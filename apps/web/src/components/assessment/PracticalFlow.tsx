@@ -99,7 +99,10 @@ export function PracticalFlow({
   const [needsExam, setNeedsExam] = useState(false);
   const idRef = useRef<string | null>(summary?.id ?? null);
   const controller = useRef<AbortController | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const busy = useRef(false);
+  /** O envio em andamento partiu de `failed`: se falhar, volta para `failed` (mantém o retry). */
+  const resubmitting = useRef(false);
   const statusRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(false);
 
@@ -166,12 +169,15 @@ export function PracticalFlow({
     } else {
       setProblem(p.text);
     }
-    setPhase((cur) => (cur === 'sending' ? 'form' : 'failed'));
+    const fromFailed = resubmitting.current;
+    resubmitting.current = false;
+    setPhase((cur) => (cur === 'sending' && !fromFailed ? 'form' : 'failed'));
   }
 
   async function submit(repoUrl: string) {
     if (busy.current) return;
     busy.current = true;
+    resubmitting.current = phase === 'failed';
     setPhase('sending');
     setProblem(null);
     setNeedsExam(false);
@@ -183,6 +189,7 @@ export function PracticalFlow({
       });
       idRef.current = accepted.assessmentId;
       busy.current = false;
+      resubmitting.current = false;
       await poll();
     } catch (err) {
       busy.current = false;
@@ -194,6 +201,7 @@ export function PracticalFlow({
     const id = idRef.current;
     if (busy.current || !id) return;
     busy.current = true;
+    setRetrying(true);
     setProblem(null);
     try {
       const accepted = await api(`/assessments/${encodeURIComponent(id)}/retry`, {
@@ -202,16 +210,18 @@ export function PracticalFlow({
       });
       idRef.current = accepted.assessmentId;
       busy.current = false;
+      setRetrying(false);
       await poll();
     } catch (err) {
       busy.current = false;
+      setRetrying(false);
       if (toLogin(err)) return;
       const p = err instanceof ApiErrorWeb ? practicalProblem(err.status, err.code) : null;
       setProblem(p && p.kind === 'message' ? p.text : 'Não foi possível tentar de novo. Recarregue a página.');
     }
   }
 
-  const showForm = (phase === 'form' || phase === 'sending') && examDone && !needsExam;
+  const showForm = (phase === 'form' || phase === 'sending' || phase === 'failed') && examDone && !needsExam;
 
   return (
     <>
@@ -232,8 +242,14 @@ export function PracticalFlow({
         </div>
       ) : null}
 
+      {phase === 'failed' && showForm ? (
+        <p className="mt-8 max-w-[560px] text-[15px] text-muted">
+          O repositório mudou, foi apagado ou ficou privado? Envie outra URL.
+        </p>
+      ) : null}
+      {/* Um só ponto na árvore: o campo mantém a URL em failed → sending → failed. */}
       {showForm ? (
-        <PracticalForm sending={phase === 'sending'} onSubmit={(url) => void submit(url)} />
+        <PracticalForm sending={phase === 'sending' || retrying} onSubmit={(url) => void submit(url)} />
       ) : null}
 
       <div ref={statusRef} tabIndex={-1} aria-live="polite" className="mt-6 outline-none">
@@ -261,7 +277,9 @@ export function PracticalFlow({
       ) : null}
       {phase === 'failed' ? (
         <div className="mt-4">
-          <Button onClick={() => void retry()}>Tentar de novo</Button>
+          <Button onClick={() => void retry()} loading={retrying}>
+            Tentar de novo
+          </Button>
         </div>
       ) : null}
 

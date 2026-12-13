@@ -291,6 +291,8 @@ model PracticalSubmission {
   commitSha    String?
   testResults  Json?
   aiReview     Json?
+  // Código lido do commitSha (ver code-snapshot.ts): a entrevista reaproveita em vez de baixar do GitHub de novo.
+  codeSnapshot Json?
   assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
 }
 

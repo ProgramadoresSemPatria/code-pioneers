@@ -10,6 +10,7 @@ import { JobsModule } from './jobs/jobs.module';
 import { createProcessors } from './jobs/processors';
 import { runHousekeeping } from './jobs/housekeeping';
 import {
+  createAiQueue,
   createAiWorker,
   createSystemQueue,
   createSystemWorker,
@@ -26,7 +27,10 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
   const logger = new Logger('jobs');
   const prisma = app.get(PrismaClient);
-  const worker = createSystemWorker({ housekeeping: () => runHousekeeping(prisma) });
+  // Só consulta jobs (getJob) para a faxina não expirar check que ainda está na fila.
+  const aiQueue = createAiQueue();
+  aiQueue.on('error', (err) => logger.error(`fila ai: ${err.message}`));
+  const worker = createSystemWorker({ housekeeping: () => runHousekeeping(prisma, aiQueue) });
   worker.on('error', (err) => logger.error(`worker system: ${err.message}`));
   logJobEvents(worker, logger);
   await worker.waitUntilReady();
@@ -54,7 +58,7 @@ async function bootstrap(): Promise<void> {
   logger.log('worker "ai" conectado ao Redis');
 
   const shutdown = async (): Promise<void> => {
-    await Promise.all([worker.close(), aiWorker.close(), systemQueue.close()]);
+    await Promise.all([worker.close(), aiWorker.close(), systemQueue.close(), aiQueue.close()]);
     await app.close();
     process.exit(0);
   };

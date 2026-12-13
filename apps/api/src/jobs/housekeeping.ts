@@ -1,4 +1,5 @@
-import { expireStalePendingChecks } from '../lessons/pending-checks';
+import { expireOrphanedPendingChecks } from '../lessons/pending-checks';
+import type { Queue } from 'bullmq';
 import type { PrismaClient } from '../prisma/prisma';
 
 /** Nome do job periódico na fila `system` e id do seu scheduler (um só, mesmo com várias réplicas). */
@@ -10,7 +11,7 @@ export const LOGIN_THROTTLE_RETENTION_MS = 24 * 3_600_000;
 export const PRACTICAL_ATTEMPT_RETENTION_MS = 48 * 3_600_000;
 
 type HousekeepingDb = {
-  comprehensionCheck: Pick<PrismaClient['comprehensionCheck'], 'updateMany'>;
+  comprehensionCheck: Pick<PrismaClient['comprehensionCheck'], 'updateMany' | 'findMany'>;
   loginThrottle: Pick<PrismaClient['loginThrottle'], 'deleteMany'>;
   practicalAttempt: Pick<PrismaClient['practicalAttempt'], 'deleteMany'>;
 };
@@ -22,8 +23,12 @@ export type HousekeepingResult = {
 };
 
 /** Faxina idempotente (cada passo é um UPDATE/DELETE condicional): duas execuções simultâneas não se atrapalham. */
-export async function runHousekeeping(db: HousekeepingDb, now: Date = new Date()): Promise<HousekeepingResult> {
-  const expiredChecks = await expireStalePendingChecks(db, { now });
+export async function runHousekeeping(
+  db: HousekeepingDb,
+  aiQueue: Pick<Queue, 'getJob'>,
+  now: Date = new Date(),
+): Promise<HousekeepingResult> {
+  const expiredChecks = await expireOrphanedPendingChecks(db, aiQueue, { now });
   const throttles = await db.loginThrottle.deleteMany({
     where: {
       OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }],

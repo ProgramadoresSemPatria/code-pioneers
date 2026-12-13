@@ -27,7 +27,7 @@ import {
 import { computeModuleUnlocks } from '../enrollments/unlock';
 import { Prisma } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
-import { expireStalePendingChecks } from './pending-checks';
+import { comprehensionJobId, expireStalePendingChecks } from './pending-checks';
 import { stripSection } from '../trails/strip-section';
 
 const EXPLAIN_SECTION = 'Explique com suas palavras';
@@ -273,7 +273,7 @@ export class LessonsService {
       throw err;
     }
     try {
-      await this.queue.enqueue('comprehension.evaluate', { checkId: check.id });
+      await this.queue.enqueue('comprehension.evaluate', { checkId: check.id }, { jobId: comprehensionJobId(check.id) });
     } catch (err) {
       // Só o motivo técnico no log: nunca o texto do aluno.
       this.logger.error(`falha ao enfileirar comprehension.evaluate: ${err instanceof Error ? err.message : 'erro desconhecido'}`);

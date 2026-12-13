@@ -254,7 +254,7 @@ describe('aulas e checagem de entendimento (e2e)', () => {
       const { checkId } = comprehensionAcceptedSchema.parse(res.body);
       const check = await getTestPrisma().comprehensionCheck.findUniqueOrThrow({ where: { id: checkId } });
       expect(check).toMatchObject({ status: 'PENDING', lessonId: id, enrollmentId: s.id, responseText: EXPLANATION });
-      expect(enqueue).toHaveBeenCalledWith('comprehension.evaluate', { checkId });
+      expect(enqueue).toHaveBeenCalledWith('comprehension.evaluate', { checkId }, { jobId: `comprehension-${checkId}` });
     });
 
     it('texto fora de 30..3000 ou com chave extra → 400', async () => {

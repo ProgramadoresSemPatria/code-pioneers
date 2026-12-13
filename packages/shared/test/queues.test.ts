@@ -7,11 +7,12 @@ describe('queues', () => {
     expect(INTERVIEW_TURNS).toBe(5);
   });
 
-  it('JOB_OPTS: 3 tentativas, backoff exponencial de 2000 ms, removeOnComplete 1000', () => {
+  it('JOB_OPTS: 3 tentativas, backoff exponencial de 2000 ms, removeOnComplete 1000, removeOnFail 7 dias', () => {
     expect(JOB_OPTS).toEqual({
       attempts: 3,
       backoff: { type: 'exponential', delay: 2000 },
       removeOnComplete: 1000,
+      removeOnFail: { age: 7 * 24 * 3600 },
     });
   });
 

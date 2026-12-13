@@ -8,7 +8,7 @@ import { comprehensionResultSchema } from '@cp/shared/ai-schemas/comprehension';
 import { interviewQuestionSchema, interviewScoreSchema } from '@cp/shared/ai-schemas/interview';
 import { practicalReviewSchema } from '@cp/shared/ai-schemas/practical';
 import { generatedQuestionsSchema } from '@cp/shared/ai-schemas/questions';
-import { AI_EFFORT, AiOutputError, AiService, type AiTask } from './ai.service';
+import { AI_EFFORT, AiConfigError, AiOutputError, AiService, type AiTask } from './ai.service';
 
 const input = { submission: 'minha explicação' };
 const liveSystemByTask: Record<AiTask, Record<string, string>> = {
@@ -267,5 +267,60 @@ describe('AiService (live e esforço)', () => {
       'practical-review': 'high',
       'question-gen': 'high',
     });
+  });
+});
+
+describe('AiConfigError (erro de configuração, não adianta tentar de novo)', () => {
+  it('é um AiOutputError', () => {
+    expect(new AiConfigError('x')).toBeInstanceOf(AiOutputError);
+    expect(new AiConfigError('x').name).toBe('AiConfigError');
+  });
+
+  it('task desconhecida, fixture ausente e JSON quebrado viram AiConfigError', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cp-fixtures-'));
+    try {
+      const svc = new AiService({ mode: 'mock', model: 'm', fixturesDir: dir });
+      await expect(svc.run('nada' as AiTask, input, comprehensionResultSchema)).rejects.toBeInstanceOf(
+        AiConfigError,
+      );
+      await expect(svc.run('comprehension', input, comprehensionResultSchema)).rejects.toBeInstanceOf(
+        AiConfigError,
+      );
+      writeFileSync(join(dir, 'comprehension.json'), '{nao-json');
+      await expect(svc.run('comprehension', input, comprehensionResultSchema)).rejects.toBeInstanceOf(
+        AiConfigError,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fixture fora do schema continua AiOutputError comum (tenta de novo)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cp-fixtures-'));
+    try {
+      writeFileSync(join(dir, 'comprehension.json'), JSON.stringify({ level: 9, feedback: 'x' }));
+      const svc = new AiService({ mode: 'mock', model: 'm', fixturesDir: dir });
+      const err = await svc.run('comprehension', input, comprehensionResultSchema).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(AiOutputError);
+      expect(err).not.toBeInstanceOf(AiConfigError);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('live: prompt ausente e variável de template ausente viram AiConfigError', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cp-prompts-'));
+    try {
+      const svc = new AiService({ mode: 'live', model: 'm', promptsDir: dir });
+      await expect(svc.run('comprehension', input, comprehensionResultSchema)).rejects.toBeInstanceOf(
+        AiConfigError,
+      );
+      writeFileSync(join(dir, 'comprehension.v1.md'), 'Aula: {{lessonTitle}}');
+      await expect(svc.run('comprehension', input, comprehensionResultSchema)).rejects.toBeInstanceOf(
+        AiConfigError,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -1,13 +1,12 @@
-import { createHash, randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiErrorSchema, registerResponseSchema } from '@cp/shared/dto/auth';
-import { finalizeResultSchema, releaseViewSchema, type ReleaseViewDto } from '@cp/shared/dto/result';
+import { finalizeResultSchema, releaseViewSchema } from '@cp/shared/dto/result';
 import { AppModule } from '../src/app.module';
+import type * as releaseServiceModule from '../src/certificates/release.service';
 import { configureApp } from '../src/common/configure-app';
 import {
   createCompletedAssessment,
@@ -18,53 +17,22 @@ import {
 } from './factories';
 
 const { createReleaseMock } = vi.hoisted(() => ({
-  createReleaseMock: vi.fn<(tx: Prisma.TransactionClient, enrollmentId: string) => Promise<ReleaseViewDto>>(),
+  createReleaseMock: vi.fn<typeof releaseServiceModule.createRelease>(),
 }));
 
-vi.mock('../src/certificates/release.service', () => ({
-  createRelease: createReleaseMock,
-}));
+vi.mock('../src/certificates/release.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof releaseServiceModule>();
+  createReleaseMock.mockImplementation(actual.createRelease);
+  return {
+    ...actual,
+    createRelease: createReleaseMock,
+  };
+});
 
 const PASSWORD = 'senha-forte-123';
 const PUBLIC_WEB_URL = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
 let seq = 0;
 const nextIp = (): string => `10.16.${(seq >> 8) & 255}.${++seq & 255}`;
-
-function sha256(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
-/** Implementação fake fiel ao contrato da T17: grava apenas hashes em `CertificateRelease` dentro da `tx`. */
-async function fakeCreateRelease(
-  tx: Prisma.TransactionClient,
-  enrollmentId: string,
-): Promise<ReleaseViewDto> {
-  const token = randomBytes(32).toString('base64url');
-  const code = 'ABCD-EFGH-2345';
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  await tx.certificateRelease.upsert({
-    where: { enrollmentId },
-    create: {
-      enrollmentId,
-      tokenHash: sha256(token),
-      codeHash: sha256(code.replace(/-/g, '')),
-      expiresAt,
-      attempts: 0,
-    },
-    update: {
-      tokenHash: sha256(token),
-      codeHash: sha256(code.replace(/-/g, '')),
-      expiresAt,
-      attempts: 0,
-      usedAt: null,
-    },
-  });
-  return {
-    url: `${PUBLIC_WEB_URL}/certificado/liberar/${token}`,
-    code,
-    expiresAt: expiresAt.toISOString(),
-  };
-}
 
 describe('POST /enrollments/:id/finalize (e2e)', () => {
   let app: INestApplication;
@@ -81,8 +49,7 @@ describe('POST /enrollments/:id/finalize (e2e)', () => {
 
   beforeEach(async () => {
     await resetDb();
-    createReleaseMock.mockReset();
-    createReleaseMock.mockImplementation(fakeCreateRelease);
+    createReleaseMock.mockClear();
   });
 
   afterAll(async () => {

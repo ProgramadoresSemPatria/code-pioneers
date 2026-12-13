@@ -14,8 +14,8 @@ const input = { submission: 'minha explicação' };
 const liveSystemByTask: Record<AiTask, Record<string, string>> = {
   comprehension: { lessonTitle: 'HTTP e REST', lessonContent: 'Verbos e status codes' },
   'practical-review': { trailName: 'Full-Stack', challenge: 'API REST', rubric: '0..5' },
-  'interview-question': { trailName: 'Full-Stack', turnNo: '1' },
-  'interview-score': { question: 'Por que usou fila?', refersTo: 'src/jobs/queues.ts' },
+  'interview-question': { trailName: 'Full-Stack', turnNo: '1', interviewFocus: 'arquitetura, segurança' },
+  'interview-score': { trailName: 'Full-Stack', interviewFocus: 'arquitetura, segurança' },
   'question-gen': { trailName: 'Full-Stack', moduleTitles: 'Fundamentos, Nível 1' },
 };
 const liveInput = (task: AiTask) => ({

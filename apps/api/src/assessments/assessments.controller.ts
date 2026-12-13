@@ -23,6 +23,7 @@ import { AppError } from '../common/errors';
 import { THROTTLE_TTL_MS } from '../common/throttle.module';
 import { ZodPipe } from '../common/zod.pipe';
 import { ExamService } from './exam.service';
+import { InterviewService } from './interview.service';
 import { PracticalService } from './practical.service';
 
 // Só o formato do corpo: a URL em si é conferida pelo service (inválida → 422 REPO_INVALID, não 400).
@@ -36,6 +37,7 @@ export class AssessmentsController {
   constructor(
     @Inject(ExamService) private readonly exam: ExamService,
     @Inject(PracticalService) private readonly practical: PracticalService,
+    @Inject(InterviewService) private readonly interview: InterviewService,
   ) {}
 
   @Post('exam/start')
@@ -56,8 +58,10 @@ export class AssessmentsController {
   }
 
   @Post('interview/start')
-  startInterview(): never {
-    throw new NotImplementedException();
+  @HttpCode(202)
+  @UseGuards(JwtGuard)
+  startInterview(@CurrentUser() user: AuthUser): Promise<{ assessmentId: string }> {
+    return this.interview.startInterview(user.id);
   }
 
   @Post('interview/:id/turn')

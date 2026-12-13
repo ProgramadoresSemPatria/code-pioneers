@@ -36,12 +36,12 @@ describe('clientIp', () => {
   });
 
   it('sem segredo (dev/test) o x-client-ip é ignorado', () => {
-    expect(clientIp(req('76.76.21.1', '203.0.113.7'), {} as NodeJS.ProcessEnv)).toBe('76.76.21.1');
-    expect(clientIp(req('76.76.21.1', '203.0.113.7'), { PROXY_SHARED_SECRET: '  ' } as NodeJS.ProcessEnv)).toBe('76.76.21.1');
+    expect(clientIp(req('76.76.21.1', '203.0.113.7'), {})).toBe('76.76.21.1');
+    expect(clientIp(req('76.76.21.1', '203.0.113.7'), { PROXY_SHARED_SECRET: '  ' })).toBe('76.76.21.1');
   });
 
   it('sem nenhum IP: "unknown"', () => {
-    expect(clientIp(req(undefined), {} as NodeJS.ProcessEnv)).toBe('unknown');
+    expect(clientIp(req(undefined), {})).toBe('unknown');
   });
 });
 
@@ -55,9 +55,9 @@ describe('hashIp', () => {
   });
   it('muda com o IP e com o sal', () => {
     expect(hashIp('203.0.113.8', env)).not.toBe(hashIp('203.0.113.7', env));
-    expect(hashIp('203.0.113.7', { IP_HASH_SALT: 'outro' } as NodeJS.ProcessEnv)).not.toBe(hashIp('203.0.113.7', env));
+    expect(hashIp('203.0.113.7', { IP_HASH_SALT: 'outro' })).not.toBe(hashIp('203.0.113.7', env));
   });
   it('em produção sem sal: lança', () => {
-    expect(() => hashIp('1.1.1.1', { NODE_ENV: 'production' } as NodeJS.ProcessEnv)).toThrow(/IP_HASH_SALT/);
+    expect(() => hashIp('1.1.1.1', { NODE_ENV: 'production' })).toThrow(/IP_HASH_SALT/);
   });
 });

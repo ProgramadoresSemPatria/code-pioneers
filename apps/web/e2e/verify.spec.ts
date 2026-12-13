@@ -4,7 +4,9 @@ import { CODES, KEY_ID, PUBLIC_KEY } from './verify-fixtures.mjs';
 
 // 32 bytes em base64url (43 caracteres): formato do token de liberação.
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
-const LIBERAR = `/certificado/liberar/${TOKEN}`;
+const BASE = '/certificado/liberar';
+const LIBERAR = `${BASE}#${TOKEN}`; // o token vai no fragmento (ADR 0027)
+const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 
 async function comSessao(page: Page) {
   await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: 'http://localhost:3000' }]);
@@ -38,9 +40,72 @@ const erroRelease = (status: number, code: string, details?: Record<string, numb
 });
 
 test.describe('liberação do certificado', () => {
-  test('sem sessão vai para /login?next=…', async ({ page }) => {
+  test('sem sessão: guarda o token, vai para /login?next=/certificado/liberar, volta e libera; storage limpo', async ({ page }) => {
+    let logado = false;
+    const pedidos: { url: string; referer?: string }[] = [];
+    page.on('request', (r) => pedidos.push({ url: r.url(), referer: r.headers()['referer'] }));
+    await page.route('**/api/auth/me', (route) =>
+      logado
+        ? route.fulfill({ status: 200, json: user })
+        : route.fulfill(erroRelease(401, 'UNAUTHORIZED')),
+    );
+    await page.route('**/api/auth/login', (route) => {
+      logado = true;
+      return route.fulfill({
+        status: 200,
+        json: user,
+        headers: { 'set-cookie': 'cp_session=teste; Path=/; SameSite=Lax' },
+      });
+    });
+    let corpo: unknown;
+    await page.route('**/api/certificates/release', (route) => {
+      corpo = route.request().postDataJSON();
+      return route.fulfill({ status: 200, json: { code: CODES.valid } });
+    });
+    await mockChaves(page);
+
     await page.goto(LIBERAR);
-    await expect(page).toHaveURL(`/login?next=${encodeURIComponent(LIBERAR)}`);
+    await expect(page).toHaveURL(`/login?next=${encodeURIComponent(BASE)}`);
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(1);
+
+    await page.getByLabel('E-mail').fill('ada@exemplo.com');
+    await page.getByLabel('Senha').fill('senha-forte-1');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(BASE);
+    await expect(page.getByLabel('Código de liberação')).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0); // consumido e apagado
+
+    await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
+    await page.getByRole('button', { name: 'Liberar certificado' }).click();
+    await expect(page).toHaveURL(`/verify/${CODES.valid}`);
+    expect(corpo).toEqual({ token: TOKEN, code: 'ABCD-EFGH-JKMN' });
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+    // O token nunca foi para o servidor: nem na URL de request nenhuma, nem no Referer.
+    for (const p of pedidos) {
+      expect(p.url).not.toContain(TOKEN);
+      expect(p.referer ?? '').not.toContain(TOKEN);
+    }
+  });
+
+  test('o token nunca aparece em requests ao servidor (path, query, Referer) e o hash sai da barra', async ({ page }) => {
+    await comSessao(page);
+    const pedidos: { url: string; referer?: string }[] = [];
+    page.on('request', (r) => pedidos.push({ url: r.url(), referer: r.headers()['referer'] }));
+    await page.goto(LIBERAR);
+    await expect(page.getByLabel('Código de liberação')).toBeVisible();
+    await expect.poll(() => new URL(page.url()).hash).toBe('');
+    expect(page.url()).toBe(`http://localhost:${process.env.E2E_PORT ?? 3000}${BASE}`);
+    expect(pedidos.length).toBeGreaterThan(0);
+    for (const p of pedidos) {
+      expect(p.url).not.toContain(TOKEN);
+      expect(p.referer ?? '').not.toContain(TOKEN);
+    }
+  });
+
+  test('a rota antiga com o token no path dá 404', async ({ page }) => {
+    await comSessao(page);
+    const res = await page.goto(`${BASE}/${TOKEN}`);
+    expect(res?.status()).toBe(404);
   });
 
   test('a resposta tem Referrer-Policy no-referrer e X-Robots-Tag, um valor só', async ({ page }) => {
@@ -71,7 +136,7 @@ test.describe('liberação do certificado', () => {
       chamadas += 1;
       return route.fulfill({ status: 200, json: { code: CODES.valid } });
     });
-    await page.goto('/certificado/liberar/curto');
+    await page.goto(`${BASE}#curto`);
     await expect(page.getByText('Abra o link que você recebeu')).toBeVisible();
     await expect(page.getByLabel('Código de liberação')).toHaveCount(0);
     expect(chamadas).toBe(0);
@@ -184,8 +249,8 @@ test('a fake-api responde com x-fake-api (o servidor do Next nunca fala com a AP
   expect(miss.headers()['x-fake-api']).toBe('1');
 });
 
-test('/login (para onde o ?next= com o token vai) tem a meta referrer no-referrer', async ({ page }) => {
-  await page.goto(`/login?next=${encodeURIComponent(LIBERAR)}`);
+test('/login (para onde a liberação sem sessão vai) tem a meta referrer no-referrer', async ({ page }) => {
+  await page.goto(`/login?next=${encodeURIComponent(BASE)}`);
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
 });
 

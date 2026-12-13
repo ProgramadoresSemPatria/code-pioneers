@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { normalizeRecoveryCode } from '@cp/shared/dto/auth';
+import { userDtoSchema } from '@cp/shared/dto/auth';
 import { releaseRedeemResultSchema, releaseRedeemSchema } from '@cp/shared/dto/verify';
 import { Alert } from '@/components/ui/Alert';
 import { Brand } from '@/components/ui/Brand';
@@ -11,8 +12,15 @@ import { Button, buttonClass } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Reveal } from '@/components/ui/Reveal';
 import { api, ApiErrorWeb } from '@/lib/api';
+import { loginUrl } from '@/lib/useApiResource';
+import {
+  parseReleaseHash,
+  RELEASE_PATH,
+  stashReleaseToken,
+  takeReleaseToken,
+} from '@/lib/release-token';
 
-const BASE_PATH = '/certificado/liberar';
+type Phase = 'checking' | 'ready' | 'missing';
 
 type Problem = { text: string; renew?: boolean };
 
@@ -46,21 +54,47 @@ function problemFor(err: unknown): Problem {
 }
 
 /**
- * `token` vem da URL (ou null: ausente/malformado). Vai para o estado e sai da barra de endereços
- * (replaceState), do histórico e do Referer. Nunca em título, log ou link.
+ * O token vem do fragmento da URL (ADR 0027) ou, na volta do login, do sessionStorage. Sai da barra de endereços
+ * na hora (replaceState) e do storage ao ser lido; daí só existe na memória desta página. Nunca em título, log,
+ * query ou link.
  */
-export function LiberarForm({ token: tokenFromUrl }: { token: string | null }) {
+export function LiberarForm() {
   const router = useRouter();
-  const [token] = useState(tokenFromUrl);
+  const [token, setToken] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>('checking');
   const [code, setCode] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [problem, setProblem] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
   const sending = useRef(false);
+  const started = useRef(false);
 
   useEffect(() => {
-    if (window.location.pathname !== BASE_PATH) window.history.replaceState(null, '', BASE_PATH);
-  }, []);
+    if (started.current) return; // o modo estrito remonta: o storage já foi consumido
+    started.current = true;
+    const { hash, pathname, search } = window.location;
+    if (hash) window.history.replaceState(null, '', pathname + search);
+    const found = parseReleaseHash(hash) ?? takeReleaseToken(window.sessionStorage);
+    if (!found) {
+      setPhase('missing');
+      return;
+    }
+    // A página é pública (o fragmento não chega ao servidor): confere a sessão aqui.
+    api('/auth/me', { schema: userDtoSchema })
+      .then(() => {
+        setToken(found);
+        setPhase('ready');
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiErrorWeb && err.status === 401 && stashReleaseToken(found, window.sessionStorage)) {
+          router.replace(loginUrl(RELEASE_PATH));
+          return;
+        }
+        // Outro erro (ou storage indisponível): o token segue na memória e a API decide no envio.
+        setToken(found);
+        setPhase('ready');
+      });
+  }, [router]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -111,7 +145,9 @@ export function LiberarForm({ token: tokenFromUrl }: { token: string | null }) {
         Liberar certificado
       </Reveal>
 
-      {token ? (
+      {phase === 'checking' ? (
+        <p role="status" className="mt-4 text-[15px] text-muted">Carregando…</p>
+      ) : token ? (
         <>
           <Reveal i={2} as="p" className="mt-4 text-[15px] leading-relaxed text-muted">
             Digite o código de liberação que apareceu junto com o link na tela de resultado.

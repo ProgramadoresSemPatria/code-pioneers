@@ -10,13 +10,13 @@ export const TOKEN = 'tokAbc123_-'.padEnd(43, 'A');
 export const TOKEN_2 = 'tokNovo456_-'.padEnd(43, 'B');
 
 export const RELEASE: ReleaseViewDto = {
-  url: `${ORIGEM}/certificado/liberar/${TOKEN}`,
+  url: `${ORIGEM}/certificado/liberar#${TOKEN}`,
   code: 'ABCD-EFGH-JKMN',
   expiresAt: '2030-01-01T12:00:00.000Z',
 };
 export const RELEASE_2: ReleaseViewDto = {
   ...RELEASE,
-  url: `${ORIGEM}/certificado/liberar/${TOKEN_2}`,
+  url: `${ORIGEM}/certificado/liberar#${TOKEN_2}`,
   code: 'PQRS-TVWX-1234',
 };
 

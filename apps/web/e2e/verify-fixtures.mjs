@@ -16,13 +16,43 @@ export const PUBLIC_KEY = createPublicKey(privateKey)
   .toString('base64url');
 
 // Mesmo JSON canônico do @cp/shared/canonical-json (chaves ordenadas, sem espaços).
-function canonical(v) {
+export function canonical(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   return `{${Object.keys(v)
     .sort()
     .map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)
     .join(',')}}`;
+}
+
+// Mesma regra do normalizePublicCode do @cp/shared/public-code (a API usa a mesma em /verify/:code).
+// Duplicada porque o .mjs não importa TS; src/e2e-sync/verify-fixtures.test.ts compara as duas.
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const isCrockford = (s) => [...s].every((ch) => CROCKFORD.includes(ch));
+
+function checkChar(body11) {
+  let factor = 2;
+  let sum = 0;
+  for (let i = body11.length - 1; i >= 0; i--) {
+    const addend = factor * CROCKFORD.indexOf(body11[i]);
+    factor = factor === 2 ? 1 : 2;
+    sum += Math.floor(addend / 32) + (addend % 32);
+  }
+  return CROCKFORD[(32 - (sum % 32)) % 32];
+}
+
+/** Forma canônica 'TLFS26-XXXX-XXXX-XXXX', ou null se o código é malformado. */
+export function normalizeCode(input) {
+  if (typeof input !== 'string' || input.length > 64) return null;
+  if (!/^[0-9A-Za-z \t\r\n-]*$/.test(input)) return null;
+  const clean = input.replace(/[ \t\r\n-]+/g, '').toUpperCase();
+  if (clean.length !== 18) return null;
+  const prefix = clean.slice(0, 6);
+  if (!/^TL(FS|AI|DE)\d{2}$/.test(prefix)) return null;
+  const body = clean.slice(6).replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (!isCrockford(body)) return null;
+  if (body[11] !== checkChar(body.slice(0, 11))) return null;
+  return `${prefix}-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
 }
 
 export const CODES = {

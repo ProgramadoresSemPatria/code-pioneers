@@ -4,6 +4,7 @@ import type { LoginInput, RecoverInput, RegisterInput, UserDto } from '@cp/share
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 import { getDummyHash, hashPassword, safeVerify } from './passwords';
+import { LOGIN_FREE_FAILURES, LOGIN_MAX_DELAY_MINUTES, LOGIN_MAX_EXPONENT } from './login-backoff';
 import { createRecoveryCode } from './recovery-code';
 
 export const MAX_RECOVERY_ATTEMPTS = 5;
@@ -40,14 +41,35 @@ export class AuthService {
     }
   }
 
+  /**
+   * Login com atraso progressivo por conta (ADR 0021). Conta inexistente, senha errada e conta em atraso
+   * fazem o mesmo argon2 e devolvem a mesma resposta. A falha é contada por um UPDATE atômico (uma instrução),
+   * então falhas paralelas não se perdem. Durante o atraso a senha nem é considerada e a tentativa não conta.
+   */
   async login(input: LoginInput): Promise<SessionUser> {
-    const user = await this.prisma.user.findUnique({
-      where: { email: input.email },
-      select: { id: true, name: true, email: true, role: true, sessionVersion: true, passwordHash: true },
-    });
+    const rows = await this.prisma.$queryRaw<
+      (SessionUser & { passwordHash: string; locked: boolean; loginFailures: number })[]
+    >`SELECT "id", "name", "email", "role", "sessionVersion", "passwordHash", "loginFailures",
+             COALESCE("loginLockedUntil" > now(), false) AS "locked"
+      FROM "User" WHERE "email" = ${input.email}`;
+    const user = rows[0];
     // Sem usuário, verifica contra um hash fixo: o tempo de resposta é o mesmo.
     const ok = await safeVerify(user?.passwordHash ?? (await getDummyHash()), input.password);
-    if (!user || !ok) throw invalidCredentials();
+    if (!user) throw invalidCredentials();
+    if (user.locked) throw invalidCredentials();
+    if (!ok) {
+      await this.prisma.$executeRaw`
+        UPDATE "User"
+        SET "loginFailures" = "loginFailures" + 1,
+            "loginLockedUntil" = CASE WHEN "loginFailures" + 1 >= ${LOGIN_FREE_FAILURES}
+              THEN now() + make_interval(mins => LEAST(power(2, LEAST("loginFailures" + 1 - ${LOGIN_FREE_FAILURES}, ${LOGIN_MAX_EXPONENT}))::int, ${LOGIN_MAX_DELAY_MINUTES}))
+              ELSE "loginLockedUntil" END
+        WHERE "id" = ${user.id}`;
+      throw invalidCredentials();
+    }
+    if (user.loginFailures > 0) {
+      await this.prisma.user.update({ where: { id: user.id }, data: { loginFailures: 0, loginLockedUntil: null } });
+    }
     return { id: user.id, name: user.name, email: user.email, role: user.role, sessionVersion: user.sessionVersion };
   }
 

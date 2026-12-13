@@ -104,6 +104,9 @@ model User {
   recoveryLockedUntil DateTime?
   /// Incrementa ao trocar a senha (recover); o JWT leva `sv` e o JwtGuard confere (ADR 0015).
   sessionVersion      Int       @default(0)
+  /// Falhas de senha seguidas no login; zera no sucesso. Atraso progressivo por conta (ADR 0021).
+  loginFailures       Int       @default(0)
+  loginLockedUntil    DateTime?
 }
 
 model Trail {

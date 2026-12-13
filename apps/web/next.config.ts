@@ -13,6 +13,15 @@ if (
     'PROXY_SHARED_SECRET ausente ou curto (mínimo 32 caracteres) em produção (ADR 0020).',
   );
 }
+// O segredo fixo dos E2E (prefixo e2e-only-) é público no repositório: nunca vale em produção.
+if (
+  process.env.VERCEL_ENV === 'production' &&
+  (process.env.PROXY_SHARED_SECRET ?? '').trim().toLowerCase().startsWith('e2e-only-')
+) {
+  throw new Error(
+    'PROXY_SHARED_SECRET é um segredo de teste (prefixo e2e-only-) e não pode ser usado em produção (ADR 0020).',
+  );
+}
 
 // A CSP fica no proxy (nonce por request, ADR 0018); aqui só os cabeçalhos estáticos.
 // Permissions-Policy não restringe fullscreen/encrypted-media/picture-in-picture: o iframe do YouTube os recebe via `allow=`.

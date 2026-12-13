@@ -1,12 +1,13 @@
 import Link from 'next/link';
+import { Logo } from './Logo';
 
 export function Brand() {
   return (
     <Link
       href="/"
-      className="inline-flex min-h-11 items-center gap-2.5 font-bold tracking-[-0.01em] text-text"
+      className="inline-flex min-h-11 items-center gap-2.5 font-display text-[20px] font-semibold tracking-[-0.03em] text-text"
     >
-      <span aria-hidden="true" className="block size-[22px] rotate-45 scale-[.8] rounded-md bg-accent" />
+      <Logo size={28} />
       Code Pioneers
     </Link>
   );

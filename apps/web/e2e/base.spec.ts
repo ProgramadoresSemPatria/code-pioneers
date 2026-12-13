@@ -56,3 +56,36 @@ test.describe('home (/)', () => {
     expect(await glow.evaluate((el) => getComputedStyle(el).display)).toBe('none');
   });
 });
+
+test.describe('marca', () => {
+  test('o link "Code Pioneers" contém o símbolo (svg)', async ({ page }) => {
+    await page.goto('/');
+    const brand = page.getByRole('link', { name: 'Code Pioneers', exact: true }).first();
+    await expect(brand).toBeVisible();
+    await expect(brand.locator('svg')).toHaveCount(1);
+  });
+
+  test('GET /icon.svg responde 200 como svg', async ({ request }) => {
+    const res = await request.get('/icon.svg');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('image/svg+xml');
+  });
+
+  test('ícone da Apple e imagem de compartilhamento são públicos', async ({ request }) => {
+    for (const path of ['/apple-icon.png', '/opengraph-image.png']) {
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect(res.status(), path).toBe(200);
+      expect(res.headers()['content-type'], path).toContain('image/png');
+    }
+  });
+
+  test('a home declara og:image e card summary_large_image', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    );
+  });
+});
+

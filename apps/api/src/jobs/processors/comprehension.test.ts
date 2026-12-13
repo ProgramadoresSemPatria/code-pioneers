@@ -20,7 +20,7 @@ type Row = { status: CheckStatus; aiLevel: number | null; aiFeedback: string | n
 type Where = { id: string; status: CheckStatus; enrollment?: { status: { in: readonly string[] } } };
 
 function setup(
-  opts: { status?: CheckStatus; markdown?: string | undefined; enrollmentStatus?: EnrollmentStatus } = {},
+  opts: { status?: CheckStatus; markdown?: string | undefined; enrollmentStatus?: EnrollmentStatus; archived?: 'lesson' | 'module' } = {},
 ) {
   const row: Row = { status: opts.status ?? 'PENDING', aiLevel: null, aiFeedback: null };
   const enrollment = { status: opts.enrollmentStatus ?? 'IN_PROGRESS' };
@@ -33,7 +33,8 @@ function setup(
       lesson: {
         key: 'full-stack-engineer:fund-1',
         title: 'HTTP e REST',
-        module: { trail: { slug: 'full-stack-engineer' } },
+        archivedAt: opts.archived === 'lesson' ? new Date() : null,
+        module: { archivedAt: opts.archived === 'module' ? new Date() : null, trail: { slug: 'full-stack-engineer' } },
       },
     }),
   );
@@ -127,6 +128,17 @@ describe('createComprehensionProcessor', () => {
     await createComprehensionProcessor(t)({ checkId: 'c1' });
     expect(t.row).toMatchObject({ status: 'DONE', aiLevel: 4 });
   });
+
+  it.each(['lesson', 'module'] as const)(
+    'aula arquivada (%s, ADR 0023): marca FAILED_AI sem chamar a IA nem ler o conteúdo',
+    async (archived) => {
+      const t = setup({ archived });
+      await createComprehensionProcessor(t)({ checkId: 'c1' });
+      expect(t.row).toMatchObject({ status: 'FAILED_AI', aiLevel: null });
+      expect(t.run).not.toHaveBeenCalled();
+      expect(t.loadTrail).not.toHaveBeenCalled();
+    },
+  );
 
   it('matrícula finalizada durante a chamada à IA: não grava DONE (vira FAILED_AI)', async () => {
     const t = setup();

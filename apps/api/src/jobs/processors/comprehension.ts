@@ -32,12 +32,14 @@ export function createComprehensionProcessor({ prisma, ai, content }: Comprehens
         enrollmentId: true,
         responseText: true,
         enrollment: { select: { status: true } },
-        lesson: { select: { key: true, title: true, module: { select: { trail: { select: { slug: true } } } } } },
+        lesson: { select: { key: true, title: true, archivedAt: true, module: { select: { archivedAt: true, trail: { select: { slug: true } } } } } },
       },
     });
     // Já avaliado (ou marcado como falho): um reenvio do job não faz nada.
     if (check?.status !== 'PENDING') return;
-    if (!isWritableStatus(check.enrollment.status)) {
+    // Aula arquivada (ADR 0023) não conta para a nota e o conteúdo pode ter saído de `content/`:
+    // mesmo destino da matrícula finalizada, sem chamar a IA.
+    if (!isWritableStatus(check.enrollment.status) || check.lesson.archivedAt != null || check.lesson.module.archivedAt != null) {
       await markStale(prisma, checkId);
       return;
     }

@@ -35,7 +35,7 @@ Não há tabela de sessões: a sessão é um cookie `cp_session` (`httpOnly`, `S
 | Tabela | Conteúdo |
 |---|---|
 | `User` | nome, e-mail único, hash da senha, papel (`STUDENT`/`ADMIN`) |
-| `Trail` · `Module` · `Lesson` | catálogo das 3 trilhas (seed a partir de `content/`). `Module` tem pré-requisito e nota mínima de desbloqueio |
+| `Trail` · `Module` · `Lesson` | catálogo das 3 trilhas (seed a partir de `content/`). `Module` tem pré-requisito e nota mínima de desbloqueio. Aula e módulo que saem do `trail.json` ficam com `archivedAt` preenchido (o seed não apaga; ADR 0023) |
 | `Enrollment` | matrícula aluno ↔ trilha, status, `shareEvidence`. **Uma ativa por aluno** (índice parcial) |
 | `LessonProgress` | segundos assistidos / leitura, `completedAt` (por matrícula) |
 | `ComprehensionCheck` | explicação do aluno + `aiLevel` 1–5 + feedback, status `PENDING/DONE/FAILED_AI` |

@@ -279,6 +279,7 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 | [0012](docs/adr/0012-shared-em-ts-cru-no-runtime.md) | zero build extra e nenhuma dependencia nova | 
 | [0013](docs/adr/0013-score-lanca-erro-em-entrada-invalida.md) | proteção sob notas fora da faixa | 
 | [0014](docs/adr/0014-exclusao-de-usuario-com-certificado.md) | restrição de delete de usuário com certificado existente, apenas anonimizar | 
+| [0023](docs/adr/0023-arquivamento-de-aula-e-modulo.md) | o seed arquiva aula e módulo removidos em vez de apagar |
 
 ## 🤖 Como usamos IA
 

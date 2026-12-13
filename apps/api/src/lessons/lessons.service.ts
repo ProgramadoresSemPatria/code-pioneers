@@ -14,6 +14,7 @@ import { lessonSection } from '@cp/shared/content';
 import { trailSlugSchema } from '@cp/shared/public-code';
 import { assertTransition } from '@cp/shared/transitions';
 import { AiQueueService } from '../common/queues.module';
+import { ACTIVE_LESSON, ACTIVE_LESSON_IN_MODULE, ACTIVE_MODULE } from '../common/active-content';
 import { AppError } from '../common/errors';
 import { ContentService } from '../content/content.service';
 import {
@@ -77,8 +78,9 @@ export class LessonsService {
   private async access(userId: string, lessonId: string, mode: 'read' | 'write'): Promise<LessonAccess> {
     // Id fora do formato responde igual a um inexistente: não revela o formato.
     if (!idSchema.safeParse(lessonId).success) throw notFound();
-    const lesson = await this.prisma.lesson.findUnique({
-      where: { id: lessonId },
+    // Aula arquivada (saiu do trail.json, ADR 0023) responde 404 como uma inexistente.
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, ...ACTIVE_LESSON },
       select: {
         id: true,
         key: true,
@@ -106,13 +108,13 @@ export class LessonsService {
     if (mode === 'write' && !isWritableStatus(enrollment.status)) throw finalized();
 
     const modules = await this.prisma.module.findMany({
-      where: { trailId: lesson.module.trail.id },
+      where: { trailId: lesson.module.trail.id, ...ACTIVE_MODULE },
       orderBy: { position: 'asc' },
       select: {
         id: true,
         unlockRequiresModuleId: true,
         unlockMinScore: true,
-        lessons: { orderBy: { position: 'asc' }, select: { id: true } },
+        lessons: { where: ACTIVE_LESSON_IN_MODULE, orderBy: { position: 'asc' }, select: { id: true } },
       },
     });
     const completedAt = new Map(enrollment.lessonProgress.map((p) => [p.lessonId, p.completedAt]));

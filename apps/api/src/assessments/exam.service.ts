@@ -16,6 +16,7 @@ import {
 } from '@cp/shared/exam-variant';
 import { STAGE_MAX, scoreExam } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
+import { ACTIVE_LESSON } from '../common/active-content';
 import { AppError } from '../common/errors';
 import { PrismaClient, type Prisma } from '../prisma/prisma';
 import { deriveVariantSeed } from './variant-seed';
@@ -335,7 +336,7 @@ export class ExamService implements OnModuleInit {
 
   private async allLessonsDone(enrollmentId: string, trailId: string): Promise<boolean> {
     const lessons = await this.prisma.lesson.findMany({
-      where: { module: { trailId } },
+      where: { ...ACTIVE_LESSON, module: { trailId, ...ACTIVE_LESSON.module } },
       select: { id: true },
     });
     if (lessons.length === 0) return false;

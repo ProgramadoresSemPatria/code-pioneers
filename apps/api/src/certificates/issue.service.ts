@@ -3,6 +3,7 @@ import { codePrefix, generatePublicCode, trailSlugSchema } from '@cp/shared/publ
 import { computeFinalScore, computeTrackingScore } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
 import type { Prisma } from '@prisma/client';
+import { ACTIVE_LESSON } from '../common/active-content';
 import { AppError } from '../common/errors';
 import { IntegrityService } from '../integrity/integrity.service';
 import type { Certificate, PrismaClient } from '../prisma/prisma';
@@ -39,9 +40,10 @@ export async function issueCertificate(
       user: { select: { name: true } },
       trail: { select: { id: true, slug: true } },
       assessments: { select: { type: true, status: true, score: true } },
-      lessonProgress: { select: { completedAt: true } },
+      // ADR 0023: só conta progresso e checagens de aulas da trilha atual (não arquivadas).
+      lessonProgress: { where: { lesson: ACTIVE_LESSON }, select: { completedAt: true } },
       comprehensionChecks: {
-        where: { status: 'DONE' },
+        where: { status: 'DONE', lesson: ACTIVE_LESSON },
         orderBy: { createdAt: 'desc' },
         select: { lessonId: true, aiLevel: true },
       },
@@ -62,7 +64,7 @@ export async function issueCertificate(
   };
 
   const totalLessons = await tx.lesson.count({
-    where: { module: { trailId: enrollment.trail.id } },
+    where: { ...ACTIVE_LESSON, module: { trailId: enrollment.trail.id, ...ACTIVE_LESSON.module } },
   });
   const completedLessons = Math.min(
     enrollment.lessonProgress.filter((p) => p.completedAt !== null).length,

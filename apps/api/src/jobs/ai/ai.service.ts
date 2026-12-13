@@ -49,6 +49,17 @@ export class AiConfigError extends AiOutputError {
   }
 }
 
+/**
+ * Recusa do modelo (`stop_reason: refusal`): repetir o mesmo conteúdo só paga de novo pela mesma recusa.
+ * Continua sendo um `AiOutputError`; o worker o converte em `UnrecoverableError` do BullMQ.
+ */
+export class AiRefusalError extends AiOutputError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiRefusalError';
+  }
+}
+
 export interface AiServiceOptions {
   mode: 'live' | 'mock';
   model: string;
@@ -136,7 +147,7 @@ export class AiService {
     }
 
     if (response.stop_reason === 'refusal') {
-      throw new AiOutputError(`resposta da IA recusada (refusal) na tarefa "${task}"`);
+      throw new AiRefusalError(`resposta da IA recusada (refusal) na tarefa "${task}"`);
     }
 
     if (response.stop_reason === 'max_tokens') {

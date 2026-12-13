@@ -79,10 +79,16 @@ function createFakeIssueTx(overrides?: {
         const existing = signingKeys.get(args.where.keyId);
         return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
       },
-      create: (args: { data: { keyId: string; publicKey: string; active: boolean } }) => {
-        const next = { ...args.data };
-        signingKeys.set(args.data.keyId, next);
-        return Promise.resolve(next);
+      createMany: (args: { data: { keyId: string; publicKey: string; active: boolean }[] }) => {
+        for (const row of args.data) {
+          if (!signingKeys.has(row.keyId)) signingKeys.set(row.keyId, { ...row });
+        }
+        return Promise.resolve({ count: args.data.length });
+      },
+      update: (args: { where: { keyId: string }; data: { active: boolean } }) => {
+        const row = signingKeys.get(args.where.keyId);
+        if (row) row.active = args.data.active;
+        return Promise.resolve(row);
       },
     },
   } as unknown as Prisma.TransactionClient;

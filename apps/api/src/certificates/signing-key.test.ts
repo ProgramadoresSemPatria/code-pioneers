@@ -18,10 +18,12 @@ function createFakeStore() {
         const existing = rows.get(args.where.keyId);
         return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
       },
-      create(args) {
-        const next = { ...args.data };
-        rows.set(args.data.keyId, next);
-        return Promise.resolve(next);
+      createMany(args) {
+        // skipDuplicates: atômico, como no banco (não há await entre checar e gravar)
+        for (const row of args.data) {
+          if (!rows.has(row.keyId)) rows.set(row.keyId, { ...row });
+        }
+        return Promise.resolve({ count: args.data.length });
       },
     },
   };
@@ -75,6 +77,43 @@ describe('ensureSigningKey', () => {
     );
     // Não sobrescreveu a chave pública original
     expect(rows.get('key-2026-01')?.publicKey).toBe(publicKeyFromPrivate(firstPem));
+  });
+
+  it('duas chamadas concorrentes com a mesma chave terminam sem erro e com uma só linha', async () => {
+    const privatePem = createEd25519PrivatePem();
+    const { rows, store } = createFakeStore();
+
+    await Promise.all([
+      ensureSigningKey(store, privatePem, 'key-2026-01'),
+      ensureSigningKey(store, privatePem, 'key-2026-01'),
+    ]);
+
+    expect(rows.size).toBe(1);
+    expect(rows.get('key-2026-01')?.active).toBe(true);
+  });
+
+  it('chave desativada com a mesma chave pública: lança e não reativa', async () => {
+    const privatePem = createEd25519PrivatePem();
+    const { rows, store } = createFakeStore();
+    await ensureSigningKey(store, privatePem, 'key-2026-01');
+    rows.get('key-2026-01')!.active = false;
+
+    await expect(ensureSigningKey(store, privatePem, 'key-2026-01')).rejects.toThrow(
+      'SigningKey "key-2026-01" está desativada; use um novo CERT_SIGNING_KEY_ID (ADR 0006)',
+    );
+    expect(rows.get('key-2026-01')?.active).toBe(false);
+  });
+
+  it('não reativa nem sobrescreve chave inativa de outra chave pública', async () => {
+    const firstPem = createEd25519PrivatePem();
+    const { rows, store } = createFakeStore();
+    await ensureSigningKey(store, firstPem, 'key-2026-01');
+    rows.get('key-2026-01')!.active = false;
+
+    await expect(ensureSigningKey(store, createEd25519PrivatePem(), 'key-2026-01')).rejects.toThrow(
+      /outra chave pública/i,
+    );
+    expect(rows.get('key-2026-01')).toMatchObject({ publicKey: publicKeyFromPrivate(firstPem), active: false });
   });
 
   it('recusa keyId vazio ou chave privada inválida', async () => {

@@ -18,9 +18,11 @@ import {
   markFailedAi,
   parseRedisUrl,
   redisConnection,
+  scheduleHousekeeping,
   type FailedAiStore,
 } from './queues';
-import { AiConfigError, AiService } from './ai/ai.service';
+import { HOUSEKEEPING_JOB } from './housekeeping';
+import { AiConfigError, AiRefusalError, AiService } from './ai/ai.service';
 import type { Processors } from './processors';
 
 const PREFIX = 'cp-test';
@@ -73,6 +75,47 @@ describe('fila system', () => {
   it('system.ping devolve pong', async () => {
     const job = await systemQueue.add('system.ping', {});
     expect(await job.waitUntilFinished(events, 5000)).toBe('pong');
+  });
+});
+
+describe('faxina periódica (scheduler na fila system)', () => {
+  const hkPrefix = `cp-test-hk-${randomUUID().slice(0, 8)}`;
+  let queue: Queue;
+  let worker: Worker | undefined;
+
+  beforeAll(() => {
+    const { host } = parseRedisUrl(process.env.REDIS_URL ?? 'redis://localhost:6379');
+    if (!LOCAL_HOSTS.includes(host)) throw new Error('queues.test recusa rodar contra um Redis não local');
+    queue = createSystemQueue({ prefix: hkPrefix });
+  });
+
+  afterAll(async () => {
+    await worker?.close();
+    await queue?.obliterate({ force: true });
+    await queue?.close();
+  });
+
+  it('agendar várias vezes (várias réplicas) deixa um único scheduler, de 5 min', async () => {
+    await scheduleHousekeeping(queue);
+    await scheduleHousekeeping(queue);
+    await scheduleHousekeeping(queue);
+    const schedulers = await queue.getJobSchedulers();
+    expect(schedulers).toHaveLength(1);
+    expect(schedulers[0]).toMatchObject({ key: HOUSEKEEPING_JOB, name: HOUSEKEEPING_JOB, every: 300_000 });
+  });
+
+  it('o worker executa a faxina quando o job dispara e devolve só contagens', async () => {
+    const hk = vi.fn().mockResolvedValue({ expiredChecks: 1, loginThrottles: 2, practicalAttempts: 3 });
+    const fast = createSystemQueue({ prefix: `${hkPrefix}-fast` });
+    worker = createSystemWorker({ prefix: `${hkPrefix}-fast`, housekeeping: hk });
+    try {
+      await scheduleHousekeeping(fast, 100);
+      await vi.waitFor(() => expect(hk).toHaveBeenCalled(), { timeout: 5000 });
+    } finally {
+      await worker.close();
+      await fast.obliterate({ force: true });
+      await fast.close();
+    }
   });
 });
 
@@ -331,5 +374,75 @@ describe('fila ai (erro de configuração desiste na hora)', () => {
     expect(thrown).toBeInstanceOf(AiConfigError);
     expect(runs).toBe(1);
     expect(checks.get('chk-cfg')).toBe('FAILED_AI');
+  });
+});
+
+describe('fila ai (refusal da IA desiste na hora)', () => {
+  const queueName = `ai-refusal-${randomUUID().slice(0, 8)}`;
+  let aiQueue: Queue;
+  let worker: Worker;
+
+  afterAll(async () => {
+    await aiQueue?.obliterate({ force: true });
+    await worker?.close();
+    await aiQueue?.close();
+  });
+
+  it('refusal da IA: o job roda uma única vez (sem pagar 3 vezes) e o check vira FAILED_AI', async () => {
+    const checks = new Map<string, CheckStatus>([['chk-refusal', 'PENDING']]);
+    const store: FailedAiStore = {
+      getCheckStatus: (id) => Promise.resolve(checks.get(id) ?? null),
+      setCheckStatus: (id, status) => {
+        checks.set(id, status);
+        return Promise.resolve();
+      },
+      getAssessmentStatus: () => Promise.resolve(null),
+      setAssessmentStatus: () => Promise.resolve(),
+    };
+    let runs = 0;
+    let thrown: unknown;
+    const testProcessors: Processors = {
+      'comprehension.evaluate': () => {
+        runs += 1;
+        const err = new AiRefusalError('resposta da IA recusada (refusal) na tarefa "comprehension"');
+        thrown = err;
+        return Promise.reject(err);
+      },
+      'practical.review': () => Promise.resolve(),
+      'interview.advance': () => Promise.resolve(),
+    };
+
+    let resolveFinal!: () => void;
+    const finalDone = new Promise<void>((resolve) => {
+      resolveFinal = resolve;
+    });
+
+    aiQueue = createAiQueue({ prefix: PREFIX, queueName });
+    worker = createAiWorker({
+      prefix: PREFIX,
+      queueName,
+      processors: testProcessors,
+      onFinalFailure: async (info) => {
+        await markFailedAi(store, info);
+        resolveFinal();
+      },
+    });
+    await worker.waitUntilReady();
+    await enqueueAiJob(aiQueue, 'comprehension.evaluate', { checkId: 'chk-refusal' }, {
+      backoff: { type: 'exponential', delay: 20 },
+    });
+
+    await Promise.race([
+      finalDone,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('timeout aguardando falha definitiva')), 5000),
+      ),
+    ]);
+    // Dá tempo para uma eventual nova tentativa (que não deve existir).
+    await new Promise((r) => setTimeout(r, 300));
+
+    expect(thrown).toBeInstanceOf(AiRefusalError);
+    expect(runs).toBe(1);
+    expect(checks.get('chk-refusal')).toBe('FAILED_AI');
   });
 });

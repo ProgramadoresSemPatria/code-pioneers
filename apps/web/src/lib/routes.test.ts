@@ -36,12 +36,23 @@ describe('safeNext', () => {
     expect(safeNext('/trilhas')).toBe('/trilhas');
     expect(safeNext('/aulas/1?x=2')).toBe('/aulas/1?x=2');
   });
-  it.each(['//evil.com', '/\\evil.com', 'https://evil.com', 'javascript:alert(1)', '', null, undefined, '/a\\b', '/a\nb', '/a\u0085b', '/a\u007fb', '/\t/evil.com', 'painel'])(
-    'rejeita %j',
-    (raw) => {
-      expect(safeNext(raw)).toBe('/painel');
-    },
-  );
+  it.each([
+    '//evil.com',
+    '/\\evil.com',
+    'https://evil.com',
+    'javascript:alert(1)',
+    '',
+    null,
+    undefined,
+    '/a\\b',
+    '/a\nb',
+    '/a\u0085b',
+    '/a\u007fb',
+    '/\t/evil.com',
+    'painel',
+  ])('rejeita %j', (raw) => {
+    expect(safeNext(raw)).toBe('/painel');
+  });
   it.each([
     '/login',
     '/login?next=%2Fpainel',
@@ -73,20 +84,31 @@ describe('safeNext', () => {
 
 describe('matcher do proxy', () => {
   const re = new RegExp(`^${config.matcher[0]}$`);
-  it.each(['/api/x', '/_next/static/a.js', '/.well-known/x', '/favicon.ico'])('não casa %s', (p) => {
+  it.each(['/_next/static/a.js', '/favicon.ico', '/_next/image'])('não casa %s', (p) => {
     expect(re.test(p)).toBe(false);
   });
-  it.each(['/_next/image', '/.well-known/jwks.json', '/api/auth/me'])('não casa %s', (p) => {
-    expect(re.test(p)).toBe(false);
-  });
-  it.each(['/painel', '/aulas/123', '/aulas/l1.x', '/nao-existe.php', '/apiqualquer', '/_nextx', '/verify/ABC.DEF'])(
-    'casa %s',
+  // ADR 0020: /api e /.well-known passam pelo proxy para receber o x-proxy-auth.
+  it.each(['/api/x', '/.well-known/x', '/.well-known/jwks.json', '/api/auth/me'])(
+    'casa %s (encaminhamento à API)',
     (p) => {
       expect(re.test(p)).toBe(true);
     },
   );
+  it.each([
+    '/painel',
+    '/aulas/123',
+    '/aulas/l1.x',
+    '/nao-existe.php',
+    '/apiqualquer',
+    '/_nextx',
+    '/verify/ABC.DEF',
+  ])('casa %s', (p) => {
+    expect(re.test(p)).toBe(true);
+  });
   it('routeDecision aguenta caminhos com ponto', () => {
-    expect(routeDecision('/aulas/l1.x', '', false)).toEqual({ redirect: '/login?next=%2Faulas%2Fl1.x' });
+    expect(routeDecision('/aulas/l1.x', '', false)).toEqual({
+      redirect: '/login?next=%2Faulas%2Fl1.x',
+    });
     expect(routeDecision('/verify/ABC.DEF', '', false)).toBeNull();
   });
 });

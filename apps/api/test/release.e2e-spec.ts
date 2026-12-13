@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiErrorSchema, registerResponseSchema } from '@cp/shared/dto/auth';
 import { releaseViewSchema } from '@cp/shared/dto/result';
 import { releaseRedeemResultSchema } from '@cp/shared/dto/verify';
@@ -13,6 +13,7 @@ import { buildCertificatePayload } from '../src/certificates/build-payload';
 import { renderCertificatePdf } from '../src/certificates/certificate-pdf';
 import { verifyPayload } from '../src/certificates/signing';
 import { configureApp } from '../src/common/configure-app';
+import { PrismaClient } from '../src/prisma/prisma';
 import {
   completeAllLessons,
   createCompletedAssessment,
@@ -287,6 +288,44 @@ describe('liberação e emissão do certificado (e2e)', () => {
       .send({ token, code: release.code })
       .expect(200);
     expect(releaseRedeemResultSchema.parse(r3.body).code).toBe(code1);
+    expect(await prisma.certificate.count({ where: { enrollmentId: enrollment.id } })).toBe(1);
+  });
+
+  it('emissão concorrente da mesma matrícula (P2002 em Certificate.enrollmentId) → 409 CERTIFICATE_ALREADY_ISSUED, não 500 (#36)', async () => {
+    const { cookie, enrollment } = await createApprovedStudent();
+    const relRes = await call('post', `/enrollments/${enrollment.id}/release`, cookie).expect(201);
+    const release = releaseViewSchema.parse(relRes.body);
+    const token = tokenFromUrl(release.url);
+
+    // Outra liberação já gravou o certificado desta matrícula entre a checagem e o INSERT.
+    await prisma.signingKey.upsert({
+      where: { keyId: KEY_ID },
+      update: {},
+      create: { keyId: KEY_ID, publicKey: 'pub', active: true },
+    });
+    const existing = {
+      enrollmentId: enrollment.id,
+      finalScore: 80,
+      level: 'APPROVED' as const,
+      scoreBreakdown: { exam: 18, practical: 26, interview: 31, tracking: 4 },
+      integrityLevel: 'HIGH' as const,
+      payloadHash: 'h',
+      signature: 's',
+      keyId: KEY_ID,
+      status: 'VALID' as const,
+    };
+    await prisma.certificate.create({ data: { ...existing, publicCode: 'TLFS26-AAAA-AAAA-AAAA' } });
+
+    // A transação do resgate perde a corrida: o INSERT duplicado real viola a unicidade no banco.
+    const spy = vi.spyOn(app.get(PrismaClient), '$transaction').mockImplementationOnce((() =>
+      prisma.certificate.create({ data: { ...existing, publicCode: 'TLFS26-BBBB-BBBB-BBBB' } })));
+    try {
+      const res = await call('post', '/certificates/release', cookie).send({ token, code: release.code }).expect(409);
+      expect(errorCode(res)).toBe('CERTIFICATE_ALREADY_ISSUED');
+      expect(JSON.stringify(res.body)).not.toMatch(/P2002|prisma|enrollmentId/i);
+    } finally {
+      spy.mockRestore();
+    }
     expect(await prisma.certificate.count({ where: { enrollmentId: enrollment.id } })).toBe(1);
   });
 

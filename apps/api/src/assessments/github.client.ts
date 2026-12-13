@@ -74,7 +74,7 @@ export class GithubClient {
   private async getJson(path: string, nullOn404: boolean): Promise<unknown> {
     const res = await this.get(path, 'application/vnd.github+json');
     if (res.status === 404 && nullOn404) {
-      await res.body?.cancel();
+      await res.body?.cancel().catch(() => undefined);
       return null;
     }
     if (res.status !== 200) return reject(res);
@@ -122,7 +122,7 @@ function assertSha(sha: string): void {
 async function readCapped(res: Response, max: number): Promise<string> {
   const declared = Number(res.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > max) {
-    await res.body?.cancel();
+    await res.body?.cancel().catch(() => undefined);
     return fail('resposta grande demais');
   }
   const reader = res.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined;
@@ -135,7 +135,7 @@ async function readCapped(res: Response, max: number): Promise<string> {
       if (done) break;
       total += value.byteLength;
       if (total > max) {
-        await reader.cancel();
+        await reader.cancel().catch(() => undefined);
         return fail('resposta grande demais');
       }
       chunks.push(value);

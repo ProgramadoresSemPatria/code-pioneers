@@ -4,6 +4,7 @@ import { releaseViewSchema, type ReleaseViewDto } from '@cp/shared/dto/result';
 import { CROCKFORD } from '@cp/shared/public-code';
 import { AppError } from '../common/errors';
 import { IntegrityService } from '../integrity/integrity.service';
+import { Prisma } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
 import { issueCertificate, type IssueCertificateOptions } from './issue.service';
 
@@ -130,6 +131,32 @@ export async function createRelease(
   });
 }
 
+/** P2002 em `Certificate.enrollmentId`: outra emissão da mesma matrícula foi confirmada primeiro. */
+function isCertificateEnrollmentConflict(err: unknown): boolean {
+  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') return false;
+  const meta = err.meta as
+    | {
+        target?: unknown;
+        modelName?: unknown;
+        driverAdapterError?: { cause?: { constraint?: { index?: string; fields?: string[] } } };
+      }
+    | undefined;
+  if (meta?.modelName !== undefined && meta.modelName !== 'Certificate') return false;
+  const constraint = meta?.driverAdapterError?.cause?.constraint;
+  if (constraint?.fields?.includes('enrollmentId')) return true;
+  if (constraint?.index?.includes('enrollmentId')) return true;
+  const target = meta?.target;
+  const targets = Array.isArray(target) ? target : typeof target === 'string' ? [target] : [];
+  return targets.some((t) => typeof t === 'string' && t.includes('enrollmentId'));
+}
+
+const certificateAlreadyIssued = (): AppError =>
+  new AppError(
+    409,
+    'CERTIFICATE_ALREADY_ISSUED',
+    'O certificado desta matrícula já foi emitido. Atualize a página para ver o seu certificado.',
+  );
+
 const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
 const expiredError = (): AppError =>
   new AppError(410, 'RELEASE_EXPIRED', 'Este link de liberação expirou. Gere um novo link.');
@@ -208,6 +235,20 @@ export class ReleaseService {
       throw invalidCodeError();
     }
 
+    try {
+      return await this.redeemInTransaction(release, now, opts);
+    } catch (err) {
+      // Capturado FORA do $transaction: o P2002 já abortou a transação (rollback), então não há mais nada a fazer nela.
+      if (isCertificateEnrollmentConflict(err)) throw certificateAlreadyIssued();
+      throw err;
+    }
+  }
+
+  private redeemInTransaction(
+    release: { id: string; enrollmentId: string },
+    now: Date,
+    opts: IssueCertificateOptions,
+  ): Promise<{ code: string }> {
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.certificateRelease.updateMany({
         where: {

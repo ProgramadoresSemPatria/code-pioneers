@@ -1,23 +1,18 @@
 import type { NextConfig } from 'next';
+import { resolveApiUrl } from './src/lib/api-proxy';
 
-function resolveApiUrl(raw: string | undefined): string {
-  const value = raw?.trim() || 'http://localhost:4000';
-  const invalid = () =>
-    new Error(
-      'API_URL inválida: use uma URL absoluta http:// ou https:// sem usuário/senha, ?query ou #hash (ex.: https://api.exemplo.com).',
-    );
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw invalid();
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw invalid();
-  if (url.username || url.password || url.search || url.hash) throw invalid();
-  return value.replace(/\/+$/, '');
+// Só valida no boot/build (falha rápida); o encaminhamento para a API é feito no proxy.ts (ADR 0020).
+resolveApiUrl(process.env.API_URL);
+
+// Em produção na Vercel o segredo do proxy é obrigatório (sem ele a API responde 403 a tudo). Nunca imprime o valor.
+if (
+  process.env.VERCEL_ENV === 'production' &&
+  (process.env.PROXY_SHARED_SECRET ?? '').trim().length < 32
+) {
+  throw new Error(
+    'PROXY_SHARED_SECRET ausente ou curto (mínimo 32 caracteres) em produção (ADR 0020).',
+  );
 }
-
-const api = resolveApiUrl(process.env.API_URL);
 
 // A CSP fica no proxy (nonce por request, ADR 0018); aqui só os cabeçalhos estáticos.
 // Permissions-Policy não restringe fullscreen/encrypted-media/picture-in-picture: o iframe do YouTube os recebe via `allow=`.
@@ -35,12 +30,6 @@ const config: NextConfig = {
   transpilePackages: ['@cp/shared'],
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: securityHeaders }]);
-  },
-  rewrites() {
-    return Promise.resolve([
-      { source: '/api/:path*', destination: `${api}/:path*` },
-      { source: '/.well-known/:path*', destination: `${api}/.well-known/:path*` },
-    ]);
   },
 };
 

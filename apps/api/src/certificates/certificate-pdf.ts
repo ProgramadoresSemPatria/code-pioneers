@@ -9,7 +9,7 @@ export interface RenderCertificatePdfInput {
   revoked?: boolean;
 }
 
-const CONTENT_MAX_WIDTH = 714; // 842pt (A4 paisagem) - 2 × 64pt de margem
+export const CONTENT_MAX_WIDTH = 714; // 842pt (A4 paisagem) - 2 × 64pt de margem
 
 const LEVEL_LABEL: Record<CertificatePayload['level'], string> = {
   approved: 'Aprovado',

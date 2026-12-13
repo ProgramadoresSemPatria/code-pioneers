@@ -301,7 +301,7 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
     expect(byKey.get('full-stack-engineer:q-removed-later')).toBe(false);
   });
 
-  it('remove aulas e módulos que saíram do trail.json ao rodar o seed novamente', async () => {
+  it('arquiva (não apaga) aulas e módulos que saíram do trail.json ao rodar o seed novamente', async () => {
     const prisma = getTestPrisma();
 
     const initialTrail: LoadedTrail = {
@@ -367,8 +367,11 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
     current = updatedTrail;
     await runSeed({ prisma, content: fakeContent, adminPassword: '' });
 
-    const modules = await prisma.module.findMany();
-    const lessons = await prisma.lesson.findMany();
+    // ADR 0023: continuam no banco, só arquivados (a trilha atual é o que tem archivedAt nulo).
+    expect(await prisma.module.count()).toBe(2);
+    expect(await prisma.lesson.count()).toBe(3);
+    const modules = await prisma.module.findMany({ where: { archivedAt: null } });
+    const lessons = await prisma.lesson.findMany({ where: { archivedAt: null } });
     expect(modules.map((m) => m.key)).toEqual(['full-stack-engineer:fundamentos']);
     expect(lessons.map((l) => l.key)).toEqual(['full-stack-engineer:fund-1']);
   });

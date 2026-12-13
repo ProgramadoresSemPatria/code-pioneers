@@ -27,6 +27,7 @@ import {
 import { computeModuleUnlocks } from '../enrollments/unlock';
 import { Prisma } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
+import { expireStalePendingChecks } from './pending-checks';
 import { stripSection } from '../trails/strip-section';
 
 const EXPLAIN_SECTION = 'Explique com suas palavras';
@@ -35,8 +36,6 @@ const SUMMARY_SECTION = 'Resumo para a IA';
 const WATCHED_NUM = 8;
 const WATCHED_DEN = 10;
 
-/** Tempo em que um check PENDING ainda bloqueia um novo envio da mesma aula (depois, o worker é dado como morto). */
-export const PENDING_CHECK_WINDOW_MS = 10 * 60_000;
 /** Teto de checagens por usuário (todas as matrículas) nas últimas 24 h: cada envio custa uma chamada de IA. */
 export const DAILY_CHECK_LIMIT = 30;
 const DAY_MS = 24 * 3_600_000;
@@ -257,16 +256,7 @@ export class LessonsService {
     }
 
     // Faxina: PENDING velho (worker morto) sai da frente e vira FAILED_AI, sem nota.
-    assertTransition('check', 'PENDING', 'FAILED_AI');
-    await this.prisma.comprehensionCheck.updateMany({
-      where: {
-        enrollmentId,
-        lessonId: lesson.id,
-        status: 'PENDING',
-        createdAt: { lte: new Date(Date.now() - PENDING_CHECK_WINDOW_MS) },
-      },
-      data: { status: 'FAILED_AI' },
-    });
+    await expireStalePendingChecks(this.prisma, { enrollmentId, lessonId: lesson.id });
 
     // Um check PENDING por aula: o índice único parcial `one_pending_check` decide a corrida
     // (P2002 → 409). Cada envio é uma tentativa nova; a mais recente é a que vale (mesma regra do overview).

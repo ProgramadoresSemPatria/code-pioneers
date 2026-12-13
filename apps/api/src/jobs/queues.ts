@@ -7,6 +7,7 @@ import {
 } from '@cp/shared/transitions';
 import { Queue, UnrecoverableError, Worker, type Job, type JobsOptions } from 'bullmq';
 import { AiConfigError, AiRefusalError } from './ai/ai.service';
+import { HOUSEKEEPING_EVERY_MS, HOUSEKEEPING_JOB } from './housekeeping';
 import { processors as defaultProcessors, type Processors } from './processors';
 
 export const SYSTEM_QUEUE = 'system';
@@ -100,11 +101,17 @@ export function createSystemQueue(opts: QueueOpts = {}): Queue {
   return new Queue(SYSTEM_QUEUE, { connection: redisConnection(), prefix: opts.prefix });
 }
 
-export function createSystemWorker(opts: QueueOpts = {}): Worker {
+export interface SystemWorkerOpts extends QueueOpts {
+  /** Faxina periódica (`system.housekeeping`); sem ela o job é rejeitado. Devolve só contagens. */
+  housekeeping?: () => Promise<Record<string, number>>;
+}
+
+export function createSystemWorker(opts: SystemWorkerOpts = {}): Worker {
   return new Worker(
     SYSTEM_QUEUE,
     (job) => {
       if (job.name === 'system.ping') return Promise.resolve('pong');
+      if (job.name === HOUSEKEEPING_JOB && opts.housekeeping) return opts.housekeeping();
       return Promise.reject(new Error(`job desconhecido: ${job.name}`));
     },
     { connection: redisConnection(), prefix: opts.prefix },
@@ -206,6 +213,21 @@ function extractRecordId(job: Pick<Job, 'id' | 'name' | 'data'>): string {
   return job.id ?? 'desconhecido';
 }
 
+/**
+ * Agenda a faxina a cada 5 min. `upsertJobScheduler` é idempotente por id: todas as réplicas do processo jobs
+ * podem chamá-la no boot e continua existindo um único agendamento (e um único job por tick).
+ */
+export async function scheduleHousekeeping(
+  queue: Queue,
+  everyMs: number = HOUSEKEEPING_EVERY_MS,
+): Promise<void> {
+  await queue.upsertJobScheduler(
+    HOUSEKEEPING_JOB,
+    { every: everyMs },
+    { name: HOUSEKEEPING_JOB, opts: { removeOnComplete: 10, removeOnFail: 50 } },
+  );
+}
+
 export function createAiWorker(opts: AiWorkerOpts = {}): Worker {
   const handlers = opts.processors ?? defaultProcessors;
   const logger: AiWorkerLogger = opts.logger ?? new Logger('ai-worker');
@@ -254,7 +276,7 @@ export interface JobLogger {
 }
 
 /** Jobs cujo retorno pode ir para o log (não carregam dado de aluno). */
-const LOGGABLE_RESULT = new Set(['system.ping']);
+const LOGGABLE_RESULT = new Set(['system.ping', HOUSEKEEPING_JOB]);
 
 /**
  * Registra a conclusão e a falha dos jobs. Nunca registra `job.data`; o retorno só
@@ -262,7 +284,9 @@ const LOGGABLE_RESULT = new Set(['system.ping']);
  */
 export function logJobEvents(worker: Worker, logger: JobLogger): void {
   worker.on('completed', (job, result: unknown) => {
-    const suffix = LOGGABLE_RESULT.has(job.name) ? `: ${String(result)}` : '';
+    const suffix = LOGGABLE_RESULT.has(job.name)
+      ? `: ${typeof result === 'string' ? result : JSON.stringify(result)}`
+      : '';
     logger.log(`job ${job.name} #${job.id} concluído${suffix}`);
   });
   worker.on('failed', (job, err) => {

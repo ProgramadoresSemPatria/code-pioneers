@@ -65,7 +65,8 @@ export class AuthService {
           SET "failures" = "LoginThrottle"."failures" + 1,
               "lockedUntil" = CASE WHEN "LoginThrottle"."failures" + 1 >= ${LOGIN_FREE_FAILURES}::int
                 THEN now() + make_interval(mins => LEAST(power(2, LEAST("LoginThrottle"."failures" + 1 - ${LOGIN_FREE_FAILURES}::int, ${LOGIN_MAX_EXPONENT}::int))::int, ${LOGIN_MAX_DELAY_MINUTES}::int))
-                ELSE "LoginThrottle"."lockedUntil" END
+                ELSE "LoginThrottle"."lockedUntil" END,
+              "updatedAt" = now()
           WHERE "LoginThrottle"."lockedUntil" IS NULL OR "LoginThrottle"."lockedUntil" <= now()
         RETURNING "userId"
       )

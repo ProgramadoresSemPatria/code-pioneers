@@ -18,8 +18,10 @@ import {
   markFailedAi,
   parseRedisUrl,
   redisConnection,
+  scheduleHousekeeping,
   type FailedAiStore,
 } from './queues';
+import { HOUSEKEEPING_JOB } from './housekeeping';
 import { AiConfigError, AiRefusalError, AiService } from './ai/ai.service';
 import type { Processors } from './processors';
 
@@ -73,6 +75,47 @@ describe('fila system', () => {
   it('system.ping devolve pong', async () => {
     const job = await systemQueue.add('system.ping', {});
     expect(await job.waitUntilFinished(events, 5000)).toBe('pong');
+  });
+});
+
+describe('faxina periódica (scheduler na fila system)', () => {
+  const hkPrefix = `cp-test-hk-${randomUUID().slice(0, 8)}`;
+  let queue: Queue;
+  let worker: Worker | undefined;
+
+  beforeAll(() => {
+    const { host } = parseRedisUrl(process.env.REDIS_URL ?? 'redis://localhost:6379');
+    if (!LOCAL_HOSTS.includes(host)) throw new Error('queues.test recusa rodar contra um Redis não local');
+    queue = createSystemQueue({ prefix: hkPrefix });
+  });
+
+  afterAll(async () => {
+    await worker?.close();
+    await queue?.obliterate({ force: true });
+    await queue?.close();
+  });
+
+  it('agendar várias vezes (várias réplicas) deixa um único scheduler, de 5 min', async () => {
+    await scheduleHousekeeping(queue);
+    await scheduleHousekeeping(queue);
+    await scheduleHousekeeping(queue);
+    const schedulers = await queue.getJobSchedulers();
+    expect(schedulers).toHaveLength(1);
+    expect(schedulers[0]).toMatchObject({ key: HOUSEKEEPING_JOB, name: HOUSEKEEPING_JOB, every: 300_000 });
+  });
+
+  it('o worker executa a faxina quando o job dispara e devolve só contagens', async () => {
+    const hk = vi.fn().mockResolvedValue({ expiredChecks: 1, loginThrottles: 2, practicalAttempts: 3 });
+    const fast = createSystemQueue({ prefix: `${hkPrefix}-fast` });
+    worker = createSystemWorker({ prefix: `${hkPrefix}-fast`, housekeeping: hk });
+    try {
+      await scheduleHousekeeping(fast, 100);
+      await vi.waitFor(() => expect(hk).toHaveBeenCalled(), { timeout: 5000 });
+    } finally {
+      await worker.close();
+      await fast.obliterate({ force: true });
+      await fast.close();
+    }
   });
 });
 

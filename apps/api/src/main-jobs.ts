@@ -8,7 +8,15 @@ import { AiService } from './jobs/ai/ai.service';
 import { createPrismaFailedAiStore } from './jobs/failed-ai-store';
 import { JobsModule } from './jobs/jobs.module';
 import { createProcessors } from './jobs/processors';
-import { createAiWorker, createSystemWorker, logJobEvents, markFailedAi } from './jobs/queues';
+import { runHousekeeping } from './jobs/housekeeping';
+import {
+  createAiWorker,
+  createSystemQueue,
+  createSystemWorker,
+  logJobEvents,
+  markFailedAi,
+  scheduleHousekeeping,
+} from './jobs/queues';
 import { PrismaClient } from './prisma/prisma';
 
 loadDevEnv();
@@ -17,13 +25,18 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.createApplicationContext(JobsModule);
   app.enableShutdownHooks();
   const logger = new Logger('jobs');
-  const worker = createSystemWorker();
+  const prisma = app.get(PrismaClient);
+  const worker = createSystemWorker({ housekeeping: () => runHousekeeping(prisma) });
   worker.on('error', (err) => logger.error(`worker system: ${err.message}`));
   logJobEvents(worker, logger);
   await worker.waitUntilReady();
   logger.log('worker "system" conectado ao Redis');
 
-  const prisma = app.get(PrismaClient);
+  const systemQueue = createSystemQueue();
+  systemQueue.on('error', (err) => logger.error(`fila system: ${err.message}`));
+  await scheduleHousekeeping(systemQueue);
+  logger.log('faxina periódica agendada (a cada 5 min)');
+
   const store = createPrismaFailedAiStore(prisma);
   const aiWorker = createAiWorker({
     processors: createProcessors({
@@ -41,7 +54,7 @@ async function bootstrap(): Promise<void> {
   logger.log('worker "ai" conectado ao Redis');
 
   const shutdown = async (): Promise<void> => {
-    await Promise.all([worker.close(), aiWorker.close()]);
+    await Promise.all([worker.close(), aiWorker.close(), systemQueue.close()]);
     await app.close();
     process.exit(0);
   };

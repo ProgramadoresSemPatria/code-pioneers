@@ -18,6 +18,16 @@ describe('logJobEvents', () => {
     expect(logger.log).toHaveBeenCalledWith('job system.ping #7 concluído: pong');
   });
 
+  it('registra as contagens da faxina periódica (e mais nada)', () => {
+    const worker = fakeWorker();
+    const logger = { log: vi.fn(), error: vi.fn() };
+    logJobEvents(worker, logger);
+    worker.emit('completed', { id: '9', name: 'system.housekeeping' }, { expiredChecks: 1, loginThrottles: 2, practicalAttempts: 0 });
+    expect(logger.log).toHaveBeenCalledWith(
+      'job system.housekeeping #9 concluído: {"expiredChecks":1,"loginThrottles":2,"practicalAttempts":0}',
+    );
+  });
+
   it('registra a falha só com a mensagem, sem os dados do job', () => {
     const worker = fakeWorker();
     const logger = { log: vi.fn(), error: vi.fn() };

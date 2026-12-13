@@ -63,6 +63,17 @@ describe('atraso progressivo de login por conta e IP (e2e, ADR 0021)', () => {
     expect(await ipRow(u.email, ip)).toBeNull();
   });
 
+  it('cada falha renova a última atividade da linha (base da faxina periódica)', async () => {
+    const u = await createUser({ password: PASSWORD });
+    const ip = freshIp();
+    await wrongTimes(u.email, ip, 1);
+    const { id } = await account(u.email);
+    const old = new Date(Date.now() - 30 * 3_600_000);
+    await getTestPrisma().loginThrottle.update({ where: { userId_ipHash: { userId: id, ipHash: hashIp(ip) } }, data: { updatedAt: old } });
+    await wrongTimes(u.email, ip, 1);
+    expect((await ipRow(u.email, ip))!.updatedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
+  });
+
   it('após 5 erros do mesmo IP, a senha certa dá 401 nesse IP durante o atraso; depois entra e zera', async () => {
     const u = await createUser({ password: PASSWORD });
     const ip = freshIp();

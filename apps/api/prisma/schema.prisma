@@ -117,9 +117,12 @@ model LoginThrottle {
   ipHash      String
   failures    Int       @default(0)
   lockedUntil DateTime?
+  // Última atividade (o UPDATE atômico do login a atualiza com now()); a faxina apaga linhas paradas há 24 h.
+  updatedAt   DateTime  @default(now())
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, ipHash])
+  @@index([updatedAt])
 }
 
 model Trail {

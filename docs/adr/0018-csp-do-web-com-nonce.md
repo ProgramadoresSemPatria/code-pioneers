@@ -30,3 +30,5 @@ O web renderiza conteúdo de aula (markdown) e embute o player do YouTube (ADR 0
 - Verificado com `next dev`: o websocket do HMR (`ws://localhost/_next/hmr`) conecta sob `connect-src 'self'` (CSP3 cobre ws/wss da mesma origem), sem violações; não foi preciso acrescentar `ws:`.
 - E2E (`apps/web/e2e/csp.spec.ts`) falha se houver violação de CSP nas telas principais, se o header faltar ou se o `sandbox` mudar.
 - **Fora de escopo (vão para a P20c):** HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- **`Permissions-Policy` (P20c):** tem `microphone=()`. Quando entrar o modo áudio da checagem (o schema já prevê `audioUrl`), trocar para `microphone=(self)`.
+- **Camada única por header:** o `headers()` do web também se aplica a `/api/*` reescrito para a API. Se a API ganhar helmet, escolher uma camada só por header, para não duplicar nem divergir.

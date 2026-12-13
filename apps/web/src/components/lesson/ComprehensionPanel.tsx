@@ -172,7 +172,7 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
             {...bind}
             ref={textareaRef}
             aria-labelledby={labelledBy}
-            aria-describedby={`explique-dica explique-contador${needsRewrite ? ' explique-reescreva' : ''}`}
+            aria-describedby={`explique-dica explique-captura explique-contador${needsRewrite ? ' explique-reescreva' : ''}`}
             className="cp-input min-h-[140px] resize-y leading-relaxed"
             rows={5}
             maxLength={MAX}
@@ -180,6 +180,11 @@ export function ComprehensionPanel({ lessonId, prompt, initial, labelledBy }: Pr
             readOnly={locked}
             onChange={(e) => setText(e.target.value)}
           />
+          <p id="explique-captura" className="mt-1.5 max-w-[60ch] text-[13px] leading-relaxed text-muted">
+            Para proteger o seu certificado, registramos quando você cola texto, digita muito rápido ou sai da
+            aba. Desses sinais guardamos só números (tamanho e tempo), nunca o conteúdo. Sua resposta é salva
+            para a correção.
+          </p>
           <p id="explique-contador" className="mt-1.5 text-xs tabular-nums text-muted">
             {text.length}/{MAX}
             {tooShort ? ` (mínimo ${MIN})` : ''}

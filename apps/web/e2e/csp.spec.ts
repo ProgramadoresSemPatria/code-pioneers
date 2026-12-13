@@ -105,3 +105,30 @@ test.describe('CSP com nonce', () => {
     expect(v).toEqual([]);
   });
 });
+
+test.describe('Cabeçalhos de segurança estáticos', () => {
+  const esperados = {
+    'strict-transport-security': 'max-age=63072000; includeSubDomains',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'permissions-policy':
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+  };
+
+  test('o documento HTML traz os 4 cabeçalhos (e a CSP continua uma só)', async ({ request }) => {
+    const res = await request.get('/login');
+    const h = res.headers();
+    for (const [k, v] of Object.entries(esperados)) expect(h[k], k).toBe(v);
+    expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(h['permissions-policy']).not.toMatch(/fullscreen|encrypted-media|picture-in-picture/);
+  });
+
+  test('um asset de /_next/static também traz os cabeçalhos', async ({ request }) => {
+    const html = await (await request.get('/login')).text();
+    const src = /src="(\/_next\/static\/[^"]+\.js[^"]*)"/.exec(html)?.[1];
+    expect(src).toBeTruthy();
+    const res = await request.get(src!);
+    expect(res.status()).toBe(200);
+    for (const [k, v] of Object.entries(esperados)) expect(res.headers()[k], k).toBe(v);
+  });
+});

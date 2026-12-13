@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.mts",
     "db:migrate": "prisma migrate dev",
+    "predeploy": "pnpm exec prisma migrate deploy && pnpm seed:prod",
+    "seed:prod": "node --disable-warning=ExperimentalWarning dist/main-seed.js",
     "db:seed": "tsx --env-file-if-exists=../../.env prisma/seed/index.ts",
     "keys:generate": "tsx scripts/keys-generate.ts",
     "ping:remote": "tsx --env-file-if-exists=../../.env src/ping-remote.ts",

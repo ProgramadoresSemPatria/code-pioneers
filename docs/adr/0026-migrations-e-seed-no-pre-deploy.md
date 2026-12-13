@@ -9,6 +9,7 @@ Ao subir a `dev` em homolog (Railway), nenhum passo do deploy aplicava as migrat
 - A lógica do seed mora em `apps/api/src/seed/run-seed.ts` e entra no build. O entrypoint `src/main-seed.ts` vira `dist/main-seed.js` (`pnpm seed:prod`). O `prisma/seed/index.ts` continua para o `pnpm db:seed` local e para os e2e.
 - O `railway.json` (só a api) define `deploy.preDeployCommand: "pnpm release"`, e o script `release` faz `prisma migrate deploy && pnpm seed:prod`. O schema do Railway aceita no máximo 1 item em `preDeployCommand` como array, por isso o encadeamento fica num script.
 - O seed é idempotente e arquiva o que saiu do `content/` (ADR 0023). Falha em qualquer etapa impede a troca de versão.
+- O seed do pré-deploy não pode travar por causa de dado externo: conflito do e-mail do admin com um aluno vira só log (`adminConflict: 'warn'` no `main-seed.ts`; o `db:seed` local segue lançando). Já senha de admin inválida e trilha que perderia todas as questões revisadas (conteúdo sem questões) falham o seed, pois são erro de configuração ou de conteúdo.
 - O Dockerfile confere que `dist/main-seed.js` existe.
 
 ## Alternativas consideradas

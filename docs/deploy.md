@@ -65,6 +65,13 @@ A cada deploy da `api`, o Railway roda o **pré-deploy** (`deploy.preDeployComma
 
 O seed é idempotente (só `upsert`): rodar de novo não duplica nada. O que saiu do `content/` é **arquivado**, nunca apagado (ADR 0023), então o progresso dos alunos fica. Se uma etapa falhar, o deploy falha e a versão anterior continua no ar. O `jobs` não tem pré-deploy, para não correr junto com a api. Decisão na ADR 0026.
 
+Pontos de atenção:
+
+- **Falha no pré-deploy não desfaz nada que já foi feito.** As migrations aplicadas ficam, e cada trilha é uma transação própria: as que já sincronizaram continuam sincronizadas. A versão no ar não muda, e o próximo deploy retoma.
+- **Trava contra trilha sem questões:** se uma trilha tem questões revisadas no banco e o `content/` não traz nenhuma (ex.: `questoes.json` sumiu), o seed falha para aquela trilha, sem rebaixar nada.
+- **Admin:** o seed só cria o admin se ele não existir. Não troca a senha de um admin existente nem remove admin antigo. Depois do primeiro deploy que criar o admin, **remova `SEED_ADMIN_PASSWORD` do Railway**. A senha precisa ter de 8 a 128 caracteres (mesma regra do cadastro); senha inválida faz o seed falhar.
+- **Conflito de e-mail:** se `SEED_ADMIN_EMAIL` já pertence a um aluno, o seed no pré-deploy só registra o erro no log e segue (não promove ninguém e não trava o deploy). Já o `pnpm db:seed` local falha nesse caso.
+
 Em emergência, rode à mão, dentro do Railway:
 
 ```bash

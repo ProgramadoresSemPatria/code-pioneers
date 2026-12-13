@@ -5,7 +5,7 @@ import { interviewQuestionSchema, interviewScoreSchema } from '@cp/shared/ai-sch
 import { practicalReviewSchema } from '@cp/shared/ai-schemas/practical';
 import { generatedQuestionsSchema } from '@cp/shared/ai-schemas/questions';
 import { AiConfigError, AiOutputError, AiRefusalError, AiService, type AiTask } from './ai.service';
-import type { GeminiClient } from './gemini';
+import { GEMINI_RETRY_OPTIONS, type GeminiClient } from './gemini';
 
 const liveSystemByTask: Record<AiTask, Record<string, string>> = {
   comprehension: { lessonTitle: 'HTTP e REST', lessonContent: 'Verbos e status codes' },
@@ -36,7 +36,7 @@ function gemini(response: FakeResponse) {
   const client = { models: { generateContent } } as unknown as GeminiClient;
   const svc = new AiService({
     mode: 'live',
-    model: 'gemini-flash-latest',
+    model: 'gemini-3.8-flash',
     client: client,
   });
   return { svc, generateContent };
@@ -80,7 +80,7 @@ describe('AiService (live, Gemini)', () => {
     });
     expect(generateContent).toHaveBeenCalledTimes(1);
     const params = generateContent.mock.calls[0]![0] as SentParams;
-    expect(params.model).toBe('gemini-flash-latest');
+    expect(params.model).toBe('gemini-3.8-flash');
     expect(params.contents.match(/<\/student_submission>/gi)).toHaveLength(1);
     expect(params.config.systemInstruction).toContain('HTTP e REST');
     expect(params.config.systemInstruction).toContain('Verbos e status codes');
@@ -118,7 +118,7 @@ describe('AiService (live, Gemini)', () => {
   it('sem modelVersion na resposta, usa o modelo configurado', async () => {
     const { svc } = gemini({ text: '{"level":3,"feedback":"ok"}', candidates: [{ finishReason: 'STOP' }] });
     const res = await svc.run('comprehension', liveInput('comprehension'), comprehensionResultSchema);
-    expect(res.model).toBe('gemini-flash-latest');
+    expect(res.model).toBe('gemini-3.8-flash');
   });
 
   it('saída fora da faixa vira AiOutputError', async () => {
@@ -184,7 +184,7 @@ describe('AiService (live, Gemini)', () => {
     const generateContent = vi.fn().mockRejectedValue(new Error('429 RESOURCE_EXHAUSTED'));
     const svc = new AiService({
       mode: 'live',
-        model: 'gemini-flash-latest',
+      model: 'gemini-3.8-flash',
       client: { models: { generateContent } },
     });
     const err = await svc
@@ -192,5 +192,24 @@ describe('AiService (live, Gemini)', () => {
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(Error);
     expect(err).not.toBeInstanceOf(AiOutputError);
+  });
+});
+
+describe('GEMINI_RETRY_OPTIONS (limite por minuto do free tier)', () => {
+  it('tenta de novo no 429 com espera longa o bastante para virar o minuto', () => {
+    const { attempts, initialDelay, maxDelay, expBase, httpStatusCodes } = GEMINI_RETRY_OPTIONS;
+    expect(httpStatusCodes).toContain(429);
+    expect(attempts).toBeGreaterThanOrEqual(4);
+    // esperas (em segundos) entre as tentativas, sem jitter: 5, 10, 20, ...
+    const waits = Array.from({ length: attempts - 1 }, (_, i) =>
+      Math.min(initialDelay * expBase ** i, maxDelay),
+    );
+    expect(waits.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(60);
+  });
+
+  it('não repete erro de cliente (400, 401, 403, 404): repetir não resolve', () => {
+    for (const status of [400, 401, 403, 404]) {
+      expect(GEMINI_RETRY_OPTIONS.httpStatusCodes).not.toContain(status);
+    }
   });
 });

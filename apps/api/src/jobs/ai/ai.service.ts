@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { GoogleGenAI, type ThinkingLevel } from '@google/genai';
+import type { ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
 import {
+  createGeminiClient,
   GEMINI_THINKING_LEVEL,
   type GeminiClient,
   normalizeGeminiResponse,
@@ -66,8 +67,10 @@ export class AiRefusalError extends AiOutputError {
 export interface AiServiceOptions {
   mode: 'live' | 'mock';
   model: string;
-  /** só no modo live; sem ele, cria um `GoogleGenAI` com `GEMINI_API_KEY` (ADR 0027) */
+  /** só no modo live; sem ele, cria o cliente do Gemini com `apiKey` (ADR 0027) */
   client?: GeminiClient;
+  /** chave do Gemini, validada no boot por `resolveGeminiApiKey`; o padrão é `GEMINI_API_KEY` */
+  apiKey?: string;
   /** pasta das fixtures do modo mock; o padrão é `fixtures/` ao lado deste arquivo */
   fixturesDir?: string;
   /** pasta dos prompts versionados do modo live; o padrão é `prompts/` ao lado deste arquivo */
@@ -119,7 +122,7 @@ export class AiService {
   }
 
   private getClient(): GeminiClient {
-    this.client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    this.client ??= createGeminiClient(this.options.apiKey ?? process.env.GEMINI_API_KEY);
     return this.client;
   }
 

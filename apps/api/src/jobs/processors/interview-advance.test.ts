@@ -336,23 +336,23 @@ describe('createInterviewAdvance', () => {
     };
 
     // Caso 1: reexecução em modo live sem assessment.aiModel gravado → usa ai.model
-    const tLive = setup({ aiMode: 'live', aiModel: 'gemini-flash-latest' });
+    const tLive = setup({ aiMode: 'live', aiModel: 'gemini-3.8-flash' });
     seedFiveScoredTurns(tLive.turns);
     await tLive.advance({ assessmentId: 'asm-int-1' });
     expect(tLive.assessment.status).toBe('COMPLETED');
-    expect(tLive.assessment.aiModel).toBe('gemini-flash-latest');
+    expect(tLive.assessment.aiModel).toBe('gemini-3.8-flash');
     expect(tLive.runSpy).not.toHaveBeenCalled();
 
     // Caso 2: reexecução quando assessment.aiModel já está preenchido → preserva assessment.aiModel
     const tExisting = setup({
       aiMode: 'live',
-      aiModel: 'gemini-flash-latest',
-      initialAiModel: 'gemini-pro-latest',
+      aiModel: 'gemini-3.8-flash',
+      initialAiModel: 'gemini-3.5-flash',
     });
     seedFiveScoredTurns(tExisting.turns);
     await tExisting.advance({ assessmentId: 'asm-int-1' });
     expect(tExisting.assessment.status).toBe('COMPLETED');
-    expect(tExisting.assessment.aiModel).toBe('gemini-pro-latest');
+    expect(tExisting.assessment.aiModel).toBe('gemini-3.5-flash');
     expect(tExisting.runSpy).not.toHaveBeenCalled();
   });
 });

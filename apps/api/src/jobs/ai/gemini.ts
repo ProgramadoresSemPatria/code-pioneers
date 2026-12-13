@@ -1,4 +1,9 @@
-import type { GenerateContentParameters, GenerateContentResponse } from '@google/genai';
+import {
+  type GenerateContentParameters,
+  type GenerateContentResponse,
+  GoogleGenAI,
+  type HttpRetryOptions,
+} from '@google/genai';
 import { z } from 'zod';
 
 /** O mínimo do `GoogleGenAI` que o `AiService` usa (facilita o cliente falso nos testes). */
@@ -6,6 +11,33 @@ export interface GeminiClient {
   models: {
     generateContent(params: GenerateContentParameters): Promise<GenerateContentResponse>;
   };
+}
+
+/**
+ * Novas tentativas do próprio SDK (por padrão ele não repete). O free tier limita requisições
+ * por minuto: com esperas de 5, 10, 20 e 40 s (com jitter), um 429 tem tempo de virar o minuto
+ * dentro de uma única tentativa da fila, sem queimar as 3 do BullMQ em segundos.
+ * Erros 4xx de cliente (chave inválida, schema recusado) não entram: repetir não resolve.
+ */
+export const GEMINI_RETRY_OPTIONS = {
+  attempts: 5,
+  initialDelay: 5,
+  maxDelay: 60,
+  expBase: 2,
+  httpStatusCodes: [408, 429, 500, 502, 503, 504],
+} as const satisfies HttpRetryOptions;
+
+/** Cliente real do Gemini, com as novas tentativas acima. */
+export function createGeminiClient(apiKey: string | undefined): GeminiClient {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      retryOptions: {
+        ...GEMINI_RETRY_OPTIONS,
+        httpStatusCodes: [...GEMINI_RETRY_OPTIONS.httpStatusCodes],
+      },
+    },
+  });
 }
 
 /** Esforço da tarefa (`AI_EFFORT`) → `thinkingLevel` do Gemini. */

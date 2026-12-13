@@ -65,4 +65,26 @@ describe('sampleHref', () => {
     expect(sampleHref('//evil.example/x')).toBeNull();
     expect(sampleHref('/trails/../admin')).toBeNull();
   });
+  it('aceita só /trails/<slug>/challenge/amostras/<nome>, com nomes codificados', () => {
+    const base = '/trails/ai-engineer/challenge/amostras/';
+    expect(sampleHref(base + '01-ferias-e-folgas.md')).toBe('/api' + base + '01-ferias-e-folgas.md');
+    expect(sampleHref(base + 'meu%20arquivo.csv')).toBe('/api' + base + 'meu%20arquivo.csv');
+    for (const bad of [
+      '/trails/x/challenge',
+      '/trails/x/challenge/amostras/',
+      '/trails/x/challenge/amostras/a/b',
+      '/trails/x/challenge/amostras/a?q=1',
+      '/trails/x/challenge/amostras/a#h',
+      '/trails/x/challenge/amostras/a\\b',
+      '/trails/x/challenge/amostras/..',
+      '/trails/X/challenge/amostras/a',
+      '/trails/x/challenge/amostras/%2e%2e',
+      '/trails/x/challenge/amostras/%2E%2E',
+      '/trails/x/challenge/amostras/a%2Fb',
+      '/trails/x/challenge/amostras/a%5cb',
+      '/trails/x%2fy/challenge/amostras/a',
+    ]) {
+      expect(sampleHref(bad), bad).toBeNull();
+    }
+  });
 });

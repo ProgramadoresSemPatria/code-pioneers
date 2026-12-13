@@ -122,7 +122,6 @@ export function InterviewChat({ summary, practicalDone }: { summary: Summary; pr
       await api(`/assessments/interview/${encodeURIComponent(id)}/turn`, {
         method: 'POST',
         body: JSON.stringify({ text: answer }),
-        schema: assessmentAcceptedSchema.partial(),
       });
       const turns: Turn[] = [...(view.turns ?? []), { turnNo: (view.turns?.length ?? 0) + 1, speaker: 'CANDIDATE', text: answer }];
       setView({ ...view, status: 'AWAITING_AI', turns });

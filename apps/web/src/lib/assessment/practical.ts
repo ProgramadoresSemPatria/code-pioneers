@@ -54,8 +54,12 @@ export function correctFromScore(score: number, maxScore: number, total = 10): n
   return Math.max(0, Math.min(total, Math.round((score / maxScore) * total)));
 }
 
-/** href seguro de uma amostra: só caminho relativo da API, servido pelo proxy do web. */
+const SAMPLE_PATH = /^\/trails\/[a-z0-9-]+\/challenge\/amostras\/[^/?#\\]+$/;
+
+/** href seguro de uma amostra: só o caminho exato da API (nome já codificado), pelo proxy do web. */
 export function sampleHref(url: string): string | null {
-  if (!url.startsWith('/trails/') || url.includes('..') || url.includes('//')) return null;
+  if (!SAMPLE_PATH.test(url) || /%(?:2e|2f|5c)/i.test(url)) return null;
+  const name = url.slice(url.lastIndexOf('/') + 1);
+  if (name === '.' || name === '..') return null;
   return `/api${url}`;
 }

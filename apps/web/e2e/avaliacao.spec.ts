@@ -306,6 +306,17 @@ test.describe('/avaliacao/entrevista', () => {
     await expectSemViolacoes(page);
   });
 
+  test('202 sem corpo no turno não quebra o envio', async ({ page }) => {
+    await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: PRATICO_OK, interview: { id: INTERVIEW_ID, status: 'IN_PROGRESS', score: null } }));
+    const estado = await mockEntrevista(page, { emptyTurnBody: true, initialTurns: [{ turnNo: 1, speaker: 'AI', text: 'Pergunta 1: fale do arquivo.' }] });
+    await page.goto('/avaliacao/entrevista');
+    await page.getByLabel('Sua resposta').fill('Minha resposta');
+    await page.getByRole('button', { name: 'Enviar resposta' }).click();
+    await expect(page.getByText('Pergunta 2 de 5')).toBeVisible();
+    await expect(page.getByText('Não foi possível enviar sua resposta')).toHaveCount(0);
+    expect(estado.posted).toEqual(['Minha resposta']);
+  });
+
   test('o histórico fica numa região aria-live', async ({ page }) => {
     await mockOverviewAv(page, overviewAv({ exam: PROVA_OK, practical: PRATICO_OK, interview: { id: INTERVIEW_ID, status: 'IN_PROGRESS', score: null } }));
     await mockEntrevista(page, { initialTurns: [{ turnNo: 1, speaker: 'AI', text: 'Pergunta 1: fale do arquivo.' }] });

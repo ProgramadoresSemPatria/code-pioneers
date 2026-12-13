@@ -151,7 +151,7 @@ type Turn = NonNullable<AssessmentView['turns']>[number];
  */
 export async function mockEntrevista(
   page: Page,
-  o: { startStatus?: number; startCode?: string; initialTurns?: Turn[]; initialStatus?: AssessmentView['status'] } = {},
+  o: { emptyTurnBody?: boolean; startStatus?: number; startCode?: string; initialTurns?: Turn[]; initialStatus?: AssessmentView['status'] } = {},
 ) {
   const state = {
     turns: [...(o.initialTurns ?? [])],
@@ -190,6 +190,7 @@ export async function mockEntrevista(
     state.turns.push({ turnNo: nextNo(), speaker: 'CANDIDATE', text: body.text });
     state.status = 'AWAITING_AI';
     state.waits = 1;
+    if (o.emptyTurnBody) return route.fulfill({ status: 202, body: '' });
     return route.fulfill({ status: 202, json: { assessmentId: INTERVIEW_ID } });
   });
   await page.route(`**/api/assessments/${INTERVIEW_ID}`, (route) => {

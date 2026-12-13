@@ -67,7 +67,7 @@ describe('prompts v1', () => {
   });
 
   it.each(['interview-question', 'interview-score'] as const)(
-    '%s.v1.md não interpola conteúdo do candidato no system prompt ({{history}}, {{codeContext}}, {{decisionPoints}})',
+    '%s.v1.md não interpola conteúdo do candidato ou derivado no system prompt',
     (task) => {
       const promptPath = join(__dirname, 'prompts', `${task}.v1.md`);
       const content = readFileSync(promptPath, 'utf8');
@@ -75,6 +75,8 @@ describe('prompts v1', () => {
       expect(content).not.toContain('{{history}}');
       expect(content).not.toContain('{{codeContext}}');
       expect(content).not.toContain('{{decisionPoints}}');
+      expect(content).not.toContain('{{question}}');
+      expect(content).not.toContain('{{refersTo}}');
     },
   );
 });

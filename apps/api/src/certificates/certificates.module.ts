@@ -1,6 +1,7 @@
 import { Inject, Module, Optional, type OnModuleInit } from '@nestjs/common';
 import { IntegrityModule } from '../integrity/integrity.module';
 import { PrismaClient } from '../prisma/prisma';
+import { CertificatePdfService } from './certificate-pdf.service';
 import { CertificatesController } from './certificates.controller';
 import { ReleaseService } from './release.service';
 import { ensureSigningKey } from './signing-key';
@@ -8,7 +9,7 @@ import { ensureSigningKey } from './signing-key';
 @Module({
   imports: [IntegrityModule],
   controllers: [CertificatesController],
-  providers: [ReleaseService],
+  providers: [ReleaseService, CertificatePdfService],
   exports: [ReleaseService],
 })
 export class CertificatesModule implements OnModuleInit {

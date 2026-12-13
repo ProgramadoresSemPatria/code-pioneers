@@ -9,9 +9,8 @@ import {
 import type { TrailSlug } from '@cp/shared/public-code';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
-import { allLessonsDone, computeModuleUnlocks, type ModuleState } from './unlock';
-
-const ACTIVE_STATUSES = ['IN_PROGRESS', 'ASSESSING', 'APPROVED', 'CERTIFIED'] as const;
+import { ACTIVE_STATUSES, buildModuleStates, indexChecks } from './module-states';
+import { allLessonsDone, computeModuleUnlocks } from './unlock';
 
 /** P2002 só vira 409 quando o alvo é o índice parcial `one_active_enrollment` (ou a coluna `userId`). */
 function isActiveEnrollmentConflict(err: unknown): boolean {
@@ -93,22 +92,8 @@ export class EnrollmentsService {
 
     const completedAt = new Map(enrollment.lessonProgress.map((p) => [p.lessonId, p.completedAt]));
     // comprehensionChecks já vem da mais recente para a mais antiga: a primeira de cada aula é a atual.
-    const latest = new Map<string, (typeof enrollment.comprehensionChecks)[number]>();
-    const latestDone = new Map<string, (typeof enrollment.comprehensionChecks)[number]>();
-    for (const c of enrollment.comprehensionChecks) {
-      if (!latest.has(c.lessonId)) latest.set(c.lessonId, c);
-      if (c.status === 'DONE' && !latestDone.has(c.lessonId)) latestDone.set(c.lessonId, c);
-    }
-
-    const states: ModuleState[] = enrollment.trail.modules.map((m) => ({
-      id: m.id,
-      unlockRequiresModuleId: m.unlockRequiresModuleId,
-      unlockMinScore: m.unlockMinScore,
-      lessons: m.lessons.map((l) => ({
-        completed: completedAt.get(l.id) != null && latestDone.has(l.id),
-        aiLevel: latestDone.get(l.id)?.aiLevel ?? null,
-      })),
-    }));
+    const { latest, latestDone } = indexChecks(enrollment.comprehensionChecks);
+    const states = buildModuleStates(enrollment.trail.modules, completedAt, latestDone);
     const unlocks = computeModuleUnlocks(states);
 
     const summary = (type: 'EXAM' | 'PRACTICAL' | 'INTERVIEW') => {

@@ -2,8 +2,13 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { loadDevEnv } from './common/load-dev-env';
+import { ContentService } from './content/content.service';
+import { AiService } from './jobs/ai/ai.service';
+import { createPrismaFailedAiStore } from './jobs/failed-ai-store';
 import { JobsModule } from './jobs/jobs.module';
-import { createSystemWorker, logJobEvents } from './jobs/queues';
+import { createProcessors } from './jobs/processors';
+import { createAiWorker, createSystemWorker, logJobEvents, markFailedAi } from './jobs/queues';
+import { PrismaClient } from './prisma/prisma';
 
 loadDevEnv();
 
@@ -17,8 +22,20 @@ async function bootstrap(): Promise<void> {
   await worker.waitUntilReady();
   logger.log('worker "system" conectado ao Redis');
 
+  const prisma = app.get(PrismaClient);
+  const store = createPrismaFailedAiStore(prisma);
+  const aiWorker = createAiWorker({
+    processors: createProcessors({ prisma, ai: app.get(AiService), content: app.get(ContentService) }),
+    onFinalFailure: (info) => markFailedAi(store, info),
+    logger,
+  });
+  aiWorker.on('error', (err) => logger.error(`worker ai: ${err.message}`));
+  logJobEvents(aiWorker, logger);
+  await aiWorker.waitUntilReady();
+  logger.log('worker "ai" conectado ao Redis');
+
   const shutdown = async (): Promise<void> => {
-    await worker.close();
+    await Promise.all([worker.close(), aiWorker.close()]);
     await app.close();
     process.exit(0);
   };

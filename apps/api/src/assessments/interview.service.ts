@@ -9,6 +9,9 @@ import { PrismaClient } from '../prisma/prisma';
 const INTERVIEW_MAX_SCORE = 35;
 const ACTIVE_ENROLLMENT: EnrollmentStatus[] = ['IN_PROGRESS', 'ASSESSING'];
 
+const notYourTurn = (): AppError =>
+  new AppError(409, 'NOT_YOUR_TURN', 'Aguarde a próxima pergunta antes de responder.');
+
 @Injectable()
 export class InterviewService {
   private readonly logger = new Logger(InterviewService.name);
@@ -75,6 +78,60 @@ export class InterviewService {
     return assessmentAcceptedSchema.parse({ assessmentId: createdId });
   }
 
+  async submitTurn(
+    userId: string,
+    assessmentId: string,
+    text: string,
+  ): Promise<{ assessmentId: string }> {
+    await this.prisma.$transaction(async (tx) => {
+      const assessment = await tx.assessment.findFirst({
+        where: {
+          id: assessmentId,
+          type: 'INTERVIEW',
+          enrollment: { userId, status: { in: ACTIVE_ENROLLMENT } },
+        },
+        select: {
+          id: true,
+          status: true,
+          interviewTurns: {
+            orderBy: { turnNo: 'desc' },
+            take: 1,
+            select: { turnNo: true, speaker: true },
+          },
+        },
+      });
+      if (!assessment) {
+        throw new AppError(404, 'NOT_FOUND', 'Avaliação não encontrada.');
+      }
+      const lastTurn = assessment.interviewTurns[0];
+      if (assessment.status !== 'IN_PROGRESS' || !lastTurn || lastTurn.speaker !== 'AI') {
+        throw notYourTurn();
+      }
+
+      assertTransition('assessment', 'IN_PROGRESS', 'AWAITING_AI');
+      // Update condicional protege contra dois turns simultâneos (Foco 4).
+      const updated = await tx.assessment.updateMany({
+        where: { id: assessment.id, status: 'IN_PROGRESS' },
+        data: { status: 'AWAITING_AI' },
+      });
+      if (updated.count === 0) {
+        throw notYourTurn();
+      }
+
+      await tx.interviewTurn.create({
+        data: {
+          assessmentId: assessment.id,
+          turnNo: lastTurn.turnNo + 1,
+          speaker: 'CANDIDATE',
+          text,
+        },
+      });
+    });
+
+    await this.enqueueOrFail(assessmentId);
+    return assessmentAcceptedSchema.parse({ assessmentId });
+  }
+
   private async enqueueOrFail(assessmentId: string): Promise<void> {
     try {
       await this.queue.enqueue('interview.advance', { assessmentId });
@@ -88,7 +145,7 @@ export class InterviewService {
       throw new AppError(
         503,
         'QUEUE_UNAVAILABLE',
-        'Não foi possível iniciar a entrevista agora. Tente novamente em instantes.',
+        'Não foi possível avançar a entrevista agora. Tente novamente em instantes.',
       );
     }
   }

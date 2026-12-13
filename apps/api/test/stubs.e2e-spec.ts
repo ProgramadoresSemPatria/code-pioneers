@@ -28,7 +28,6 @@ describe('stubs de rota (T1B)', () => {
     ['post', '/enrollments/e1/release'],
     ['post', '/assessments/practical'],
     ['post', '/assessments/a1/retry'],
-    ['post', '/assessments/interview/a1/turn'],
     ['get', '/certificates/TLFS26-AAAA-AAAA-AAAA/pdf'],
     ['get', '/verify/TLFS26-AAAA-AAAA-AAAA'],
     ['get', '/.well-known/cert-keys.json'],

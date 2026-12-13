@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assessmentAcceptedSchema } from '@cp/shared/dto/assessment';
+import { assessmentAcceptedSchema, assessmentViewSchema } from '@cp/shared/dto/assessment';
 import { apiErrorSchema } from '@cp/shared/dto/auth';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/configure-app';
@@ -176,5 +176,163 @@ describe('POST /assessments/interview/start (e2e)', () => {
       where: { enrollmentId: enrollment.id, type: 'INTERVIEW' },
     });
     expect(assessment.status).toBe('FAILED_AI');
+  });
+
+  describe('POST /assessments/interview/:id/turn, GET /assessments/:id e /retry', () => {
+    async function seedInterviewInProgress() {
+      const enrollment = await createEnrollment({ status: 'ASSESSING' });
+      const cookie = await cookieFor(enrollment.userId);
+      await createCompletedAssessment(enrollment.id, 'EXAM', 18);
+      await createPracticalWithReview(enrollment.id);
+      const assessment = await prisma.assessment.create({
+        data: {
+          enrollmentId: enrollment.id,
+          type: 'INTERVIEW',
+          status: 'IN_PROGRESS',
+          maxScore: 35,
+          interviewTurns: {
+            create: {
+              turnNo: 1,
+              speaker: 'AI',
+              text: 'Por que você usou um índice parcial para matrícula ativa?',
+            },
+          },
+        },
+        select: { id: true },
+      });
+      return { enrollment, cookie, assessmentId: assessment.id };
+    }
+
+    it('sem sessão → 401; outro aluno ou id inexistente → 404', async () => {
+      const { assessmentId } = await seedInterviewInProgress();
+      const other = await createUser();
+      const otherCookie = await cookieFor(other.id);
+
+      const unauth = await post(`/assessments/interview/${assessmentId}/turn`)
+        .send({ text: 'Minha resposta técnica.' })
+        .expect(401);
+      expect(errorCode(unauth)).toBe('UNAUTHORIZED');
+
+      const foreign = await post(`/assessments/interview/${assessmentId}/turn`, otherCookie)
+        .send({ text: 'Minha resposta técnica.' })
+        .expect(404);
+      expect(errorCode(foreign)).toBe('NOT_FOUND');
+
+      const missing = await post('/assessments/interview/00000000-0000-4000-8000-000000000000/turn', otherCookie)
+        .send({ text: 'Minha resposta técnica.' })
+        .expect(404);
+      expect(errorCode(missing)).toBe('NOT_FOUND');
+    });
+
+    it('body inválido (vazio, > 4000, com \\u0000 ou chave extra) → 400 VALIDATION_ERROR', async () => {
+      const { cookie, assessmentId } = await seedInterviewInProgress();
+
+      for (const body of [
+        { text: '' },
+        { text: 'x'.repeat(4001) },
+        { text: 'resposta com nulo\u0000' },
+        { text: 'válida', extra: true },
+      ]) {
+        const res = await post(`/assessments/interview/${assessmentId}/turn`, cookie)
+          .send(body)
+          .expect(400);
+        expect(errorCode(res)).toBe('VALIDATION_ERROR');
+      }
+      expect(enqueue).not.toHaveBeenCalled();
+    });
+
+    it('fluxo feliz: grava turno CANDIDATE, muda para AWAITING_AI e enfileira interview.advance; 2º seguido → 409 NOT_YOUR_TURN', async () => {
+      const { cookie, assessmentId } = await seedInterviewInProgress();
+
+      const res = await post(`/assessments/interview/${assessmentId}/turn`, cookie)
+        .send({ text: 'Para garantir unicidade no banco mesmo sob concorrência.' })
+        .expect(202);
+      expect(assessmentAcceptedSchema.parse(res.body)).toEqual({ assessmentId });
+
+      const updated = await prisma.assessment.findUniqueOrThrow({
+        where: { id: assessmentId },
+        include: { interviewTurns: { orderBy: { turnNo: 'asc' } } },
+      });
+      expect(updated.status).toBe('AWAITING_AI');
+      expect(updated.interviewTurns).toHaveLength(2);
+      expect(updated.interviewTurns[1]).toMatchObject({
+        turnNo: 2,
+        speaker: 'CANDIDATE',
+        text: 'Para garantir unicidade no banco mesmo sob concorrência.',
+      });
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      expect(enqueue).toHaveBeenCalledWith('interview.advance', { assessmentId });
+
+      // Segundo envio sem resposta da IA → 409 NOT_YOUR_TURN (Foco 4)
+      const second = await post(`/assessments/interview/${assessmentId}/turn`, cookie)
+        .send({ text: 'Tentando responder de novo.' })
+        .expect(409);
+      expect(errorCode(second)).toBe('NOT_YOUR_TURN');
+      expect(enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it('dois turns simultâneos (Promise.all) → exatamente um 202 e um 409 NOT_YOUR_TURN', async () => {
+      const { cookie, assessmentId } = await seedInterviewInProgress();
+
+      const [r1, r2] = await Promise.all([
+        post(`/assessments/interview/${assessmentId}/turn`, cookie).send({ text: 'Resposta A' }),
+        post(`/assessments/interview/${assessmentId}/turn`, cookie).send({ text: 'Resposta B' }),
+      ]);
+
+      expect([r1.status, r2.status].sort()).toEqual([202, 409]);
+      const turns = await prisma.interviewTurn.findMany({ where: { assessmentId } });
+      expect(turns).toHaveLength(2);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it('falha ao enfileirar no turn → marca FAILED_AI e responde 503 QUEUE_UNAVAILABLE', async () => {
+      const { cookie, assessmentId } = await seedInterviewInProgress();
+      enqueue.mockRejectedValueOnce(new Error('redis down'));
+
+      const res = await post(`/assessments/interview/${assessmentId}/turn`, cookie)
+        .send({ text: 'Resposta quando fila falha.' })
+        .expect(503);
+      expect(errorCode(res)).toBe('QUEUE_UNAVAILABLE');
+
+      const updated = await prisma.assessment.findUniqueOrThrow({ where: { id: assessmentId } });
+      expect(updated.status).toBe('FAILED_AI');
+    });
+
+    it('GET /assessments/:id expõe turns ordenados sem rubricScores (outro aluno → 404) e /retry reenfileira interview.advance', async () => {
+      const { cookie, assessmentId } = await seedInterviewInProgress();
+      await prisma.interviewTurn.create({
+        data: {
+          assessmentId,
+          turnNo: 2,
+          speaker: 'CANDIDATE',
+          text: 'Minha resposta avaliada.',
+          rubricScores: { understanding: 5, reasoning: 4, depth: 4 },
+        },
+      });
+      await prisma.assessment.update({ where: { id: assessmentId }, data: { status: 'FAILED_AI' } });
+
+      const viewRes = await request(http)
+        .get(`/assessments/${assessmentId}`)
+        .set('Cookie', cookie)
+        .set('X-Forwarded-For', nextIp())
+        .expect(200);
+      const view = assessmentViewSchema.parse(viewRes.body);
+      expect(view.turns).toEqual([
+        { turnNo: 1, speaker: 'AI', text: 'Por que você usou um índice parcial para matrícula ativa?' },
+        { turnNo: 2, speaker: 'CANDIDATE', text: 'Minha resposta avaliada.' },
+      ]);
+      expect(JSON.stringify(viewRes.body)).not.toContain('rubricScores');
+
+      const other = await createUser();
+      await request(http)
+        .get(`/assessments/${assessmentId}`)
+        .set('Cookie', await cookieFor(other.id))
+        .set('X-Forwarded-For', nextIp())
+        .expect(404);
+
+      const retryRes = await post(`/assessments/${assessmentId}/retry`, cookie).expect(202);
+      expect(assessmentAcceptedSchema.parse(retryRes.body)).toEqual({ assessmentId });
+      expect(enqueue).toHaveBeenCalledWith('interview.advance', { assessmentId });
+    });
   });
 });

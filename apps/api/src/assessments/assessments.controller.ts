@@ -4,7 +4,6 @@ import {
   Get,
   HttpCode,
   Inject,
-  NotImplementedException,
   Param,
   Post,
   UseGuards,
@@ -13,9 +12,11 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 import {
   examSubmitSchema,
+  interviewTurnSchema,
   type AssessmentView,
   type ExamStartResponse,
   type ExamSubmitResult,
+  type InterviewTurnInput,
 } from '@cp/shared/dto/assessment';
 import { CurrentUser, type AuthUser } from '../common/auth/auth-user';
 import { JwtGuard } from '../common/auth/jwt.guard';
@@ -28,8 +29,13 @@ import { PracticalService } from './practical.service';
 
 // Só o formato do corpo: a URL em si é conferida pelo service (inválida → 422 REPO_INVALID, não 400).
 const practicalBodySchema = z.strictObject({ repoUrl: z.string().max(300) });
+// Rejeita NUL (\u0000): o Postgres recusa bytes nulos em texto.
+const interviewTurnBodySchema = interviewTurnSchema.refine((v) => !v.text.includes('\u0000'), {
+  path: ['text'],
+  message: 'caractere inválido',
+});
 
-/** Prova, prático, retry e consulta são reais; a entrevista segue stub (501) até a T14. */
+/** Prova, prático, entrevista, retry e consulta de avaliações. */
 @Controller('assessments')
 @UseGuards(ThrottlerGuard)
 @Throttle({ default: { limit: 60, ttl: THROTTLE_TTL_MS } })
@@ -65,8 +71,14 @@ export class AssessmentsController {
   }
 
   @Post('interview/:id/turn')
-  interviewTurn(): never {
-    throw new NotImplementedException();
+  @HttpCode(202)
+  @UseGuards(JwtGuard)
+  interviewTurn(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodPipe(interviewTurnBodySchema)) body: InterviewTurnInput,
+  ): Promise<{ assessmentId: string }> {
+    return this.interview.submitTurn(user.id, id, body.text);
   }
 
   @Post(':id/submit')

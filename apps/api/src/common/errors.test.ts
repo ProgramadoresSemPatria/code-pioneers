@@ -20,6 +20,13 @@ describe('toErrorBody', () => {
     });
   });
 
+  it('AppError com details manda details no corpo; sem details, não há a chave', () => {
+    expect(toErrorBody(new AppError(422, 'X', 'm', { remainingAttempts: 4 })).body).toEqual({
+      error: { code: 'X', message: 'm', details: { remainingAttempts: 4 } },
+    });
+    expect('details' in toErrorBody(new AppError(422, 'X', 'm')).body.error).toBe(false);
+  });
+
   it.each([
     [new BadRequestException('x'), 400, 'VALIDATION_ERROR'],
     [new UnauthorizedException(), 401, 'UNAUTHORIZED'],

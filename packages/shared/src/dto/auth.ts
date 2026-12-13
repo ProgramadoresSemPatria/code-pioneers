@@ -32,7 +32,12 @@ export type UserDto = z.infer<typeof userDtoSchema>;
 
 /** Formato de erro comum de toda a API. */
 export const apiErrorSchema = z.strictObject({
-  error: z.strictObject({ code: z.string().min(1), message: z.string() }),
+  error: z.strictObject({
+    code: z.string().min(1),
+    message: z.string(),
+    /** Só em alguns erros (ex.: `remainingAttempts` no INVALID_RELEASE_CODE). */
+    details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  }),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 

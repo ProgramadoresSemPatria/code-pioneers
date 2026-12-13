@@ -162,8 +162,10 @@ const expiredError = (): AppError =>
   new AppError(410, 'RELEASE_EXPIRED', 'Este link de liberação expirou. Gere um novo link.');
 const lockedError = (): AppError =>
   new AppError(410, 'RELEASE_LOCKED', 'Limite de tentativas atingido. Gere um novo link.');
-const invalidCodeError = (): AppError =>
-  new AppError(422, 'INVALID_RELEASE_CODE', 'Código de liberação inválido.');
+const invalidCodeError = (attempts: number): AppError =>
+  new AppError(422, 'INVALID_RELEASE_CODE', 'Código de liberação inválido.', {
+    remainingAttempts: Math.max(0, MAX_ATTEMPTS - attempts),
+  });
 
 @Injectable()
 export class ReleaseService {
@@ -232,7 +234,7 @@ export class ReleaseService {
       if (updated.attempts >= MAX_ATTEMPTS) {
         throw lockedError();
       }
-      throw invalidCodeError();
+      throw invalidCodeError(updated.attempts);
     }
 
     try {

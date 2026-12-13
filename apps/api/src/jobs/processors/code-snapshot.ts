@@ -6,6 +6,17 @@ import type { GithubClient } from '../../assessments/github.client';
 export const MAX_FILES = 60;
 export const MAX_TOTAL_BYTES = 80_000;
 
+/** Mesma conta no download e na leitura: caminho + conteúdo. */
+function fileBytes(f: { path: string; content: string }): number {
+  return Buffer.byteLength(f.path) + Buffer.byteLength(f.content);
+}
+
+/** Sem caractere de controle, segmento vazio, `.`/`..` nem barra inicial (mesmas regras do `selectFiles`). */
+function safePath(path: string): boolean {
+  if (/\p{C}/u.test(path)) return false;
+  return path.split('/').every((p) => p !== '' && p !== '.' && p !== '..');
+}
+
 /**
  * Código do prático lido do `commitSha` (#46). É dado do aluno: só vai para a IA dentro de
  * `<student_submission>`; nunca é executado nem registrado em log.
@@ -13,9 +24,9 @@ export const MAX_TOTAL_BYTES = 80_000;
 export const codeSnapshotSchema = z
   .object({
     sha: z.string().min(1).max(64),
-    files: z.array(z.object({ path: z.string().min(1).max(1024), content: z.string() })).max(MAX_FILES),
+    files: z.array(z.object({ path: z.string().min(1).max(1024).refine(safePath), content: z.string() })).max(MAX_FILES),
   })
-  .refine((s) => s.files.reduce((n, f) => n + Buffer.byteLength(f.content), 0) <= MAX_TOTAL_BYTES);
+  .refine((s) => s.files.reduce((n, f) => n + fileBytes(f), 0) <= MAX_TOTAL_BYTES);
 
 export type CodeSnapshot = z.infer<typeof codeSnapshotSchema>;
 
@@ -36,7 +47,7 @@ export async function downloadCodeSnapshot(
   let total = 0;
   for (const path of paths) {
     const content = await github.file(repo, sha, path);
-    total += Buffer.byteLength(content);
+    total += fileBytes({ path, content });
     if (total > MAX_TOTAL_BYTES) break; // a ordem do selectFiles põe o mais importante primeiro
     files.push({ path, content });
   }

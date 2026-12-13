@@ -41,7 +41,7 @@ Não há tabela de sessões: a sessão é um cookie `cp_session` (`httpOnly`, `S
 | `ComprehensionCheck` | explicação do aluno + `aiLevel` 1–5 + feedback, status `PENDING/DONE/FAILED_AI` |
 | `Question` | banco de questões (gerado por IA, revisado por humano), gabarito como índice original |
 | `Assessment` | `EXAM`/`PRACTICAL`/`INTERVIEW`, uma de cada por matrícula; status, seed, nota, `rubricVersion`, `aiModel` |
-| `AssessmentAnswer` · `PracticalSubmission` · `InterviewTurn` | respostas da prova, repositório + commit + review + `codeSnapshot` (código lido do commit, gravado na revisão do prático e reaproveitado pela entrevista, que só baixa do GitHub se faltar ou o `sha` não bater), turnos da entrevista com rubrica |
+| `AssessmentAnswer` · `PracticalSubmission` · `InterviewTurn` | respostas da prova, repositório + commit + review + `codeSnapshot` (código lido do commit, gravado na revisão do prático e reaproveitado pela entrevista, que só baixa do GitHub se faltar ou o `sha` não bater; apagado no reenvio do prático e em cascata com o `Assessment`), turnos da entrevista com rubrica |
 | `IntegrityEvent` | sinais com severidade calculada no servidor |
 | `Certificate` | código público, notas, nível, integridade, `payloadHash`, assinatura, `keyId`, status. **Sem arquivo guardado**: o PDF é gerado na hora |
 | `CertificateRelease` | liberação do aprovado: `tokenHash`, `codeHash` (SHA-256), `expiresAt` (7 dias), `attempts`, `usedAt`. Uma por matrícula |

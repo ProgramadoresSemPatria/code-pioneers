@@ -28,6 +28,24 @@ describe('readCodeSnapshot', () => {
   });
 });
 
+describe('readCodeSnapshot: caminhos e bytes', () => {
+  const snap = (path: string) => ({ sha: SHA, files: [{ path, content: 'x' }] });
+
+  it('rejeita caminho com controle, vazio, ".", ".." ou absoluto', () => {
+    for (const bad of ['a\u0000b.ts', 'a\nb.ts', 'a//b.ts', './a.ts', 'a/../b.ts', '/etc/passwd', 'a/', '..']) {
+      expect(readCodeSnapshot(snap(bad), SHA), bad).toBeNull();
+    }
+    expect(readCodeSnapshot(snap('src/a.ts'), SHA)).not.toBeNull();
+  });
+
+  it('conta os bytes do caminho no teto', () => {
+    const path = 'p'.repeat(100);
+    const content = 'x'.repeat(MAX_TOTAL_BYTES - 50);
+    expect(readCodeSnapshot({ sha: SHA, files: [{ path, content }] }, SHA)).toBeNull();
+    expect(readCodeSnapshot({ sha: SHA, files: [{ path: 'a', content: 'x'.repeat(MAX_TOTAL_BYTES - 1) }] }, SHA)).not.toBeNull();
+  });
+});
+
 describe('downloadCodeSnapshot', () => {
   it('baixa pela seleção do selectFiles e respeita o teto de bytes', async () => {
     const github = {
@@ -44,5 +62,15 @@ describe('downloadCodeSnapshot', () => {
     expect(snap.sha).toBe(SHA);
     expect(snap.files).toHaveLength(1);
     expect(snap.files[0]?.path).toBe('src/a.ts');
+  });
+
+  it('o download conta o caminho no teto (mesma conta da leitura)', async () => {
+    const github = {
+      tree: vi.fn().mockResolvedValue([{ path: 'src/a.ts', size: 10 }]),
+      file: vi.fn().mockResolvedValue('a'.repeat(MAX_TOTAL_BYTES - 3)),
+    } as unknown as GithubClient;
+    const snap = await downloadCodeSnapshot(github, REPO, SHA);
+    expect(snap.files).toHaveLength(0);
+    expect(readCodeSnapshot(snap, SHA)).not.toBeNull();
   });
 });

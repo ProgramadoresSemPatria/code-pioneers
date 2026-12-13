@@ -25,11 +25,6 @@ function createFakeStore() {
         }
         return Promise.resolve({ count: args.data.length });
       },
-      update(args) {
-        const row = rows.get(args.where.keyId);
-        if (row) row.active = args.data.active;
-        return Promise.resolve(row);
-      },
     },
   };
   return { rows, store };
@@ -97,15 +92,16 @@ describe('ensureSigningKey', () => {
     expect(rows.get('key-2026-01')?.active).toBe(true);
   });
 
-  it('reativa chave com a mesma chave pública que estava com active: false', async () => {
+  it('chave desativada com a mesma chave pública: lança e não reativa', async () => {
     const privatePem = createEd25519PrivatePem();
     const { rows, store } = createFakeStore();
     await ensureSigningKey(store, privatePem, 'key-2026-01');
     rows.get('key-2026-01')!.active = false;
 
-    await ensureSigningKey(store, privatePem, 'key-2026-01');
-
-    expect(rows.get('key-2026-01')?.active).toBe(true);
+    await expect(ensureSigningKey(store, privatePem, 'key-2026-01')).rejects.toThrow(
+      'SigningKey "key-2026-01" está desativada; use um novo CERT_SIGNING_KEY_ID (ADR 0006)',
+    );
+    expect(rows.get('key-2026-01')?.active).toBe(false);
   });
 
   it('não reativa nem sobrescreve chave inativa de outra chave pública', async () => {

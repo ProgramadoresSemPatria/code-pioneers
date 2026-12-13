@@ -29,13 +29,13 @@ describe('ensureSigningKey no banco (#36)', () => {
     expect(rows[0]).toMatchObject({ keyId: 'key-concorrente', publicKey: publicKeyFromPrivate(pem), active: true });
   });
 
-  it('reativa a chave de mesma chave pública desativada; chave diferente continua lançando', async () => {
+  it('chave desativada não é reativada (nem com a mesma chave pública); chave diferente lança outro erro', async () => {
     const pem = newPem();
     await ensureSigningKey(prisma, pem, 'key-a');
     await prisma.signingKey.update({ where: { keyId: 'key-a' }, data: { active: false } });
 
-    await ensureSigningKey(prisma, pem, 'key-a');
-    expect((await prisma.signingKey.findUniqueOrThrow({ where: { keyId: 'key-a' } })).active).toBe(true);
+    await expect(ensureSigningKey(prisma, pem, 'key-a')).rejects.toThrow(/está desativada; use um novo CERT_SIGNING_KEY_ID/);
+    expect((await prisma.signingKey.findUniqueOrThrow({ where: { keyId: 'key-a' } })).active).toBe(false);
 
     await expect(ensureSigningKey(prisma, newPem(), 'key-a')).rejects.toThrow(/outra chave pública/i);
   });

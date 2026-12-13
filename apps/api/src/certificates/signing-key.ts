@@ -11,14 +11,14 @@ export interface SigningKeyStore {
       data: { keyId: string; publicKey: string; active: boolean }[];
       skipDuplicates: true;
     }): Promise<unknown>;
-    update(args: { where: { keyId: string }; data: { active: true } }): Promise<unknown>;
   };
 }
 
 /**
  * Garante que a chave pública ativa correspondente à chave privada Ed25519 esteja
  * registrada e ativa em `SigningKey` (ADR 0006). Nunca armazena a chave privada e nunca
- * sobrescreve uma chave pública existente sob o mesmo `keyId`; só reativa a de mesma chave pública.
+ * sobrescreve uma chave pública existente sob o mesmo `keyId` e nunca reativa uma chave desativada:
+ * ela pode ter sido aposentada por vazamento, então voltar a usá-la exige decisão humana (novo `keyId`).
  */
 export async function ensureSigningKey(
   prisma: SigningKeyStore,
@@ -48,7 +48,8 @@ export async function ensureSigningKey(
     );
   }
   if (!existing.active) {
-    // mesma chave pública, desativada por engano: o par que está no ambiente volta a valer
-    await prisma.signingKey.update({ where: { keyId: normalizedKeyId }, data: { active: true } });
+    throw new Error(
+      `SigningKey "${normalizedKeyId}" está desativada; use um novo CERT_SIGNING_KEY_ID (ADR 0006)`,
+    );
   }
 }

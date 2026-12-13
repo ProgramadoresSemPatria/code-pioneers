@@ -108,6 +108,7 @@ model User {
   loginFailures       Int       @default(0)
   loginLockedUntil    DateTime?
   loginThrottles      LoginThrottle[]
+  practicalAttempts   PracticalAttempt[]
 }
 
 /// Atraso progressivo de login por conta + IP (ADR 0021). `ipHash` é HMAC do IP, nunca o IP cru.
@@ -258,6 +259,7 @@ model Assessment {
   enrollment          Enrollment           @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   answers             AssessmentAnswer[]
   practicalSubmission PracticalSubmission?
+  practicalAttempts   PracticalAttempt[]
   interviewTurns      InterviewTurn[]
   integrityEvents     IntegrityEvent[]
 
@@ -285,6 +287,18 @@ model PracticalSubmission {
   testResults  Json?
   aiReview     Json?
   assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+}
+
+// Um registro por envio (primeiro, reenvio ou retry) do desafio prático: base do teto diário (ADR 0022).
+model PracticalAttempt {
+  id           String     @id @default(uuid())
+  userId       String
+  assessmentId String
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model InterviewTurn {

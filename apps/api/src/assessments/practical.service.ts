@@ -9,6 +9,9 @@ import { PrismaClient } from '../prisma/prisma';
 import { GithubClient, GithubError } from './github.client';
 
 const PRACTICAL_MAX_SCORE = 30;
+/** Envios do desafio prático (primeiro + reenvios + retries) por usuário a cada 24 h; cada um gera uma chamada paga de IA. */
+export const PRACTICAL_DAILY_LIMIT = 5;
+const DAY_MS = 24 * 3_600_000;
 
 /** Job a reenfileirar no retry, por tipo. A prova (EXAM) é corrigida na hora, sem IA: nunca fica em FAILED_AI. */
 const RETRY_JOB: Partial<Record<string, JobName>> = {
@@ -48,6 +51,8 @@ export class PracticalService {
     const existing = enrollment.assessments.find((a) => a.type === 'PRACTICAL');
     if (existing && existing.status !== 'FAILED_AI') throw alreadySubmitted();
 
+    await this.assertUnderDailyLimit(userId);
+
     const parsed = parseGithubUrl(repoUrl);
     const invalid = (): AppError =>
       new AppError(422, 'REPO_INVALID', 'Use a URL de um repositório público: https://github.com/{usuário}/{repositório}.');
@@ -62,7 +67,7 @@ export class PracticalService {
 
     const cleanUrl = `https://github.com/${parsed.owner}/${parsed.repo}`;
     if (existing) {
-      await this.resubmit(existing.id, cleanUrl, head.sha);
+      await this.resubmit(userId, existing.id, cleanUrl, head.sha);
       await this.enqueueOrFail(existing.id, 'practical.review');
       return { assessmentId: existing.id };
     }
@@ -76,6 +81,7 @@ export class PracticalService {
           type: 'PRACTICAL',
           status: 'AWAITING_AI',
           maxScore: PRACTICAL_MAX_SCORE,
+          practicalAttempts: { create: { userId } },
           practicalSubmission: {
             create: {
               repoUrl: cleanUrl,
@@ -95,7 +101,7 @@ export class PracticalService {
   }
 
   /** Reaproveita o Assessment em FAILED_AI: nova URL/commit, resultados antigos limpos e volta a AWAITING_AI. */
-  private async resubmit(assessmentId: string, repoUrl: string, commitSha: string): Promise<void> {
+  private async resubmit(userId: string, assessmentId: string, repoUrl: string, commitSha: string): Promise<void> {
     assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI');
     await this.prisma.$transaction(async (tx) => {
       // condicional ao status: dois reenvios simultâneos, só um passa
@@ -108,6 +114,7 @@ export class PracticalService {
         where: { assessmentId },
         data: { repoUrl, commitSha, testResults: { status: 'skipped' }, aiReview: Prisma.DbNull },
       });
+      await tx.practicalAttempt.create({ data: { userId, assessmentId } });
     });
   }
 
@@ -117,17 +124,33 @@ export class PracticalService {
     if (a.status !== 'FAILED_AI' || !job) {
       throw new AppError(409, 'NOT_RETRYABLE', 'Só é possível tentar de novo uma avaliação que falhou na correção.');
     }
+    const isPractical = a.type === 'PRACTICAL';
+    if (isPractical) await this.assertUnderDailyLimit(userId);
     assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI');
     // condicional: duas chamadas simultâneas enfileiram uma vez só
-    const { count } = await this.prisma.assessment.updateMany({
-      where: { id: a.id, status: 'FAILED_AI' },
-      data: { status: 'AWAITING_AI' },
+    const changed = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.assessment.updateMany({
+        where: { id: a.id, status: 'FAILED_AI' },
+        data: { status: 'AWAITING_AI' },
+      });
+      if (count > 0 && isPractical) await tx.practicalAttempt.create({ data: { userId, assessmentId: a.id } });
+      return count;
     });
-    if (count === 0) {
+    if (changed === 0) {
       throw new AppError(409, 'NOT_RETRYABLE', 'Só é possível tentar de novo uma avaliação que falhou na correção.');
     }
     await this.enqueueOrFail(a.id, job);
     return { assessmentId: a.id };
+  }
+
+  /** Teto por usuário, contado no banco (o throttle por IP é por processo e na memória). */
+  private async assertUnderDailyLimit(userId: string): Promise<void> {
+    const used = await this.prisma.practicalAttempt.count({
+      where: { userId, createdAt: { gt: new Date(Date.now() - DAY_MS) } },
+    });
+    if (used >= PRACTICAL_DAILY_LIMIT) {
+      throw new AppError(429, 'DAILY_LIMIT', 'Você chegou ao limite de envios do desafio de hoje. Tente de novo amanhã.');
+    }
   }
 
   /** Avaliação do próprio aluno; de outro aluno ou inexistente → 404 (sem revelar qual). */

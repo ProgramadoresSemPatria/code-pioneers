@@ -248,6 +248,7 @@ export async function resetDb(): Promise<void> {
       "SigningKey",
       "IntegrityEvent",
       "InterviewTurn",
+      "PracticalAttempt",
       "PracticalSubmission",
       "AssessmentAnswer",
       "Assessment",

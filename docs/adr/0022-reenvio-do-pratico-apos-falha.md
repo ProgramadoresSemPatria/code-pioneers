@@ -12,6 +12,7 @@
 - Em qualquer outro status (`AWAITING_AI`, `IN_PROGRESS`, `COMPLETED`...) a resposta continua 409 `PRACTICAL_ALREADY_SUBMITTED`. A matrícula precisa estar ativa (`IN_PROGRESS` ou `ASSESSING`), como no retry.
 - Se a fila estiver fora do ar, o prático volta a `FAILED_AI` e o aluno pode reenviar (mesmo comportamento do primeiro envio).
 - O reenvio cai no throttle próprio de 5/min do envio do prático.
+- **Teto diário:** no máximo `PRACTICAL_DAILY_LIMIT` (5) envios por usuário a cada 24 h, somando primeiro envio, reenvios e `retry` do prático; o 6º recebe 429 `DAILY_LIMIT`. A contagem é no banco (tabela `PracticalAttempt`: `id`, `userId`, `assessmentId`, `createdAt`, índice `(userId, createdAt)`), uma linha por envio, gravada na mesma transação da mudança de status. A checagem acontece antes de consultar o GitHub e de enfileirar.
 
 ## Alternativas consideradas
 - **Trocar a URL no retry:** mistura duas operações (repetir a mesma correção e mudar a entrada), exige um corpo novo em `POST /assessments/:id/retry` e uma segunda validação no GitHub; o retry deixaria de ser idempotente.
@@ -19,5 +20,7 @@
 
 ## Consequências
 - O repositório anterior e o review que falhou não ficam guardados: só a submissão atual. Falhas de correção não geram nota, então não há nada a preservar.
-- Não há limite de reenvios além do throttle de 5/min e do fato de o aluno só reenviar quando a correção falhou; um aluno não consegue trocar o repositório de um prático que já está em correção ou concluído.
-- Nenhuma migration.
+- Os reenvios são limitados pelo teto diário (acima), pelo throttle de 5/min e pelo fato de o aluno só reenviar quando a correção falhou; um aluno não consegue trocar o repositório de um prático que já está em correção ou concluído.
+- Migration `20261212180000_practical_attempt` (tabela nova, reversível com `DROP TABLE`).
+- Um envio que falha ao enfileirar (503) já gravou a tentativa e conta no teto; a corrida entre duas requisições do mesmo aluno é contida pela condição de status, então o teto não estoura em paralelo.
+- Linhas de `PracticalAttempt` são só contadores; não guardam URL nem resultado.

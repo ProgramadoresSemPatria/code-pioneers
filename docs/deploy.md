@@ -44,6 +44,7 @@ Para conferir o build no seu computador: `docker build -f apps/api/Dockerfile .`
 | `JWT_SECRET`                                       |  ✓  |      | P08       | Sessão. Ver "API: sessão, cookie e IP do throttle".                                                                                                                                                        |
 | `COOKIE_SECURE`                                    |  ✓  |      | P08       | `true` em produção.                                                                                                                                                                                        |
 | `TRUST_PROXY`                                      |  ✓  |      | P08       | Número de proxies na frente da API.                                                                                                                                                                        |
+| `PROXY_SHARED_SECRET`                              |  ✓  |  ✓*  | #12       | Header secreto `x-proxy-auth` do proxy do web (ADR 0020). Obrigatória em produção (mín. 32 caracteres; `openssl rand -hex 32`); a api não sobe sem ela. *Na Vercel (web), mesmo valor, nunca `NEXT_PUBLIC_*`. |
 | `PUBLIC_WEB_URL`                                   |  ✓  |  ✓   | P24       | Links do certificado e QR code.                                                                                                                                                                            |
 | `VARIANT_SECRET`                                   |  ✓  |      | P24       | HMAC da seed da variante da prova.                                                                                                                                                                         |
 | `CERT_SIGNING_PRIVATE_KEY` · `CERT_SIGNING_KEY_ID` |  ✓  |      | P24       | Assinatura Ed25519 do certificado, feita no request da api (ADR 0010). Só a api tem a chave. Gere com `pnpm keys:generate`, na sua máquina.                                                                |
@@ -56,7 +57,8 @@ Não use no Railway: `DATABASE_URL_TEST` (só testes) nem `CONTENT_DIR` (a image
 ### Conferir o deploy
 
 ```bash
-curl -s "$API_URL/health"        # → {"ok":true}
+curl -s "$API_URL/health"        # → {"ok":true}  (/health é liberado sem o header)
+curl -s -o /dev/null -w '%{http_code}' "$API_URL/auth/me"   # → 403 (acesso direto, sem x-proxy-auth)
 ```
 
 Para o jobs, enfileire um `system.ping` **de dentro do Railway**, pela rede privada. Assim o Redis não precisa ficar exposto na internet:
@@ -72,7 +74,7 @@ No log do serviço `jobs` deve aparecer `job system.ping #<id> concluído: pong`
 
 - **Migrations e seed ainda não rodam no deploy:** isso entra na P24. O esqueleto não depende do banco para responder `/health`.
 - **OpenSSL na imagem (P24):** o `prisma generate` do build avisa que não achou o `libssl`. Hoje não afeta nada, porque as queries usam o `@prisma/adapter-pg`. Antes de rodar `prisma migrate deploy` dentro do container, instale o `openssl` na imagem.
-- **API exposta:** no esqueleto a `api` tem domínio público, e isso basta para `/health` e os stubs. **Antes de o auth (P08) chegar ao ambiente público**, resolva a issue #12 (M2): a API só deve ser alcançada pelo proxy do web (rede privada do Railway sem domínio público, ou header secreto do proxy).
+- **API exposta:** com `PROXY_SHARED_SECRET` definida (obrigatória em produção), a API recusa com 403 `PROXY_REQUIRED` toda requisição sem o header `x-proxy-auth` correto, exceto `GET /health`. O web na Vercel injeta o header no proxy (`proxy.ts`). Sem isso, com `TRUST_PROXY=1`, o `X-Forwarded-For` seria forjável por quem acessasse a API direto. Ver ADR 0020.
 - A imagem roda como o usuário `node`, com os arquivos só para leitura. O `.dockerignore` tira `.env*`, `*.pem`, `*.key` e `.npmrc` do contexto do build em qualquer pasta (`**/`). Mesmo assim, não deixe segredo dentro do repositório.
 
 ## Web (Vercel)

@@ -426,4 +426,58 @@ describe('POST /enrollments/:id/finalize (e2e)', () => {
     expect(persisted.status).toBe('ASSESSING');
     expect(persisted.finishedAt).toBeNull();
   });
+
+  it('caminho idempotente respeita o status gravado (FAILED → failed/null; APPROVED → passed) sem sobrescrever nada', async () => {
+    // Caso 1: matrícula gravada como FAILED mesmo se notas periféricas somassem >= 70
+    const s1 = await registerStudent();
+    const failedFinishedAt = new Date('2026-12-01T12:00:00.000Z');
+    const eFailed = await setupEnrollmentWithTracking(s1.user.id, [4, 4, 3]);
+    await createCompletedAssessment(eFailed.id, 'EXAM', 17);
+    await createCompletedAssessment(eFailed.id, 'PRACTICAL', 27);
+    await createCompletedAssessment(eFailed.id, 'INTERVIEW', 31);
+    await prisma.enrollment.update({
+      where: { id: eFailed.id },
+      data: { status: 'FAILED', shareEvidence: false, finishedAt: failedFinishedAt },
+    });
+
+    const resFailed = await call('post', `/enrollments/${eFailed.id}/finalize`, s1.cookie)
+      .send({ shareEvidence: true })
+      .expect(200);
+    const bodyFailed = finalizeResultSchema.parse(resFailed.body);
+    expect(bodyFailed.result).toBe('failed');
+    expect(bodyFailed.level).toBeNull();
+    expect(bodyFailed.release).toBeUndefined();
+    expect(createReleaseMock).not.toHaveBeenCalled();
+
+    const persistedFailed = await prisma.enrollment.findUniqueOrThrow({ where: { id: eFailed.id } });
+    expect(persistedFailed.status).toBe('FAILED');
+    expect(persistedFailed.shareEvidence).toBe(false);
+    expect(persistedFailed.finishedAt?.getTime()).toBe(failedFinishedAt.getTime());
+
+    // Caso 2: matrícula gravada como APPROVED mesmo se dado periférico divergisse abaixo do mínimo
+    const s2 = await registerStudent();
+    const approvedFinishedAt = new Date('2026-12-02T12:00:00.000Z');
+    const eApproved = await setupEnrollmentWithTracking(s2.user.id, [4, 4, 3]);
+    await createCompletedAssessment(eApproved.id, 'EXAM', 18);
+    await createCompletedAssessment(eApproved.id, 'PRACTICAL', 26);
+    await createCompletedAssessment(eApproved.id, 'INTERVIEW', 17);
+    await prisma.enrollment.update({
+      where: { id: eApproved.id },
+      data: { status: 'APPROVED', shareEvidence: true, finishedAt: approvedFinishedAt },
+    });
+
+    const resApproved = await call('post', `/enrollments/${eApproved.id}/finalize`, s2.cookie)
+      .send({ shareEvidence: false })
+      .expect(200);
+    const bodyApproved = finalizeResultSchema.parse(resApproved.body);
+    expect(bodyApproved.result).toBe('passed');
+    expect(bodyApproved.level).toBe('approved');
+    expect(bodyApproved.release).toBeUndefined();
+    expect(createReleaseMock).not.toHaveBeenCalled();
+
+    const persistedApproved = await prisma.enrollment.findUniqueOrThrow({ where: { id: eApproved.id } });
+    expect(persistedApproved.status).toBe('APPROVED');
+    expect(persistedApproved.shareEvidence).toBe(true);
+    expect(persistedApproved.finishedAt?.getTime()).toBe(approvedFinishedAt.getTime());
+  });
 });

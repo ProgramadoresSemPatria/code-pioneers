@@ -4,6 +4,16 @@ import { resolveApiUrl } from './src/lib/api-proxy';
 // Só valida no boot/build (falha rápida); o encaminhamento para a API é feito no proxy.ts (ADR 0020).
 resolveApiUrl(process.env.API_URL);
 
+// Em produção na Vercel o segredo do proxy é obrigatório (sem ele a API responde 403 a tudo). Nunca imprime o valor.
+if (
+  process.env.VERCEL_ENV === 'production' &&
+  (process.env.PROXY_SHARED_SECRET ?? '').trim().length < 32
+) {
+  throw new Error(
+    'PROXY_SHARED_SECRET ausente ou curto (mínimo 32 caracteres) em produção (ADR 0020).',
+  );
+}
+
 // A CSP fica no proxy (nonce por request, ADR 0018); aqui só os cabeçalhos estáticos.
 // Permissions-Policy não restringe fullscreen/encrypted-media/picture-in-picture: o iframe do YouTube os recebe via `allow=`.
 const securityHeaders = [

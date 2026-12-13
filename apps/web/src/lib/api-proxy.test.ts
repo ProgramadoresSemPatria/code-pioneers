@@ -73,6 +73,65 @@ describe('buildApiHeaders', () => {
   });
 });
 
+describe('buildApiHeaders: IP do cliente', () => {
+  const S = 's3gredo-com-mais-de-32-caracteres-xx';
+  it('remove os headers de IP do cliente', () => {
+    const h = buildApiHeaders(
+      new Headers({
+        'x-forwarded-for': '1.1.1.1',
+        forwarded: 'for=1.1.1.1',
+        'x-real-ip': '2.2.2.2',
+      }),
+      S,
+    );
+    expect(h.has('x-forwarded-for')).toBe(false);
+    expect(h.has('forwarded')).toBe(false);
+    expect(h.has('x-real-ip')).toBe(false);
+  });
+  it('x-client-ip vindo do cliente nunca passa', () => {
+    expect(buildApiHeaders(new Headers({ 'x-client-ip': '9.9.9.9' }), S).has('x-client-ip')).toBe(
+      false,
+    );
+    const h = buildApiHeaders(new Headers({ 'x-client-ip': '9.9.9.9', 'x-real-ip': '2.2.2.2' }), S);
+    expect(h.get('x-client-ip')).toBe('2.2.2.2');
+  });
+  it('x-client-ip = x-real-ip da Vercel (tem precedência sobre XFF)', () => {
+    const h = buildApiHeaders(
+      new Headers({ 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '1.1.1.1' }),
+      S,
+    );
+    expect(h.get('x-client-ip')).toBe('203.0.113.7');
+  });
+  it('fallback: primeiro valor do x-forwarded-for', () => {
+    const h = buildApiHeaders(new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' }), S);
+    expect(h.get('x-client-ip')).toBe('203.0.113.7');
+  });
+  it('aceita IPv6', () => {
+    expect(buildApiHeaders(new Headers({ 'x-real-ip': '2001:db8::1' }), S).get('x-client-ip')).toBe(
+      '2001:db8::1',
+    );
+  });
+  it.each([
+    'abc',
+    '999.1.1.1',
+    '1.1.1',
+    '1.1.1.1:80',
+    '[::1]',
+    'fe80::1%eth0',
+    '1.1.1.1 evil',
+    ':::',
+  ])('IP inválido (%s) é descartado', (bad) => {
+    const h = buildApiHeaders(new Headers({ 'x-real-ip': bad }), S);
+    expect(h.has('x-client-ip')).toBe(false);
+    expect(h.has('x-real-ip')).toBe(false);
+  });
+  it('sem segredo não envia x-client-ip', () => {
+    const h = buildApiHeaders(new Headers({ 'x-real-ip': '203.0.113.7' }), undefined);
+    expect(h.has('x-client-ip')).toBe(false);
+    expect(h.has('x-real-ip')).toBe(false);
+  });
+});
+
 describe('resolveApiUrl', () => {
   it('padrão, trim e barras finais', () => {
     expect(resolveApiUrl(undefined)).toBe('http://localhost:4000');

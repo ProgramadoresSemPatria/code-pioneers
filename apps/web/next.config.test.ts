@@ -58,3 +58,27 @@ it('a mensagem de erro da API_URL não ecoa o valor informado', async () => {
   expect(msg).not.toContain('segredo-123');
   expect(msg).not.toContain('interno.corp');
 });
+
+it('em produção na Vercel, PROXY_SHARED_SECRET vazio ou curto derruba o build sem ecoar o valor', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production');
+  for (const bad of ['', '   ', 'curto-segredo-123']) {
+    vi.resetModules();
+    vi.stubEnv('PROXY_SHARED_SECRET', bad);
+    const msg = await import('./next.config').then(
+      () => '',
+      (e: Error) => e.message,
+    );
+    expect(msg).toContain('PROXY_SHARED_SECRET');
+    if (bad.trim()) expect(msg).not.toContain(bad);
+  }
+});
+
+it('em produção na Vercel, segredo com 32+ caracteres passa; fora de produção não exige', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('PROXY_SHARED_SECRET', ' '.concat('a'.repeat(32), ' '));
+  await expect(import('./next.config')).resolves.toBeDefined();
+  vi.resetModules();
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  vi.stubEnv('PROXY_SHARED_SECRET', '');
+  await expect(import('./next.config')).resolves.toBeDefined();
+});

@@ -68,11 +68,45 @@ export function isApiPath(pathname: string): boolean {
   );
 }
 
-/** Cópia dos headers do cliente sem `x-proxy-auth` forjado, com o segredo do servidor quando definido. */
+const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+
+/** IPv4 ou IPv6 simples (sem zona, sem porta, sem colchetes). Qualquer outra coisa é inválida. */
+export function parseClientIp(raw: string | null | undefined): string | null {
+  const v = raw?.trim();
+  if (!v || v.length > 45) return null;
+  if (IPV4.test(v)) return v;
+  if (!v.includes(':') || !/^[0-9a-fA-F:.]+$/.test(v)) return null;
+  try {
+    new URL(`http://[${v}]/`);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+// Headers de IP que o cliente pode forjar: nunca seguem para a API.
+const CLIENT_IP_HEADERS = ['x-forwarded-for', 'forwarded', 'x-real-ip', 'x-client-ip'];
+
+/**
+ * Cópia dos headers do cliente sem `x-proxy-auth` forjado, com o segredo do servidor quando definido.
+ *
+ * IP do cliente: lido ANTES de apagar os headers e reenviado só em `x-client-ip`. Fonte: `x-real-ip`,
+ * que a Vercel define e sobrescreve (o valor do cliente não passa); fallback: primeiro valor de
+ * `x-forwarded-for`, também da Vercel. ISSO DEPENDE de a Vercel sobrescrever esses headers: fora dela,
+ * quem hospeda precisa garantir o mesmo, ou o IP pode ser forjado. `NextRequest.ip` não existe mais
+ * no Next 16 e `@vercel/functions` não está instalado. Sem segredo, a API ignora `x-client-ip`: não enviamos.
+ */
 export function buildApiHeaders(incoming: Headers, secret: string | undefined): Headers {
+  const ip = parseClientIp(
+    incoming.get('x-real-ip') ?? incoming.get('x-forwarded-for')?.split(',')[0],
+  );
   const headers = new Headers(incoming);
   headers.delete(PROXY_HEADER);
+  for (const h of CLIENT_IP_HEADERS) headers.delete(h);
   const s = secret?.trim();
-  if (s) headers.set(PROXY_HEADER, s);
+  if (s) {
+    headers.set(PROXY_HEADER, s);
+    if (ip) headers.set('x-client-ip', ip);
+  }
   return headers;
 }

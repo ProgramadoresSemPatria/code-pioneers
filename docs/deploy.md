@@ -58,7 +58,7 @@ Não use no Railway: `DATABASE_URL_TEST` (só testes) nem `CONTENT_DIR` (a image
 
 ### Migrations e seed
 
-A cada deploy da `api`, o Railway roda o **pré-deploy** (`deploy.preDeployCommand` do `railway.json`, que chama `pnpm predeploy`) antes de trocar a versão no ar:
+A cada deploy da `api`, o Railway roda o **pré-deploy** (`deploy.preDeployCommand` do `railway.json`, que chama `pnpm release`) antes de trocar a versão no ar:
 
 1. `pnpm exec prisma migrate deploy` aplica as migrations pendentes;
 2. `pnpm seed:prod` (`node dist/main-seed.js`, o seed compilado no build) sincroniza as trilhas de `content/` com o banco e cria o admin se `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` existirem.

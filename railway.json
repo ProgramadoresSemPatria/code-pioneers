@@ -16,7 +16,7 @@
     ]
   },
   "deploy": {
-    "preDeployCommand": "pnpm predeploy",
+    "preDeployCommand": "pnpm release",
     "startCommand": "pnpm start",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 60,

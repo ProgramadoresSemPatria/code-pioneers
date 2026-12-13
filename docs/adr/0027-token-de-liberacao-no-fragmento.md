@@ -25,7 +25,7 @@ O token é de uso único e só vale com o código, mas não precisa circular por
 - **Entregar só o código, sem link:** piora a usabilidade e muda o modelo da ADR 0010.
 
 ## Consequências
-- O token não chega a logs, `?next=` nem `Referer`. Ele fica no histórico do navegador até o `replaceState` e, se houver login, no `sessionStorage` da aba até ser consumido.
+- O token não chega a logs, `?next=` nem `Referer`. O `replaceState` só troca a entrada da aba: o histórico global do navegador pode manter a URL com o fragmento (risco aceito: o token sozinho não serve sem o código de liberação). Se houver login, o token fica no `sessionStorage` da aba por até 15 minutos ou até ser consumido; o logout o apaga, e o web também ouve `hashchange` na página.
 - Um link com fragmento só funciona com JavaScript ligado (a leitura é no cliente).
 - A ADR 0010 continua valendo, exceto o formato do link.
 - O web precisa da página `/certificado/liberar`, da remoção da rota `[token]` e do fluxo pelo `sessionStorage` (parte do frontend deste PR).

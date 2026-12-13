@@ -1,15 +1,12 @@
 import { Module } from '@nestjs/common';
-import { AI_QUEUE, BullAiQueue } from '../jobs/ai-queue';
 import { AssessmentsController } from './assessments.controller';
+import { ExamService } from './exam.service';
 import { GithubClient } from './github.client';
 import { PracticalService } from './practical.service';
 
 @Module({
   controllers: [AssessmentsController],
-  providers: [
-    PracticalService,
-    { provide: GithubClient, useFactory: () => new GithubClient() },
-    { provide: AI_QUEUE, useClass: BullAiQueue },
-  ],
+  providers: [ExamService, PracticalService, { provide: GithubClient, useFactory: () => new GithubClient() }],
+  exports: [ExamService],
 })
 export class AssessmentsModule {}

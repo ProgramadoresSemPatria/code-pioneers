@@ -102,7 +102,12 @@ export function missingSections(markdown: string, required: readonly string[]): 
   return required.filter((title) => !found.has(title));
 }
 
+/** Conteúdo da seção "## title" (vazio se não existir). Cabeçalhos dentro de cercas não contam. */
+export function lessonSection(markdown: string, title: string): string {
+  return parseSections(markdown).get(title) ?? '';
+}
+
 /** Conteúdo da seção "Resumo para a IA" (vazio se não existir). */
 export function lessonSummary(markdown: string): string {
-  return parseSections(markdown).get('Resumo para a IA') ?? '';
+  return lessonSection(markdown, 'Resumo para a IA');
 }

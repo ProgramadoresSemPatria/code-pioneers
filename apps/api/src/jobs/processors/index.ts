@@ -1,20 +1,29 @@
 import type { JobMap, JobName } from '@cp/shared/queues';
 import { NotImplementedError } from '../../common/not-implemented.error';
+import { createComprehensionProcessor, type ComprehensionDeps } from './comprehension';
 import { createPracticalReview, type PracticalReviewDeps } from './practical-review';
 
-/** `lastAttempt`: o worker diz se é a última tentativa da fila (só nela a falha vira FAILED_AI). */
 export type Processors = {
-  [K in JobName]: (data: JobMap[K], opts?: { lastAttempt?: boolean }) => Promise<void>;
+  [K in JobName]: (data: JobMap[K]) => Promise<void>;
 };
 
 const notImplemented = (task: string) => (): Promise<void> =>
   Promise.reject(new NotImplementedError(task));
 
-/** Mapa nome do job -> processor. Cada dono troca o seu stub; a forma do mapa não muda. */
-export function createProcessors(deps: PracticalReviewDeps): Processors {
+/** Mapa nome do job -> processor com stubs (testes e quem ainda não injeta dependências). */
+export const processors: Processors = {
+  'comprehension.evaluate': notImplemented('T11'),
+  'practical.review': notImplemented('T13'),
+  'interview.advance': notImplemented('T14'),
+};
+
+export type ProcessorDeps = ComprehensionDeps & PracticalReviewDeps;
+
+/** Mapa de produção: o que já tem processor real entra aqui; o resto continua stub. */
+export function createProcessors(deps: ProcessorDeps): Processors {
   return {
-    'comprehension.evaluate': notImplemented('T11'),
+    ...processors,
+    'comprehension.evaluate': createComprehensionProcessor(deps),
     'practical.review': createPracticalReview(deps),
-    'interview.advance': notImplemented('T14'),
   };
 }

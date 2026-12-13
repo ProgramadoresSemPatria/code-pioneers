@@ -1,11 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { practicalReviewSchema } from '@cp/shared/ai-schemas/practical';
-import type { AssessmentView } from '@cp/shared/dto/assessment';
 import type { JobName } from '@cp/shared/queues';
 import { parseGithubUrl } from '@cp/shared/repo';
 import { assertTransition } from '@cp/shared/transitions';
 import { AppError } from '../common/errors';
-import { AI_QUEUE, type AiJobQueue } from '../jobs/ai-queue';
+import { AiQueueService } from '../common/queues.module';
 import { Prisma, type EnrollmentStatus } from '@prisma/client';
 import { PrismaClient } from '../prisma/prisma';
 import { GithubClient, GithubError } from './github.client';
@@ -31,7 +29,7 @@ export class PracticalService {
   constructor(
     @Inject(PrismaClient) private readonly prisma: PrismaClient,
     @Inject(GithubClient) private readonly github: GithubClient,
-    @Inject(AI_QUEUE) private readonly queue: AiJobQueue,
+    @Inject(AiQueueService) private readonly queue: AiQueueService,
   ) {}
 
   async submit(userId: string, repoUrl: string): Promise<{ assessmentId: string }> {
@@ -103,22 +101,6 @@ export class PracticalService {
     return { assessmentId: a.id };
   }
 
-  async view(userId: string, assessmentId: string): Promise<AssessmentView> {
-    const a = await this.owned(userId, assessmentId);
-    const done = a.status === 'COMPLETED';
-    const review = done ? practicalReviewSchema.safeParse(a.practicalSubmission?.aiReview) : null;
-    return {
-      id: a.id,
-      type: a.type,
-      status: a.status,
-      score: done ? a.score : null,
-      maxScore: a.maxScore,
-      ...(review?.success
-        ? { review: { rubric: review.data.rubric, comments: review.data.comments, skills: review.data.skills } }
-        : {}),
-    };
-  }
-
   /** Avaliação do próprio aluno; de outro aluno ou inexistente → 404 (sem revelar qual). */
   private async owned(userId: string, id: string, activeOnly = false) {
     const a = await this.prisma.assessment.findFirst({
@@ -140,7 +122,7 @@ export class PracticalService {
   /** Se a fila cair, o aluno não pode ficar preso em AWAITING_AI: volta para FAILED_AI e pode tentar de novo. */
   private async enqueueOrFail(assessmentId: string, job: JobName): Promise<void> {
     try {
-      await this.queue.add(job, { assessmentId });
+      await this.queue.enqueue(job, { assessmentId });
     } catch {
       assertTransition('assessment', 'AWAITING_AI', 'FAILED_AI');
       await this.prisma.assessment.updateMany({

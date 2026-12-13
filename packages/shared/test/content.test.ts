@@ -4,6 +4,7 @@ import {
   LESSON_SECTIONS,
   RUBRIC_SECTIONS,
   difficultySchema,
+  lessonSection,
   lessonSummary,
   missingSections,
   questionFileSchema,
@@ -71,6 +72,20 @@ describe('lessonSummary', () => {
   it('vai até o fim quando é a última seção e devolve vazio se não existe', () => {
     expect(lessonSummary('## Resumo para a IA\nFim\n')).toBe('Fim');
     expect(lessonSummary('## Objetivo\nA')).toBe('');
+  });
+});
+
+describe('lessonSection', () => {
+  const md = '## Objetivo\nA\n\n## Explique com suas palavras\nPergunta 1\nPergunta 2\n\n## Resumo para a IA\nR';
+
+  it('devolve o conteúdo da seção pedida, sem as vizinhas', () => {
+    expect(lessonSection(md, 'Explique com suas palavras')).toBe('Pergunta 1\nPergunta 2');
+    expect(lessonSection(md, 'Objetivo')).toBe('A');
+  });
+
+  it('devolve vazio se a seção não existe e ignora cabeçalhos dentro de cercas', () => {
+    expect(lessonSection(md, 'Inexistente')).toBe('');
+    expect(lessonSection('## A\n```\n## B\nx\n```\n', 'B')).toBe('');
   });
 });
 

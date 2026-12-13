@@ -1,22 +1,48 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, UseGuards, NotImplementedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  NotImplementedException,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
-import type { AssessmentView } from '@cp/shared/dto/assessment';
-import { type AuthUser, CurrentUser } from '../common/auth/auth-user';
+import {
+  examSubmitSchema,
+  type AssessmentView,
+  type ExamStartResponse,
+  type ExamSubmitResult,
+} from '@cp/shared/dto/assessment';
+import { CurrentUser, type AuthUser } from '../common/auth/auth-user';
 import { JwtGuard } from '../common/auth/jwt.guard';
+import { AppError } from '../common/errors';
+import { THROTTLE_TTL_MS } from '../common/throttle.module';
 import { ZodPipe } from '../common/zod.pipe';
+import { ExamService } from './exam.service';
 import { PracticalService } from './practical.service';
 
 // Só o formato do corpo: a URL em si é conferida pelo service (inválida → 422 REPO_INVALID, não 400).
 const practicalBodySchema = z.strictObject({ repoUrl: z.string().max(300) });
 
-/** Prático, retry e consulta (T13) são reais; as demais rotas seguem stub (501) até a T12 e a T14. */
+/** Prova, prático, retry e consulta são reais; a entrevista segue stub (501) até a T14. */
 @Controller('assessments')
+@UseGuards(ThrottlerGuard)
+@Throttle({ default: { limit: 60, ttl: THROTTLE_TTL_MS } })
 export class AssessmentsController {
-  constructor(@Inject(PracticalService) private readonly practical: PracticalService) {}
+  constructor(
+    @Inject(ExamService) private readonly exam: ExamService,
+    @Inject(PracticalService) private readonly practical: PracticalService,
+  ) {}
 
   @Post('exam/start')
-  startExam(): never {
-    throw new NotImplementedException();
+  @HttpCode(200)
+  @UseGuards(JwtGuard)
+  startExam(@CurrentUser() user: AuthUser): Promise<ExamStartResponse> {
+    return this.exam.startExam(user.id);
   }
 
   @Post('practical')
@@ -40,8 +66,21 @@ export class AssessmentsController {
   }
 
   @Post(':id/submit')
-  submitExam(): never {
-    throw new NotImplementedException();
+  @HttpCode(200)
+  @UseGuards(JwtGuard)
+  submitExam(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthUser,
+  ): Promise<ExamSubmitResult> {
+    const parsed = examSubmitSchema.safeParse(body);
+    if (!parsed.success) {
+      const fields = [
+        ...new Set(parsed.error.issues.map((i) => i.path.map(String).join('.') || '(corpo)')),
+      ];
+      throw new AppError(422, 'UNPROCESSABLE', `Dados inválidos: ${fields.join(', ')}.`);
+    }
+    return this.exam.submitExam(user.id, id, parsed.data);
   }
 
   @Post(':id/retry')
@@ -53,7 +92,7 @@ export class AssessmentsController {
 
   @Get(':id')
   @UseGuards(JwtGuard)
-  view(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<AssessmentView> {
-    return this.practical.view(user.id, id);
+  view(@Param('id') id: string, @CurrentUser() user: AuthUser): Promise<AssessmentView> {
+    return this.exam.getAssessmentView(user.id, id);
   }
 }

@@ -7,7 +7,7 @@ import { apiErrorSchema, registerResponseSchema } from '@cp/shared/dto/auth';
 import { AppModule } from '../src/app.module';
 import { GithubClient, GithubError } from '../src/assessments/github.client';
 import { configureApp } from '../src/common/configure-app';
-import { AI_QUEUE } from '../src/jobs/ai-queue';
+import { AiQueueService } from '../src/common/queues.module';
 import {
   createCompletedAssessment,
   createEnrollment,
@@ -24,10 +24,10 @@ type Job = { name: string; data: { assessmentId: string } };
 const jobs: Job[] = [];
 let queueDown = false;
 const fakeQueue = {
-  add(name: string, data: { assessmentId: string }) {
+  enqueue(name: string, data: { assessmentId: string }) {
     if (queueDown) return Promise.reject(new Error('redis fora'));
     jobs.push({ name, data });
-    return Promise.resolve();
+    return Promise.resolve({});
   },
 };
 
@@ -51,7 +51,7 @@ describe('desafio prático (e2e)', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(AI_QUEUE)
+      .overrideProvider(AiQueueService)
       .useValue(fakeQueue)
       .overrideProvider(GithubClient)
       .useValue(fakeGithub)
@@ -320,11 +320,14 @@ describe('desafio prático (e2e)', () => {
       expect(JSON.stringify(done.body)).not.toContain('decisionPoints');
     });
 
-    it('prático antigo sem aiReview válido (fixture da P12) responde sem review', async () => {
+    it('prático antigo (fixture da P12, comments em string) responde com review normalizado e sem decisionPoints', async () => {
       const { cookie, enrollment } = await student();
       const a = await createPracticalWithReview(enrollment.id);
       const res = await call('get', `/assessments/${a.id}`, cookie).expect(200);
-      expect((res.body as { review?: unknown }).review).toBeUndefined();
+      expect((res.body as { review?: { comments: string[] } }).review?.comments).toEqual([
+        'Boa estrutura e separação de camadas.',
+      ]);
+      expect(JSON.stringify(res.body)).not.toContain('decisionPoints');
     });
   });
 });

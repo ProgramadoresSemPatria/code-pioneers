@@ -103,6 +103,56 @@ export async function createEnrollment(
   };
 }
 
+export type TestTrailWithModules = {
+  trailId: string;
+  fundamentosId: string;
+  nivel1Id: string;
+  fundamentosLessonIds: string[];
+  nivel1LessonIds: string[];
+};
+
+/** Fundamentos (3 aulas, position 1) e Nível 1 (position 2, exige Fundamentos com média ≥ 3, 1 aula). */
+export async function createTrailWithModules(slug: TrailSlug): Promise<TestTrailWithModules> {
+  const prisma = getTestPrisma();
+  const trail = await ensureTrail(slug);
+  const lesson = (key: string, position: number) => ({
+    key: `${slug}-${key}`,
+    title: `Aula ${key}`,
+    type: 'TEXT' as const,
+    durationSec: 600,
+    position,
+  });
+  const fundamentos = await prisma.module.create({
+    data: {
+      key: `${slug}-fundamentos`,
+      trailId: trail.id,
+      title: 'Fundamentos',
+      position: 1,
+      lessons: { create: [lesson('fund-1', 1), lesson('fund-2', 2), lesson('fund-3', 3)] },
+    },
+    include: { lessons: { orderBy: { position: 'asc' }, select: { id: true } } },
+  });
+  const nivel1 = await prisma.module.create({
+    data: {
+      key: `${slug}-nivel-1`,
+      trailId: trail.id,
+      title: 'Nível 1',
+      position: 2,
+      unlockRequiresModuleId: fundamentos.id,
+      unlockMinScore: 3,
+      lessons: { create: [lesson('n1-1', 1)] },
+    },
+    include: { lessons: { orderBy: { position: 'asc' }, select: { id: true } } },
+  });
+  return {
+    trailId: trail.id,
+    fundamentosId: fundamentos.id,
+    nivel1Id: nivel1.id,
+    fundamentosLessonIds: fundamentos.lessons.map((l) => l.id),
+    nivel1LessonIds: nivel1.lessons.map((l) => l.id),
+  };
+}
+
 /** Conclui todas as aulas e grava checagens `DONE` com `aiLevel = avgLevel`. */
 export async function completeAllLessons(enrollmentId: string, avgLevel = 4): Promise<void> {
   const prisma = getTestPrisma();

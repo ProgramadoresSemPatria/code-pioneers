@@ -9,7 +9,6 @@ import { GithubClient } from '../../assessments/github.client';
 import type { ContentService } from '../../content/content.service';
 import type { PrismaClient } from '../../prisma/prisma';
 import type { AiService } from '../ai/ai.service';
-import { PRACTICAL_REVIEW_V1 } from '../ai/prompts/practical-review.v1';
 
 export interface PracticalReviewDeps {
   prisma: PrismaClient;
@@ -25,22 +24,21 @@ const MAX_TOTAL_BYTES = 80_000;
 
 const logger = new Logger('practical-review');
 
-/** O conteúdo do aluno nunca pode fechar o bloco de dados nem abrir outro. */
+/** O conteúdo do aluno nunca pode fechar um bloco `<file>` nem abrir outro. O `<student_submission>` é do `AiService`. */
 function neutralize(text: string): string {
-  return text.replaceAll(/<(\/?)(student_submission|file)\b/gi, '&lt;$1$2');
+  return text.replaceAll(/<(\/?)(file)\b/gi, '&lt;$1$2');
 }
 
 export function buildSubmission(files: { path: string; content: string }[]): string {
-  const body = files
+  return files
     .map((f) => `<file path=${neutralize(JSON.stringify(f.path))}>\n${neutralize(f.content)}\n</file>`)
     .join('\n');
-  return `<student_submission>\n${body}\n</student_submission>`;
 }
 
 /**
  * `practical.review`: lê o repositório pelo `commitSha`, pede o review à IA e grava a nota.
- * `lastAttempt` (padrão true) diz se é a última tentativa da fila: só nela a falha vira FAILED_AI,
- * senão o erro sobe e a fila tenta de novo. Nunca grava nota parcial. Idempotente.
+ * Falha sobe para a fila tentar de novo; na última tentativa o worker grava FAILED_AI (`markFailedAi`).
+ * Nunca grava nota parcial. Idempotente.
  */
 export function createPracticalReview(deps: PracticalReviewDeps) {
   const { prisma } = deps;
@@ -53,7 +51,7 @@ export function createPracticalReview(deps: PracticalReviewDeps) {
         type: true,
         status: true,
         practicalSubmission: { select: { repoUrl: true, commitSha: true } },
-        enrollment: { select: { trail: { select: { slug: true } } } },
+        enrollment: { select: { trail: { select: { slug: true, name: true } } } },
       },
     });
     // já concluído (job repetido), em outro estado ou de outro tipo: nada a fazer
@@ -80,7 +78,7 @@ export function createPracticalReview(deps: PracticalReviewDeps) {
     const { data, model, rubricVersion } = await deps.ai.run(
       'practical-review',
       {
-        system: { instructions: PRACTICAL_REVIEW_V1, challenge: challenge.desafio, rubric: challenge.rubrica },
+        system: { trailName: a.enrollment.trail.name, challenge: challenge.desafio, rubric: challenge.rubrica },
         submission: buildSubmission(files),
       },
       practicalReviewSchema,
@@ -108,21 +106,12 @@ export function createPracticalReview(deps: PracticalReviewDeps) {
     });
   }
 
-  async function markFailed(assessmentId: string): Promise<void> {
-    assertTransition('assessment', 'AWAITING_AI', 'FAILED_AI');
-    await prisma.assessment.updateMany({
-      where: { id: assessmentId, status: 'AWAITING_AI' },
-      data: { status: 'FAILED_AI' },
-    });
-  }
-
-  return async (data: JobMap['practical.review'], opts: { lastAttempt?: boolean } = {}): Promise<void> => {
+  return async (data: JobMap['practical.review']): Promise<void> => {
     try {
       await review(data.assessmentId);
     } catch (e) {
       // só o tipo do erro vai para o log: nada de conteúdo do repositório, token ou resposta da IA
       logger.error(`falha no review do assessment ${data.assessmentId}: ${e instanceof Error ? e.name : 'erro'}`);
-      if (opts.lastAttempt ?? true) await markFailed(data.assessmentId);
       throw e;
     }
   };

@@ -110,7 +110,7 @@ function fail(message: string): never {
 
 /** Resposta que não é 200 (inclusive 3xx): solta o socket antes de falhar. */
 async function reject(res: Response): Promise<never> {
-  await res.body?.cancel();
+  await res.body?.cancel().catch(() => undefined);
   return fail(`GitHub respondeu ${res.status}`);
 }
 

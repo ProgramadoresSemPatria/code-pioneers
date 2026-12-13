@@ -15,9 +15,10 @@ it('não define rewrites (o encaminhamento da API vive no proxy.ts)', async () =
 it('headers() aplica os 4 cabeçalhos de segurança em /:path* e não duplica a CSP', async () => {
   const { default: cfg } = await import('./next.config');
   const rules = await cfg.headers!();
-  expect(rules).toHaveLength(1);
-  expect(rules[0]?.source).toBe('/:path*');
-  const h = Object.fromEntries(rules[0]!.headers.map((x) => [x.key, x.value]));
+  // Regras conferidas pelo nome (source), não pela contagem: uma regra a mais ou a menos ainda falha aqui.
+  expect(rules.map((r) => r.source)).toEqual(['/:path*', '/certificado/liberar/:path*']);
+  const global = rules.find((r) => r.source === '/:path*');
+  const h = Object.fromEntries(global!.headers.map((x) => [x.key, x.value]));
   expect(h).toEqual({
     'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
     'X-Content-Type-Options': 'nosniff',
@@ -81,4 +82,13 @@ it('em produção na Vercel, segredo com 32+ caracteres passa; fora de produçã
   vi.stubEnv('VERCEL_ENV', 'preview');
   vi.stubEnv('PROXY_SHARED_SECRET', '');
   await expect(import('./next.config')).resolves.toBeDefined();
+});
+
+it('/certificado/liberar/:path* vem depois da global e define no-referrer + noindex', async () => {
+  const { default: cfg } = await import('./next.config');
+  const rules = await cfg.headers!();
+  expect(rules[0]?.source).toBe('/:path*');
+  expect(rules[1]?.source).toBe('/certificado/liberar/:path*');
+  const h = Object.fromEntries(rules[1]!.headers.map((x) => [x.key, x.value]));
+  expect(h).toEqual({ 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' });
 });

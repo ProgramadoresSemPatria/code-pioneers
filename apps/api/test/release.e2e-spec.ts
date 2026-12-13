@@ -201,6 +201,25 @@ describe('liberação e emissão do certificado (e2e)', () => {
     expect(Buffer.compare(pdf1, pdf2)).toBe(0);
   });
 
+  it('422 INVALID_RELEASE_CODE informa remainingAttempts (4 ... 1) e o 5º erro bloqueia sem details', async () => {
+    const { cookie, enrollment } = await createApprovedStudent();
+    const relRes = await call('post', `/enrollments/${enrollment.id}/release`, cookie).expect(201);
+    const token = tokenFromUrl(releaseViewSchema.parse(relRes.body).url);
+
+    for (const remaining of [4, 3, 2, 1]) {
+      const res = await call('post', '/certificates/release', cookie)
+        .send({ token, code: '0000-0000-0000' })
+        .expect(422);
+      expect(apiErrorSchema.parse(res.body).error.details).toEqual({ remainingAttempts: remaining });
+    }
+
+    const fifth = await call('post', '/certificates/release', cookie)
+      .send({ token, code: '0000-0000-0000' })
+      .expect(410);
+    expect(errorCode(fifth)).toBe('RELEASE_LOCKED');
+    expect((fifth.body as { error: Record<string, unknown> }).error).not.toHaveProperty('details');
+  });
+
   it('código errado → 422 e attempts + 1; na 5ª tentativa errada → 410 RELEASE_LOCKED mesmo com o código certo', async () => {
     const { cookie, enrollment } = await createApprovedStudent();
     const relRes = await call('post', `/enrollments/${enrollment.id}/release`, cookie).expect(201);

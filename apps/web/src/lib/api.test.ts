@@ -106,3 +106,29 @@ describe('api()', () => {
     await expect(api('/x')).resolves.toBeUndefined();
   });
 });
+
+describe('api() com details no erro', () => {
+  it('repassa details (remainingAttempts) para o ApiErrorWeb', async () => {
+    fetchMock.mockResolvedValue(
+      json(
+        { error: { code: 'INVALID_RELEASE_CODE', message: 'x', details: { remainingAttempts: 3 } } },
+        422,
+      ),
+    );
+    const err = await fail(api('/certificates/release', { method: 'POST', body: '{}' }));
+    expect(err.code).toBe('INVALID_RELEASE_CODE');
+    expect(err.details).toEqual({ remainingAttempts: 3 });
+  });
+
+  it('sem details na resposta, details fica indefinido', async () => {
+    fetchMock.mockResolvedValue(json({ error: { code: 'EMAIL_TAKEN', message: 'x' } }, 409));
+    const err = await fail(api('/auth/register'));
+    expect(err.details).toBeUndefined();
+  });
+
+  it('o construtor aceita details como 4º argumento', () => {
+    expect(new ApiErrorWeb('X', 422, 'm', { remainingAttempts: 1 }).details).toEqual({
+      remainingAttempts: 1,
+    });
+  });
+});

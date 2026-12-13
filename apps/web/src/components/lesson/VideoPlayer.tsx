@@ -171,6 +171,7 @@ function Player({
           onLoad={listen}
           allow="encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="strict-origin-when-cross-origin"
           className="size-full border-0"
         />

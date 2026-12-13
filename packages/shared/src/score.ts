@@ -17,6 +17,10 @@ export const STAGE_MIN = Object.freeze({
   tracking: 7.5,
 } as const satisfies Record<Stage, number>);
 
+export const MAX_TOTAL = 100;
+export const PASS_SCORE = 70;
+export const DISTINCTION_SCORE = 85;
+
 export const scoreBreakdownSchema = z.strictObject({
   exam: z.number().min(0).max(STAGE_MAX.exam),
   practical: z.number().min(0).max(STAGE_MAX.practical),
@@ -81,7 +85,7 @@ export function computeFinalScore(b: ScoreBreakdown): {
   const total = round1(stageSchema.options.reduce((sum, s) => sum + b[s], 0));
   const failedStages = stageSchema.options.filter((s) => b[s] < STAGE_MIN[s]);
   const level =
-    failedStages.length > 0 ? null : total >= 85 ? 'distinction' : total >= 70 ? 'approved' : null;
+    failedStages.length > 0 ? null : total >= DISTINCTION_SCORE ? 'distinction' : total >= PASS_SCORE ? 'approved' : null;
   return { total, level, failedStages };
 }
 

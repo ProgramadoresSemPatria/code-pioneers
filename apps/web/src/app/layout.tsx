@@ -17,6 +17,9 @@ const jakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+// A CSP usa nonce por request (ADR 0018): nenhuma página pode ser pré-renderizada no build.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Code Pioneers',
   description:

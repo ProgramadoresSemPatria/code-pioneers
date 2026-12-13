@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { ORIGEM } from './fixtures/resultado';
 
 const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 const CODIGO = 'MNPQ-RSTV-WXYZ';
 
 async function comSessao(page: Page) {
-  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: ORIGEM }]);
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 200, json: user }));
 }
 
@@ -23,7 +24,7 @@ test('mostra nome e e-mail', async ({ page }) => {
 });
 
 test('sessão expirada (401 em /auth/me) volta ao login', async ({ page }) => {
-  await page.context().addCookies([{ name: 'cp_session', value: 'velho', url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'cp_session', value: 'velho', url: ORIGEM }]);
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }),
   );

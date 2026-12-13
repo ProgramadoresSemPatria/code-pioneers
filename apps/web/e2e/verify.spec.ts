@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { CODES, KEY_ID, PUBLIC_KEY } from './verify-fixtures.mjs';
+import { ORIGEM } from './fixtures/resultado';
 
 // 32 bytes em base64url (43 caracteres): formato do token de liberação.
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
@@ -9,7 +10,7 @@ const LIBERAR = `${BASE}#${TOKEN}`; // o token vai no fragmento (ADR 0027)
 const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 
 async function comSessao(page: Page) {
-  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: ORIGEM }]);
 }
 
 // A página /verify busca no servidor (fake-api.mjs); o navegador busca a chave pública aqui.
@@ -94,7 +95,7 @@ test.describe('liberação do certificado', () => {
     await page.goto(LIBERAR);
     await expect(page.getByLabel('Código de liberação')).toBeVisible();
     await expect.poll(() => new URL(page.url()).hash).toBe('');
-    expect(page.url()).toBe(`http://localhost:${process.env.E2E_PORT ?? 3000}${BASE}`);
+    expect(page.url()).toBe(`${ORIGEM}${BASE}`);
     expect(pedidos.length).toBeGreaterThan(0);
     for (const p of pedidos) {
       expect(p.url).not.toContain(TOKEN);
@@ -235,6 +236,18 @@ test.describe('liberação do certificado', () => {
     await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
     await page.getByRole('button', { name: 'Liberar certificado' }).click();
     await expect(page.getByText('Este link expirou.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Gerar novo link e código' })).toHaveAttribute('href', '/resultado');
+  });
+
+  test('410 bloqueado por tentativas mostra a mensagem própria com link para /resultado', async ({ page }) => {
+    await comSessao(page);
+    await page.route('**/api/certificates/release', (route) =>
+      route.fulfill(erroRelease(410, 'RELEASE_LOCKED')),
+    );
+    await page.goto(LIBERAR);
+    await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
+    await page.getByRole('button', { name: 'Liberar certificado' }).click();
+    await expect(page.getByText('Este link foi bloqueado por excesso de tentativas.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Gerar novo link e código' })).toHaveAttribute('href', '/resultado');
   });
 

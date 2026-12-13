@@ -107,7 +107,12 @@ export type LessonProgressInput = z.infer<typeof lessonProgressSchema>;
 export const lessonProgressResultSchema = z.strictObject({ completed: z.boolean() });
 
 export const comprehensionSubmitSchema = z.strictObject({
-  responseText: z.string().min(30).max(3000),
+  // Sem NUL: o Postgres recusa \u0000 em texto (viraria 500).
+  responseText: z
+    .string()
+    .min(30)
+    .max(3000)
+    .refine((v) => !v.includes('\u0000'), { message: 'caractere inválido' }),
 });
 export type ComprehensionSubmitInput = z.infer<typeof comprehensionSubmitSchema>;
 

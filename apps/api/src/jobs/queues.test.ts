@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { comprehensionResultSchema } from '@cp/shared/ai-schemas/comprehension';
 import { JOB_OPTS } from '@cp/shared/queues';
 import type { AssessmentStatus, CheckStatus } from '@cp/shared/transitions';
-import { Queue, QueueEvents, Worker } from 'bullmq';
+import { Queue, QueueEvents, UnrecoverableError, Worker } from 'bullmq';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   SYSTEM_QUEUE,
@@ -10,17 +14,32 @@ import {
   createSystemQueue,
   createSystemWorker,
   enqueueAiJob,
+  isFinalFailure,
   markFailedAi,
   parseRedisUrl,
   redisConnection,
   type FailedAiStore,
 } from './queues';
+import { AiConfigError, AiService } from './ai/ai.service';
 import type { Processors } from './processors';
 
 const PREFIX = 'cp-test';
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
 
+describe('enqueueAiJob (prazo)', () => {
+  it('com a fila travada (Redis fora do ar) rejeita no prazo em vez de esperar para sempre', async () => {
+    const stuck = { add: () => new Promise<never>(() => undefined) } as unknown as Queue;
+    await expect(
+      enqueueAiJob(stuck, 'comprehension.evaluate', { checkId: 'c' }, undefined, { timeoutMs: 30 }),
+    ).rejects.toThrow(/prazo|respondeu/);
+  });
+});
+
 describe('JOB_OPTS', () => {
+  it('guarda jobs que falharam por 7 dias', () => {
+    expect(JOB_OPTS.removeOnFail).toEqual({ age: 7 * 24 * 3600 });
+  });
+
   it('configura attempts: 3 e backoff exponencial de 2000 ms', () => {
     expect(JOB_OPTS.attempts).toBe(3);
     expect(JOB_OPTS.backoff).toEqual({ type: 'exponential', delay: 2000 });
@@ -215,5 +234,102 @@ describe('fila ai (retry e FAILED_AI)', () => {
       await errWorker.close();
       await errQueue.close();
     }
+  });
+});
+
+describe('isFinalFailure', () => {
+  const job = (attemptsMade: number, attempts = 3) => ({ attemptsMade, opts: { attempts } });
+
+  it('UnrecoverableError é falha final já na 1ª tentativa', () => {
+    expect(isFinalFailure(job(1), new UnrecoverableError('config'))).toBe(true);
+  });
+
+  it('erro comum na 1ª de 3 tentativas não é falha final', () => {
+    expect(isFinalFailure(job(1), new Error('x'))).toBe(false);
+    expect(isFinalFailure(job(1))).toBe(false);
+  });
+
+  it('esgotar as tentativas continua sendo falha final', () => {
+    expect(isFinalFailure(job(3), new Error('x'))).toBe(true);
+    expect(isFinalFailure(undefined)).toBe(false);
+  });
+});
+
+describe('fila ai (erro de configuração desiste na hora)', () => {
+  const queueName = `ai-cfg-${randomUUID().slice(0, 8)}`;
+  let aiQueue: Queue;
+  let worker: Worker;
+  let promptsDir: string;
+
+  afterAll(async () => {
+    await aiQueue?.obliterate({ force: true });
+    await worker?.close();
+    await aiQueue?.close();
+    if (promptsDir) rmSync(promptsDir, { recursive: true, force: true });
+  });
+
+  it('variável ausente no prompt: o job roda uma única vez e o check vira FAILED_AI', async () => {
+    const checks = new Map<string, CheckStatus>([['chk-cfg', 'PENDING']]);
+    const store: FailedAiStore = {
+      getCheckStatus: (id) => Promise.resolve(checks.get(id) ?? null),
+      setCheckStatus: (id, status) => {
+        checks.set(id, status);
+        return Promise.resolve();
+      },
+      getAssessmentStatus: () => Promise.resolve(null),
+      setAssessmentStatus: () => Promise.resolve(),
+    };
+    promptsDir = mkdtempSync(join(tmpdir(), 'cp-prompts-'));
+    writeFileSync(join(promptsDir, 'comprehension.v1.md'), 'Aula: {{variavelQueNaoExiste}}');
+    const ai = new AiService({ mode: 'live', model: 'm', promptsDir });
+
+    let runs = 0;
+    let thrown: unknown;
+    const testProcessors: Processors = {
+      'comprehension.evaluate': async () => {
+        runs += 1;
+        try {
+          await ai.run('comprehension', { system: {}, submission: 'x' }, comprehensionResultSchema);
+        } catch (err) {
+          thrown = err;
+          throw err;
+        }
+      },
+      'practical.review': () => Promise.resolve(),
+      'interview.advance': () => Promise.resolve(),
+    };
+
+    let resolveFinal!: () => void;
+    const finalDone = new Promise<void>((resolve) => {
+      resolveFinal = resolve;
+    });
+
+    aiQueue = createAiQueue({ prefix: PREFIX, queueName });
+    worker = createAiWorker({
+      prefix: PREFIX,
+      queueName,
+      processors: testProcessors,
+      onFinalFailure: async (info) => {
+        await markFailedAi(store, info);
+        resolveFinal();
+      },
+    });
+    await worker.waitUntilReady();
+    await enqueueAiJob(aiQueue, 'comprehension.evaluate', { checkId: 'chk-cfg' }, {
+      backoff: { type: 'exponential', delay: 20 },
+    });
+
+    await Promise.race([
+      finalDone,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('timeout aguardando falha definitiva')), 5000),
+      ),
+    ]);
+    // Dá tempo para uma eventual nova tentativa (que não deve existir).
+    await new Promise((r) => setTimeout(r, 300));
+
+    expect(thrown).toBeInstanceOf(AiConfigError);
+    expect(runs).toBe(1);
+    expect(checks.get('chk-cfg')).toBe('FAILED_AI');
   });
 });

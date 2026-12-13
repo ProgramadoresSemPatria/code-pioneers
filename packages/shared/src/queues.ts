@@ -12,6 +12,7 @@ export const JOB_OPTS = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 2000 },
   removeOnComplete: 1000,
+  removeOnFail: { age: 7 * 24 * 3600 },
 } as const;
 
 export const INTERVIEW_TURNS = 5;

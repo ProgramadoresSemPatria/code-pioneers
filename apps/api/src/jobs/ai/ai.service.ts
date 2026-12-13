@@ -38,6 +38,17 @@ export class AiOutputError extends Error {
   }
 }
 
+/**
+ * Erro de configuração (tarefa, prompt, variável de template ou fixture): tentar de novo não adianta.
+ * Continua sendo um `AiOutputError`; o worker o converte em `UnrecoverableError` do BullMQ.
+ */
+export class AiConfigError extends AiOutputError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiConfigError';
+  }
+}
+
 export interface AiServiceOptions {
   mode: 'live' | 'mock';
   model: string;
@@ -75,7 +86,7 @@ export class AiService {
   }
 
   async run<T>(task: AiTask, input: AiInput, schema: z.ZodType<T>): Promise<AiResult<T>> {
-    if (!Object.hasOwn(AI_EFFORT, task)) throw new AiOutputError('tarefa de IA desconhecida');
+    if (!Object.hasOwn(AI_EFFORT, task)) throw new AiConfigError('tarefa de IA desconhecida');
     const rubricVersion = `${task}.v1`;
     if (this.options.mode === 'live') {
       return this.runLive(task, input, schema, rubricVersion);
@@ -155,12 +166,12 @@ export class AiService {
     try {
       template = await readFile(join(this.promptsDir, `${task}.v1.md`), 'utf8');
     } catch {
-      throw new AiOutputError(`prompt "${task}.v1.md" não encontrado`);
+      throw new AiConfigError(`prompt "${task}.v1.md" não encontrado`);
     }
     const safeVars = vars ?? {};
     return template.replace(/\{\{(\w+)}}/g, (_, key: string) => {
       if (!Object.hasOwn(safeVars, key)) {
-        throw new AiOutputError(`variável de template ausente no prompt "${task}.v1.md": ${key}`);
+        throw new AiConfigError(`variável de template ausente no prompt "${task}.v1.md": ${key}`);
       }
       return safeVars[key]!;
     });
@@ -171,12 +182,12 @@ export class AiService {
     try {
       text = await readFile(join(this.fixturesDir, `${task}.json`), 'utf8');
     } catch {
-      throw new AiOutputError(`fixture "${task}" não encontrada`);
+      throw new AiConfigError(`fixture "${task}" não encontrada`);
     }
     try {
       return JSON.parse(text) as unknown;
     } catch {
-      throw new AiOutputError(`fixture "${task}" não é JSON válido`);
+      throw new AiConfigError(`fixture "${task}" não é JSON válido`);
     }
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReleaseViewDto } from '@cp/shared/dto/result';
 import { Alert } from '@/components/ui/Alert';
 import { buttonClass, ArrowIcon } from '@/components/ui/Button';
@@ -42,7 +42,11 @@ function CopyRow({
 }
 
 /** Link e código vivem só neste estado do React: nada de storage, URL, console ou analytics. */
-export function ReleaseBlock({ release }: { release: ReleaseViewDto }) {
+export function ReleaseBlock({ release, focusOnMount = false }: { release: ReleaseViewDto; focusOnMount?: boolean }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusOnMount) requestAnimationFrame(() => headingRef.current?.focus());
+  }, [focusOnMount]);
   const [copied, setCopied] = useState<'link' | 'code' | null>(null);
   // Só depois de montar no cliente: `window.location.origin` não existe no servidor.
   const [origin] = useState(() => window.location.origin);
@@ -54,11 +58,16 @@ export function ReleaseBlock({ release }: { release: ReleaseViewDto }) {
 
   return (
     <section aria-labelledby="liberacao" className="border-t border-line-strong pt-6">
-      <h2 id="liberacao" className="font-display text-2xl font-semibold tracking-[-0.01em]">
+      <h2
+        id="liberacao"
+        ref={headingRef}
+        tabIndex={-1}
+        className="font-display text-2xl font-semibold tracking-[-0.01em] outline-none"
+      >
         Liberação do certificado
       </h2>
       <div className="mt-4">
-        <Alert tone="danger">Guarde: o código só aparece agora. Se você sair desta página, precisará gerar um novo.</Alert>
+        <Alert tone="danger">Guarde: o código só aparece agora. Se você sair desta página, precisará gerar um novo par, que invalida este.</Alert>
       </div>
       <div className="mt-6 flex flex-col gap-4">
         {path ? (

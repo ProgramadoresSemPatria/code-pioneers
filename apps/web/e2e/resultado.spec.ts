@@ -180,6 +180,81 @@ test('URL de host externo: sem link nem "Liberar agora"; alerta e código contin
   await expect(page.getByText('evil.example')).toHaveCount(0);
 });
 
+test.describe('aviso, foco e retry', () => {
+  const AVISO = 'Gerar um novo par invalida o link e o código anteriores.';
+
+  test('foco vai para o h1 após "Ver meu resultado" (aprovado)', async ({ page }) => {
+    await mockMatricula(page, 'ASSESSING');
+    await mockFinalize(page, { ...APROVADO, release: RELEASE });
+    await page.goto('/resultado');
+    await page.getByRole('button', { name: 'Ver meu resultado' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aprovado' })).toBeFocused();
+  });
+
+  test('foco vai para o h1 após "Ver meu resultado" (reprovado)', async ({ page }) => {
+    await mockMatricula(page, 'ASSESSING');
+    await mockFinalize(page, REPROVADO);
+    await page.goto('/resultado');
+    await page.getByRole('button', { name: 'Ver meu resultado' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Desta vez não foi' })).toBeFocused();
+  });
+
+  test('carregamento APPROVED não rouba o foco', async ({ page }) => {
+    await mockMatricula(page, 'APPROVED');
+    await mockFinalize(page, APROVADO);
+    await page.goto('/resultado');
+    const h1 = page.getByRole('heading', { level: 1, name: 'Aprovado' });
+    await expect(h1).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(h1).not.toBeFocused();
+  });
+
+  test('foco vai para "Liberação do certificado" após gerar novo par; aviso de invalidação visível antes', async ({ page }) => {
+    await mockMatricula(page, 'APPROVED');
+    await mockFinalize(page, APROVADO);
+    await page.route('**/api/enrollments/e1/release', (route) => route.fulfill({ status: 201, json: RELEASE_2 }));
+    await page.goto('/resultado');
+    await expect(page.getByText(AVISO)).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expectSemViolacoes(page);
+    await page.getByRole('button', { name: 'Gerar novo link e código' }).click();
+    await expect(page.getByText(RELEASE_2.code)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Liberação do certificado' })).toBeFocused();
+  });
+
+  test('retry: 500 mostra "Tentar de novo"; segundo POST aprova e o botão some', async ({ page }) => {
+    await mockMatricula(page, 'APPROVED');
+    let n = 0;
+    await page.route('**/api/enrollments/e1/finalize', (route) => {
+      n += 1;
+      if (n === 1) {
+        return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL', message: 'x' } } });
+      }
+      return route.fulfill({ status: 200, json: APROVADO });
+    });
+    await page.goto('/resultado');
+    const retry = page.getByRole('button', { name: 'Tentar de novo' });
+    await expect(retry).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expectSemViolacoes(page);
+    await retry.click();
+    await expect(page.getByText('82,5')).toBeVisible();
+    await expect(retry).toHaveCount(0);
+    expect(n).toBe(2);
+  });
+
+  test('sem "Tentar de novo" em ASSESSING nem em ASSESSMENTS_PENDING', async ({ page }) => {
+    await mockMatricula(page, 'ASSESSING');
+    await page.route('**/api/enrollments/e1/finalize', (route) =>
+      route.fulfill({ status: 409, json: { error: { code: 'ASSESSMENTS_PENDING', message: 'x' } } }),
+    );
+    await page.goto('/resultado');
+    await page.getByRole('button', { name: 'Ver meu resultado' }).click();
+    await expect(page.getByText(/Alguma etapa ainda não terminou/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
+  });
+});
+
 test.describe('axe', () => {
   test('consentimento', async ({ page }) => {
     await mockMatricula(page, 'ASSESSING');

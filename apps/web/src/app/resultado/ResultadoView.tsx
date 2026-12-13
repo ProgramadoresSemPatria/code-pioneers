@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { enrollmentOverviewSchema } from '@cp/shared/dto/enrollment';
 import {
   finalizeResultSchema,
@@ -35,6 +35,10 @@ export function ResultadoView() {
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const inflight = useRef(false);
+  // Foco só depois de uma ação do usuário; o finalize automático do carregamento não mexe nele.
+  const focusResultAfter = useRef(false);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [focusRelease, setFocusRelease] = useState(false);
 
   const enrollment = overview?.enrollment ?? null;
   const status = enrollment?.status;
@@ -49,7 +53,7 @@ export function ResultadoView() {
   );
 
   const finalize = useCallback(
-    async (share: boolean) => {
+    async (share: boolean, byUser = false) => {
       if (inflight.current || !enrollmentId) return;
       inflight.current = true;
       setBusy(true);
@@ -60,6 +64,7 @@ export function ResultadoView() {
           body: JSON.stringify({ shareEvidence: share }),
           schema: finalizeResultSchema,
         });
+        focusResultAfter.current = byUser;
         setResult(r);
         if (r.release) setRelease(r.release);
       } catch (err) {
@@ -72,6 +77,13 @@ export function ResultadoView() {
     [enrollmentId, fail],
   );
 
+  useEffect(() => {
+    if (result && focusResultAfter.current) {
+      focusResultAfter.current = false;
+      requestAnimationFrame(() => resultHeadingRef.current?.focus());
+    }
+  }, [result]);
+
   // Recarregou depois de aprovado: o finalize é idempotente e devolve a nota gravada (sem `release`).
   useEffect(() => {
     if (status === 'APPROVED' || status === 'CERTIFIED') void finalize(false);
@@ -83,9 +95,9 @@ export function ResultadoView() {
     setBusy(true);
     setErrorCode(null);
     try {
-      setRelease(
-        await api(`/enrollments/${enrollmentId}/release`, { method: 'POST', schema: releaseViewSchema }),
-      );
+      const next = await api(`/enrollments/${enrollmentId}/release`, { method: 'POST', schema: releaseViewSchema });
+      setFocusRelease(true);
+      setRelease(next);
     } catch (err) {
       if (err instanceof ApiErrorWeb && err.code === 'ENROLLMENT_NOT_APPROVED') setIssued(true);
       else fail(err);
@@ -99,6 +111,7 @@ export function ResultadoView() {
   const waiting = !overview && !loadError;
   const noEnrollment = overview && (!enrollment || status === 'IN_PROGRESS');
   const consent = status === 'ASSESSING' && !result;
+  const canRetry = (status === 'APPROVED' || status === 'CERTIFIED') && !result && !!errorCode;
   const loadingResult = (status === 'APPROVED' || status === 'CERTIFIED') && !result && !errorCode;
 
   return (
@@ -119,6 +132,13 @@ export function ResultadoView() {
               </>
             ) : null}
           </Alert>
+        ) : null}
+        {canRetry ? (
+          <div>
+            <Button variant="ghost" loading={busy} onClick={() => void finalize(false)}>
+              Tentar de novo
+            </Button>
+          </div>
         ) : null}
         {waiting || loadingResult ? (
           <p role="status" className="text-[15px] text-muted">
@@ -162,7 +182,7 @@ export function ResultadoView() {
             <span>Autorizo mostrar trechos da entrevista na página de verificação</span>
           </label>
           <div className="mt-8">
-            <Button loading={busy} onClick={() => void finalize(shareEvidence)}>
+            <Button loading={busy} onClick={() => void finalize(shareEvidence, true)}>
               Ver meu resultado
             </Button>
           </div>
@@ -173,7 +193,9 @@ export function ResultadoView() {
         <>
           <Reveal i={1} className="mt-6">
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-faint">Resultado final</p>
-            <h1 className={`${H1} mt-2`}>{levelLabel(result.level)}</h1>
+            <h1 ref={resultHeadingRef} tabIndex={-1} className={`${H1} mt-2 outline-none`}>
+              {levelLabel(result.level)}
+            </h1>
             <p className="mt-4 text-[15px] text-muted">
               Nota total{' '}
               <strong className="font-display text-3xl font-bold text-text">{formatScore(result.total)}</strong>
@@ -190,14 +212,14 @@ export function ResultadoView() {
             {certified ? (
               <Alert tone="ok">Seu certificado já foi emitido.</Alert>
             ) : release ? (
-              <ReleaseBlock release={release} />
+              <ReleaseBlock release={release} focusOnMount={focusRelease} />
             ) : (
               <section aria-labelledby="liberacao" className="border-t border-line-strong pt-6">
                 <h2 id="liberacao" className="font-display text-2xl font-semibold tracking-[-0.01em]">
                   Liberação do certificado
                 </h2>
                 <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
-                  O link e o código só são mostrados uma vez. Gere um novo par para liberar seu certificado.
+                  O link e o código só são mostrados uma vez. Gerar um novo par invalida o link e o código anteriores.
                 </p>
                 <div className="mt-6">
                   <Button loading={busy} onClick={() => void generateRelease()}>
@@ -210,18 +232,26 @@ export function ResultadoView() {
         </>
       ) : null}
 
-      {result?.result === 'failed' ? <Failed result={result} /> : null}
+      {result?.result === 'failed' ? <Failed result={result} headingRef={resultHeadingRef} /> : null}
     </main>
   );
 }
 
-function Failed({ result }: { result: FinalizeResult }) {
+function Failed({
+  result,
+  headingRef,
+}: {
+  result: FinalizeResult;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const rows = stageRows(result.breakdown, result.failedStages);
   return (
     <>
       <Reveal i={1} className="mt-6">
         <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-faint">Resultado final</p>
-        <h1 className={`${H1} mt-2`}>Desta vez não foi</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={`${H1} mt-2 outline-none`}>
+          Desta vez não foi
+        </h1>
         <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-muted">
           Sua nota total foi {formatScore(result.total)} de 100.{' '}
           {rows.length > 0

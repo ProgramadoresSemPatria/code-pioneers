@@ -4,12 +4,13 @@ import {
   Get,
   HttpCode,
   Inject,
-  NotImplementedException,
   Param,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import type { Response } from 'express';
 import {
   releaseRedeemSchema,
   type ReleaseRedeemInput,
@@ -18,12 +19,16 @@ import { type AuthUser, CurrentUser } from '../common/auth/auth-user';
 import { JwtGuard } from '../common/auth/jwt.guard';
 import { THROTTLE_TTL_MS } from '../common/throttle.module';
 import { ZodPipe } from '../common/zod.pipe';
+import { CertificatePdfService } from './certificate-pdf.service';
 import { ReleaseService, type ReleaseView } from './release.service';
 
-/** Liberação e emissão do certificado (T17); PDF público entra na T18. */
+/** Liberação, emissão (T17) e download público do PDF do certificado (T18). */
 @Controller('')
 export class CertificatesController {
-  constructor(@Inject(ReleaseService) private readonly release: ReleaseService) {}
+  constructor(
+    @Inject(ReleaseService) private readonly release: ReleaseService,
+    @Inject(CertificatePdfService) private readonly pdfService: CertificatePdfService,
+  ) {}
 
   @Post('certificates/release')
   @HttpCode(200)
@@ -47,7 +52,14 @@ export class CertificatesController {
   }
 
   @Get('certificates/:code/pdf')
-  pdf(): never {
-    throw new NotImplementedException();
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: THROTTLE_TTL_MS } })
+  async pdf(@Param('code') code: string, @Res() res: Response): Promise<void> {
+    const { publicCode, bytes } = await this.pdfService.generate(code);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="certificado-${publicCode}.pdf"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(Buffer.from(bytes));
   }
 }

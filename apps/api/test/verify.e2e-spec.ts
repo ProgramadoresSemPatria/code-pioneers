@@ -2,14 +2,15 @@ import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { apiErrorSchema } from '@cp/shared/dto/auth';
-import { verifyResponseSchema } from '@cp/shared/dto/verify';
+import { certKeysSchema, verifyResponseSchema } from '@cp/shared/dto/verify';
 import { codePrefix, generatePublicCode } from '@cp/shared/public-code';
 import { AppModule } from '../src/app.module';
 import { buildCertificatePayload } from '../src/certificates/build-payload';
-import { publicKeyFromPrivate, signPayload } from '../src/certificates/signing';
+import { publicKeyFromPrivate, signPayload, verifyPayload } from '../src/certificates/signing';
 import { configureApp } from '../src/common/configure-app';
 import {
   createCompletedAssessment,
@@ -293,5 +294,112 @@ describe('GET /verify/:code (e2e)', () => {
     }
     const over = await call(`/verify/${publicCode}`, throttleIp).expect(429);
     expect(errorCode(over)).toBe('TOO_MANY_REQUESTS');
+  });
+
+  describe('GET /.well-known/cert-keys.json', () => {
+    it('pública, devolve chaves ativas e inativas no schema certKeysSchema e verifica a assinatura', async () => {
+      const { payload, cert } = await seedSignedCertificate();
+      const { privateKey: oldKey } = generateKeyPairSync('ed25519');
+      const oldPem = oldKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+      const oldPub = publicKeyFromPrivate(oldPem);
+      await prisma.signingKey.create({
+        data: { keyId: 'old-rotated-key-v0', publicKey: oldPub, active: false },
+      });
+
+      const res = await call('/.well-known/cert-keys.json').expect(200);
+      const body = certKeysSchema.parse(res.body);
+      expect(body.keys).toHaveLength(2);
+      expect(body.keys).toEqual(
+        expect.arrayContaining([
+          { keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY_B64URL, active: true },
+          { keyId: 'old-rotated-key-v0', alg: 'Ed25519', publicKey: oldPub, active: false },
+        ]),
+      );
+      expect(JSON.stringify(res.body)).not.toContain('PRIVATE KEY');
+
+      const published = body.keys.find((k) => k.keyId === cert.keyId)!;
+      expect(verifyPayload(payload, cert.signature, published.publicKey)).toBe(true);
+    });
+  });
+
+  describe('GET /certificates/:code/pdf', () => {
+    const binaryParser = (
+      res: request.Response,
+      cb: (err: Error | null, body: Buffer) => void,
+    ) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer | string) => {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      });
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+      res.on('error', (err: Error) => cb(err, Buffer.alloc(0)));
+    };
+
+    it('pública, gera PDF determinístico com %PDF, código público e aceita código sem hífens', async () => {
+      const { publicCode } = await seedSignedCertificate({ withZeroInBody: true });
+      const [prefix, ...rest] = publicCode.split('-');
+      const typed = `${prefix}${rest.join('').replace('0', 'O')}`.toLowerCase();
+
+      const r1 = await call(`/certificates/${typed}/pdf`)
+        .buffer(true)
+        .parse(binaryParser)
+        .expect(200);
+      expect(r1.headers['content-type']).toMatch(/^application\/pdf/);
+      expect(r1.headers['x-content-type-options']).toBe('nosniff');
+      expect(r1.headers['cache-control']).toBe('no-store');
+      expect(r1.headers['content-disposition']).toContain(publicCode);
+
+      const buf1 = r1.body as Buffer;
+      expect(buf1.subarray(0, 4).toString('ascii')).toBe('%PDF');
+      const doc1 = await PDFDocument.load(buf1);
+      expect(doc1.getTitle()).toContain(publicCode);
+      expect(doc1.getSubject()).toBe(publicCode);
+      expect(doc1.getSubject()).not.toContain('REVOGADO');
+
+      const r2 = await call(`/certificates/${publicCode}/pdf`)
+        .buffer(true)
+        .parse(binaryParser)
+        .expect(200);
+      expect(Buffer.compare(buf1, r2.body as Buffer)).toBe(0);
+    });
+
+    it('certificado REVOKED gera PDF contendo a marcação REVOGADO', async () => {
+      const { publicCode } = await seedSignedCertificate();
+      await prisma.certificate.update({
+        where: { publicCode },
+        data: { status: 'REVOKED', revokedReason: 'Fraude comprovada' },
+      });
+
+      const res = await call(`/certificates/${publicCode}/pdf`)
+        .buffer(true)
+        .parse(binaryParser)
+        .expect(200);
+      const buf = res.body as Buffer;
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('%PDF');
+      const doc = await PDFDocument.load(buf);
+      expect(doc.getSubject()).toContain('REVOGADO');
+    });
+
+    it('código inválido → 400 INVALID_CODE; código válido inexistente → 404 NOT_FOUND', async () => {
+      const r1 = await call('/certificates/invalido/pdf').expect(400);
+      expect(errorCode(r1)).toBe('INVALID_CODE');
+
+      const missing = generatePublicCode('TLFS26', () => randomBytes(11));
+      const r2 = await call(`/certificates/${missing}/pdf`).expect(404);
+      expect(errorCode(r2)).toBe('NOT_FOUND');
+    });
+
+    it('throttle de 20 req/min por IP → 21ª requisição responde 429', async () => {
+      const { publicCode } = await seedSignedCertificate();
+      const throttleIp = nextIp();
+      for (let i = 0; i < 20; i++) {
+        await call(`/certificates/${publicCode}/pdf`, throttleIp)
+          .buffer(true)
+          .parse(binaryParser)
+          .expect(200);
+      }
+      const over = await call(`/certificates/${publicCode}/pdf`, throttleIp).expect(429);
+      expect(errorCode(over)).toBe('TOO_MANY_REQUESTS');
+    });
   });
 });

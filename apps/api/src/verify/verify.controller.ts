@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Inject,
-  NotImplementedException,
   Param,
   Query,
   Req,
@@ -43,11 +42,5 @@ export class VerifyController {
       ip: req.ip ?? '',
       userAgent: req.get('user-agent') ?? '',
     });
-  }
-
-  /** Stub (T1B): entra na Etapa 2 da T18. */
-  @Get('.well-known/cert-keys.json')
-  certKeys(): never {
-    throw new NotImplementedException();
   }
 }

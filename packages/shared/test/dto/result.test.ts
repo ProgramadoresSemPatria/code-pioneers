@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { finalizeResultSchema, finalizeSchema, releaseViewSchema } from '../../src/dto/result.ts';
+import {
+  finalizeResultSchema,
+  finalizeSchema,
+  releaseViewSchema,
+  resultViewSchema,
+} from '../../src/dto/result.ts';
 
 const breakdown = { exam: 17, practical: 27, interview: 31, tracking: 13 };
 const release = {
@@ -55,5 +60,44 @@ describe('dto/result', () => {
     expect(releaseViewSchema.safeParse({ ...release, url: 'javascript:alert(1)' }).success).toBe(
       false,
     );
+  });
+
+  describe('resultViewSchema', () => {
+    const base = {
+      enrollmentId: 'e1',
+      status: 'FAILED',
+      trail: { slug: 'full-stack-engineer', name: 'Full Stack' },
+      result: 'failed',
+      total: 62.5,
+      level: null,
+      breakdown,
+      failedStages: ['interview'],
+      certificate: null,
+    };
+    it('aceita reprovado, aprovado e certificado com código', () => {
+      expect(resultViewSchema.safeParse(base).success).toBe(true);
+      expect(
+        resultViewSchema.safeParse({ ...base, status: 'APPROVED', result: 'passed', level: 'approved', failedStages: [] })
+          .success,
+      ).toBe(true);
+      expect(
+        resultViewSchema.safeParse({
+          ...base,
+          status: 'CERTIFIED',
+          result: 'passed',
+          level: 'distinction',
+          failedStages: [],
+          certificate: { code: 'TLFS26-ABCD-EFGH-JKMN' },
+        }).success,
+      ).toBe(true);
+    });
+    it('recusa status ativo, campo extra (release/token) e certificado com chaves a mais', () => {
+      expect(resultViewSchema.safeParse({ ...base, status: 'IN_PROGRESS' }).success).toBe(false);
+      expect(resultViewSchema.safeParse({ ...base, release: release }).success).toBe(false);
+      expect(resultViewSchema.safeParse({ ...base, token: 'x' }).success).toBe(false);
+      expect(resultViewSchema.safeParse({ ...base, certificate: { code: 'A', hash: 'x' } }).success).toBe(false);
+      expect(resultViewSchema.safeParse({ ...base, trail: { slug: 'x', name: 'y' } }).success).toBe(false);
+      expect(resultViewSchema.safeParse({ ...base, failedStages: ['x'] }).success).toBe(false);
+    });
   });
 });

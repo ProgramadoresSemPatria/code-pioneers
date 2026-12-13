@@ -96,6 +96,11 @@ export class AiService {
     this.client = options.client;
   }
 
+  /** Modelo efetivo configurado (`'mock'` em modo mock; `AI_MODEL` em modo live). */
+  get model(): string {
+    return this.options.mode === 'mock' ? 'mock' : this.options.model;
+  }
+
   async run<T>(task: AiTask, input: AiInput, schema: z.ZodType<T>): Promise<AiResult<T>> {
     if (!Object.hasOwn(AI_EFFORT, task)) throw new AiConfigError('tarefa de IA desconhecida');
     const rubricVersion = `${task}.v1`;

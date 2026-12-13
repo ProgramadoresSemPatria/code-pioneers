@@ -48,7 +48,8 @@ export const MIN_PROXY_SECRET_LENGTH = 32;
  * Fora de produção, ausente = middleware desligado. Nunca inclui o valor na mensagem.
  */
 export function resolveProxySecret(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const secret = env.PROXY_SHARED_SECRET;
+  // O web também aplica trim: um espaço ou quebra de linha colado no painel não pode gerar 403 em tudo.
+  const secret = env.PROXY_SHARED_SECRET?.trim();
   if (env.NODE_ENV === 'production' && (!secret || secret.length < MIN_PROXY_SECRET_LENGTH)) {
     throw new Error(
       `PROXY_SHARED_SECRET ausente ou curta: em produção use um valor aleatório com pelo menos ${MIN_PROXY_SECRET_LENGTH} caracteres (ex.: openssl rand -hex 32).`,

@@ -7,6 +7,7 @@ import {
   lessonSection,
   lessonSummary,
   missingSections,
+  findSetextHeadings,
   questionFileSchema,
   stripSection,
   tokenizeMarkdown,
@@ -221,5 +222,58 @@ describe('parser único de seções (issue #29)', () => {
     const md = '## Resumo para a IA\r\nS1\r\n## Depois\r\nD\r\n';
     expect(lessonSection(md, T)).toBe('S1');
     expect(stripSection(md, T)).toBe('## Depois\r\nD\r\n');
+  });
+});
+
+describe('cabeçalho ATX com recuo (CommonMark: 0 a 3 espaços)', () => {
+  const T = 'Resumo para a IA';
+  it('" ## Resumo para a IA" (1 a 3 espaços) é seção: sai da view e vai para a IA', () => {
+    for (const indent of [' ', '  ', '   ']) {
+      const md = `## Objetivo\nO\n${indent}## Resumo para a IA\nSEGREDO_PARA_IA\n## Depois\nD\n`;
+      expect(lessonSection(md, T)).toBe('SEGREDO_PARA_IA');
+      expect(lessonSummary(md)).toBe('SEGREDO_PARA_IA');
+      const view = stripSection(md, T);
+      expect(view).not.toContain('SEGREDO_PARA_IA');
+      expect(view).toBe('## Objetivo\nO\n## Depois\nD\n');
+    }
+  });
+
+  it('com 4 espaços é bloco de código recuado, não cabeçalho', () => {
+    const md = '## Objetivo\n    ## Resumo para a IA\nfica\n';
+    expect(lessonSummary(md)).toBe('');
+    expect(stripSection(md, T)).toBe(md);
+    expect(tokenizeMarkdown('    ## X')[0]!.heading).toBeNull();
+  });
+
+  it('recuo também encerra a seção anterior e o título sai sem os espaços', () => {
+    const md = '## Resumo para a IA\nS\n  ## Depois\nD\n';
+    expect(lessonSection(md, T)).toBe('S');
+    expect(tokenizeMarkdown('  ### Sub')[0]!.heading).toEqual({ level: 3, title: 'Sub' });
+  });
+});
+
+describe('findSetextHeadings', () => {
+  it('acha linha seguida de === ou --- fora de cerca', () => {
+    const md = 'Resumo para a IA\n================\ntexto\n\nOutro\n---\n';
+    expect(findSetextHeadings(md)).toEqual([
+      { line: 1, text: 'Resumo para a IA' },
+      { line: 5, text: 'Outro' },
+    ]);
+  });
+
+  it('aceita recuo de até 3 espaços e CRLF', () => {
+    expect(findSetextHeadings('Titulo\r\n   ===\r\n')).toEqual([{ line: 1, text: 'Titulo' }]);
+  });
+
+  it('ignora o que está dentro de cerca', () => {
+    expect(findSetextHeadings('```\nTitulo\n===\n```\n')).toEqual([]);
+  });
+
+  it('não confunde com linha horizontal depois de linha em branco, tabela, lista ou cabeçalho ATX', () => {
+    expect(findSetextHeadings('texto\n\n---\nmais\n')).toEqual([]);
+    expect(findSetextHeadings('| a | b |\n|---|---|\n')).toEqual([]);
+    expect(findSetextHeadings('- item\n---\n')).toEqual([]);
+    expect(findSetextHeadings('## Titulo\n---\n')).toEqual([]);
+    expect(findSetextHeadings('> citação\n---\n')).toEqual([]);
   });
 });

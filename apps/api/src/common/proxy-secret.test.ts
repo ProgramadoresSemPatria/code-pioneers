@@ -71,6 +71,17 @@ describe('resolveProxySecret', () => {
     expect(resolveProxySecret({ NODE_ENV: 'production', PROXY_SHARED_SECRET: SECRET })).toBe(SECRET);
   });
 
+  it('aplica trim antes de validar o tamanho e de comparar', () => {
+    expect(resolveProxySecret({ NODE_ENV: 'production', PROXY_SHARED_SECRET: `  ${SECRET}\n` })).toBe(SECRET);
+    expect(() =>
+      resolveProxySecret({ NODE_ENV: 'production', PROXY_SHARED_SECRET: ` ${'a'.repeat(31)}\n` }),
+    ).toThrow(/32/);
+    expect(resolveProxySecret({ PROXY_SHARED_SECRET: '   ' })).toBeUndefined();
+    // O header do web (já com trim) bate com o segredo configurado com espaço sobrando.
+    const secret = resolveProxySecret({ PROXY_SHARED_SECRET: `${SECRET}\n` })!;
+    expect(run(secret, { headers: { 'x-proxy-auth': SECRET } }).next).toHaveBeenCalled();
+  });
+
   it('fora de produção, segredo definido ainda liga o middleware', () => {
     expect(resolveProxySecret({ PROXY_SHARED_SECRET: 'x' })).toBe('x');
   });

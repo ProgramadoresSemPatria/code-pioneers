@@ -84,7 +84,7 @@ export interface MarkdownLine {
   raw: string;
   /** linha de cerca (abertura, conteúdo ou fechamento): nunca é cabeçalho */
   fenced: boolean;
-  /** cabeçalho ATX fora de cerca; `title` já sem `#` finais */
+  /** cabeçalho ATX fora de cerca (0 a 3 espaços de recuo, como no CommonMark); `title` já sem `#` finais */
   heading: { level: number; title: string } | null;
 }
 
@@ -111,8 +111,30 @@ export function tokenizeMarkdown(markdown: string): MarkdownLine[] {
       out.push({ raw, fenced: true, heading: null });
       continue;
     }
-    const m = /^(#{1,6})[ \t]+(.*?)[ \t#]*$/.exec(text);
+    const m = /^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/.exec(text);
     out.push({ raw, fenced: false, heading: m ? { level: m[1]!.length, title: m[2]! } : null });
+  }
+  return out;
+}
+
+/**
+ * Cabeçalhos estilo Setext (linha de texto seguida de `===` ou `---`) fora de cerca. O tokenizador só
+ * conhece ATX; um Setext renderizaria como título mas escaparia do corte do "Resumo para a IA", então o
+ * `content:check` reprova (as aulas devem usar `##`). `line` é 1-based.
+ */
+export function findSetextHeadings(markdown: string): { line: number; text: string }[] {
+  const lines = tokenizeMarkdown(markdown);
+  const out: { line: number; text: string }[] = [];
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const cur = lines[i]!;
+    const next = lines[i + 1]!;
+    if (cur.fenced || cur.heading || next.fenced) continue;
+    if (!/^ {0,3}(=+|-+)[ \t]*$/.test(next.raw.replace(/\r?\n$/, ''))) continue;
+    const text = cur.raw.replace(/\r?\n$/, '');
+    // Só parágrafo: linha em branco, lista, citação, tabela e recuo de código não formam Setext.
+    if (text.trim() === '' || /^ {4}/.test(text) || /^ {0,3}([-*+]|\d+[.)])[ \t]/.test(text)) continue;
+    if (/^ {0,3}>/.test(text) || text.includes('|')) continue;
+    out.push({ line: i + 1, text: text.trim() });
   }
   return out;
 }

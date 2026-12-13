@@ -749,6 +749,8 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 
 ### Tarefa 21: web: prova, prático e entrevista [C · frontend-engineer]
 
+Plano detalhado: [2026-12-13-p21-web-avaliacao.md](2026-12-13-p21-web-avaliacao.md).
+
 **Arquivos:** criar `src/app/avaliacao/{prova,pratico,entrevista}/page.tsx` e os componentes em `src/components/assessment/`; teste em `e2e/avaliacao.spec.ts`
 
 - Prova: uma questão por vez, mede `timeSpentMs` por questão, revisão no fim e "Enviar" com confirmação; o botão fica desabilitado depois do primeiro clique. Usa `useIntegrityCapture`.

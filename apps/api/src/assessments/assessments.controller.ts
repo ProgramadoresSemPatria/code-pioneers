@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { z } from 'zod';
 import {
   examSubmitSchema,
   type AssessmentView,
@@ -20,13 +21,22 @@ import { CurrentUser, type AuthUser } from '../common/auth/auth-user';
 import { JwtGuard } from '../common/auth/jwt.guard';
 import { AppError } from '../common/errors';
 import { THROTTLE_TTL_MS } from '../common/throttle.module';
+import { ZodPipe } from '../common/zod.pipe';
 import { ExamService } from './exam.service';
+import { PracticalService } from './practical.service';
 
+// Só o formato do corpo: a URL em si é conferida pelo service (inválida → 422 REPO_INVALID, não 400).
+const practicalBodySchema = z.strictObject({ repoUrl: z.string().max(300) });
+
+/** Prova, prático, retry e consulta são reais; a entrevista segue stub (501) até a T14. */
 @Controller('assessments')
 @UseGuards(ThrottlerGuard)
 @Throttle({ default: { limit: 60, ttl: THROTTLE_TTL_MS } })
 export class AssessmentsController {
-  constructor(@Inject(ExamService) private readonly exam: ExamService) {}
+  constructor(
+    @Inject(ExamService) private readonly exam: ExamService,
+    @Inject(PracticalService) private readonly practical: PracticalService,
+  ) {}
 
   @Post('exam/start')
   @HttpCode(200)
@@ -36,8 +46,13 @@ export class AssessmentsController {
   }
 
   @Post('practical')
-  submitPractical(): never {
-    throw new NotImplementedException();
+  @HttpCode(202)
+  @UseGuards(JwtGuard)
+  submitPractical(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodPipe(practicalBodySchema)) body: { repoUrl: string },
+  ): Promise<{ assessmentId: string }> {
+    return this.practical.submit(user.id, body.repoUrl);
   }
 
   @Post('interview/start')
@@ -69,8 +84,10 @@ export class AssessmentsController {
   }
 
   @Post(':id/retry')
-  retry(): never {
-    throw new NotImplementedException();
+  @HttpCode(202)
+  @UseGuards(JwtGuard)
+  retry(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<{ assessmentId: string }> {
+    return this.practical.retry(user.id, id);
   }
 
   @Get(':id')

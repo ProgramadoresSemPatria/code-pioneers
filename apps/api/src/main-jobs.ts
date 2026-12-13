@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { loadDevEnv } from './common/load-dev-env';
+import { GithubClient } from './assessments/github.client';
 import { ContentService } from './content/content.service';
 import { AiService } from './jobs/ai/ai.service';
 import { createPrismaFailedAiStore } from './jobs/failed-ai-store';
@@ -25,7 +26,12 @@ async function bootstrap(): Promise<void> {
   const prisma = app.get(PrismaClient);
   const store = createPrismaFailedAiStore(prisma);
   const aiWorker = createAiWorker({
-    processors: createProcessors({ prisma, ai: app.get(AiService), content: app.get(ContentService) }),
+    processors: createProcessors({
+      prisma,
+      ai: app.get(AiService),
+      content: app.get(ContentService),
+      github: new GithubClient(),
+    }),
     onFinalFailure: (info) => markFailedAi(store, info),
     logger,
   });

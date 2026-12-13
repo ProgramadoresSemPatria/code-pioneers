@@ -82,6 +82,7 @@ No log do serviço `jobs` deve aparecer `job system.ping #<id> concluído: pong`
 - **Root do projeto:** `apps/web` (monorepo pnpm; o build roda a partir desse diretório).
 - **`API_URL`:** configurada pelo humano no painel da Vercel, com a URL do serviço `api`. Não vai para o repositório.
 - **`PUBLIC_WEB_URL`:** URL de produção do web. Preencher quando o domínio estiver definido.
+- **`NEXT_PUBLIC_SITE_URL`:** defina na Vercel com o domínio público (https://…); sem ela o `og:image` sai com URL de localhost. Redeploy depois de definir.
 - **Encaminhamento:** `apps/web/src/proxy.ts` cuida de `/api/*` e `/.well-known/*`, reescrevendo para `API_URL` com o header `x-proxy-auth` (valor de `PROXY_SHARED_SECRET`, só no servidor; um `x-proxy-auth` vindo do navegador é descartado). O `next.config.ts` só valida a `API_URL`. O navegador só conversa com o domínio do web.
 - **`PROXY_SHARED_SECRET` (web):** defina no painel da Vercel (Production e Preview), com o mesmo valor da api e sem prefixo `NEXT_PUBLIC_`. Sem ele o web encaminha sem o header e a API em produção responde 403 `PROXY_REQUIRED`. Redeploy depois de definir.
 

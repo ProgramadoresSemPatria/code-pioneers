@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80">
+  <rect width="360" height="80" fill="#0a0a0c"/>
+  <g transform="translate(12 12) scale(0.875)">
+    <path d="M32 7 L49 13 L32 19 Z" fill="#8b7cf6"/>
+    <path d="M32 25 V7" stroke="#f3f2f7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M9 53 L32 25 L55 53" fill="none" stroke="#f3f2f7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="84" y="52" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="36" letter-spacing="-1.08" fill="#f3f2f7">Code Pioneers</text>
+</svg>

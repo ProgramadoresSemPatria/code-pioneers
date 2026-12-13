@@ -3,8 +3,11 @@
  */
 export function redactSensitiveText(text: string): string {
   return text
-    .replace(/\/certificado\/liberar#[^\s"']+/gi, '/certificado/liberar#[REDACTED]')
-    .replace(/\/certificado\/liberar\/[^\s"'?&#]+/gi, '/certificado/liberar/[REDACTED]')
+    .replace(
+      /(\/|%2f)certificado(?:\/|%2f)liberar(?:#|%23)[^\s"'&]+/gi,
+      '$1certificado/liberar#[REDACTED]',
+    )
+    .replace(/(\/|%2f)certificado(?:\/|%2f)liberar(?:\/|%2f)[^\s"'?&#%]+/gi, '$1certificado/liberar/[REDACTED]')
     .replace(/"(token|code|password|recoveryCode)"\s*:\s*"[^"]*"/gi, '"$1":"[REDACTED]"')
     .replace(/(x-proxy-auth"?\s*[:=]\s*"?)[^\s,"';]+/gi, '$1[REDACTED]')
     .replace(/\b(token|code)=([^\s&"']+)/gi, '$1=[REDACTED]');

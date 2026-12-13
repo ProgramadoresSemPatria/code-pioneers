@@ -24,3 +24,18 @@ export function resolveAiModel(env: { AI_MODE?: string; AI_MODEL?: string; NODE_
   if (!model) throw new Error('AI_MODEL é obrigatório quando AI_MODE=live');
   return model;
 }
+
+export type AiProvider = 'anthropic' | 'gemini';
+
+/**
+ * Provedor do modo live (ADR 0027). Ausente ou vazio usa `gemini` (free tier do Google AI Studio);
+ * qualquer outro valor lança no boot, para não cair em um provedor sem chave configurada.
+ */
+export function resolveAiProvider(env: { AI_PROVIDER?: string }): AiProvider {
+  const provider = env.AI_PROVIDER?.trim();
+  if (!provider) return 'gemini';
+  if (provider !== 'anthropic' && provider !== 'gemini') {
+    throw new Error('AI_PROVIDER deve ser anthropic ou gemini');
+  }
+  return provider;
+}

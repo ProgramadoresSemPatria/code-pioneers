@@ -113,7 +113,7 @@ flowchart LR
 - **A IA só roda nos jobs** ([ADR 0004](docs/adr/0004-ia-somente-nos-jobs.md)). A API nunca espera o modelo responder: enfileira, e o job valida a resposta contra um schema antes de gravar.
 - **Os jobs são um processo separado, mas no mesmo código da API** ([ADR 0001](docs/adr/0001-stack-e-estrutura.md)). Há menos código para manter, e a API continua responsiva.
 - **Sessão stateless em cookie** ([ADR 0008](docs/adr/0008-sessao-stateless.md)). Não há sessão em servidor.
-- **`AI_MODE=mock`** roda o fluxo inteiro sem chave da Anthropic, com respostas de exemplo.
+- **`AI_MODE=mock`** roda o fluxo inteiro sem chave de IA, com respostas de exemplo.
 
 ### Onde a IA entra
 
@@ -190,7 +190,7 @@ Detalhes completos em [`docs/architecture.md`](docs/architecture.md).
 | 🖥️ Front | Next.js (App Router), TypeScript, Tailwind |
 | ⚙️ API | NestJS, Prisma, PostgreSQL, Zod, JWT em cookie, argon2 |
 | 📬 Jobs | Redis + BullMQ (mesmo código da API, processo separado) |
-| 🤖 IA | Claude via `@anthropic-ai/sdk`, com saída estruturada validada |
+| 🤖 IA | Gemini Flash via `@google/genai` (padrão, free tier) ou Claude via `@anthropic-ai/sdk`, com saída estruturada validada (ADR 0027) |
 | 🔏 Certificado | liberação por link + código, Ed25519 (`node:crypto` + WebCrypto), pdf-lib, qrcode |
 | 🧪 Testes | Vitest, Supertest, Playwright + axe |
 
@@ -209,7 +209,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                        # web :3000 · api :4000 · jobs
 ```
 
-> 💡 **Sem chave da Anthropic?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo.
+> 💡 **Sem chave de IA?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo. Para o modo live de graça, gere uma chave no Google AI Studio e use `AI_PROVIDER=gemini`.
 
 ### Testes
 

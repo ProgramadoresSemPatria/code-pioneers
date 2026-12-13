@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAiModel, resolveAiMode } from './ai-mode';
+import { resolveAiModel, resolveAiMode, resolveAiProvider } from './ai-mode';
 
 describe('resolveAiMode (falha fechado)', () => {
   it('aceita live e mock', () => {
@@ -37,5 +37,26 @@ describe('resolveAiModel', () => {
 
   it('modo inválido continua falhando fechado', () => {
     expect(() => resolveAiModel({ AI_MODE: 'x', AI_MODEL: 'm' })).toThrow('AI_MODE deve ser live ou mock');
+  });
+});
+
+describe('resolveAiProvider', () => {
+  it('ausente ou vazio usa gemini (free tier)', () => {
+    expect(resolveAiProvider({})).toBe('gemini');
+    expect(resolveAiProvider({ AI_PROVIDER: '' })).toBe('gemini');
+    expect(resolveAiProvider({ AI_PROVIDER: '  ' })).toBe('gemini');
+  });
+
+  it('aceita anthropic e gemini', () => {
+    expect(resolveAiProvider({ AI_PROVIDER: 'anthropic' })).toBe('anthropic');
+    expect(resolveAiProvider({ AI_PROVIDER: 'gemini' })).toBe('gemini');
+  });
+
+  it('valor desconhecido lança com mensagem clara (falha no boot)', () => {
+    for (const AI_PROVIDER of ['grok', 'Gemini', 'openai']) {
+      expect(() => resolveAiProvider({ AI_PROVIDER })).toThrow(
+        'AI_PROVIDER deve ser anthropic ou gemini',
+      );
+    }
   });
 });

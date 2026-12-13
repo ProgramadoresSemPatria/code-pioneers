@@ -6,7 +6,7 @@ import { questionFileSchema, type QuestionFile } from '@cp/shared/content';
 import { trailSlugSchema } from '@cp/shared/public-code';
 import { loadDevEnv } from '../src/common/load-dev-env';
 import { ContentService } from '../src/content/content.service';
-import { resolveAiMode } from '../src/jobs/ai/ai-mode';
+import { resolveAiMode, resolveAiProvider } from '../src/jobs/ai/ai-mode';
 import { AiService } from '../src/jobs/ai/ai.service';
 
 const EXPECTED_DISTRIBUTION = {
@@ -61,11 +61,14 @@ export async function generateQuestionsForTrail(
     }),
   );
 
+  const provider = resolveAiProvider(process.env);
   const ai =
     options.ai ??
     new AiService({
       mode: resolveAiMode(process.env),
-      model: process.env.AI_MODEL ?? 'claude-opus-5-5',
+      provider,
+      model:
+        process.env.AI_MODEL ?? (provider === 'gemini' ? 'gemini-flash-latest' : 'claude-opus-5-5'),
     });
 
   const { data } = await ai.run(

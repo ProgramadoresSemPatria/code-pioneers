@@ -4,7 +4,7 @@ Requisito do hackathon: IA **dentro do produto** e **no desenvolvimento**.
 
 ## 1. IA dentro do produto
 
-Todas as chamadas rodam no processo `jobs` (ADR 0004), com `AI_MODEL` (padrão `claude-opus-5-5`), adaptive thinking e saída estruturada validada por Zod. Cada avaliação grava `aiModel` e `rubricVersion`.
+Todas as chamadas rodam no processo `jobs` (ADR 0004), com saída estruturada validada por Zod. O provedor vem de `AI_PROVIDER` (ADR 0027): `gemini` (padrão, free tier, `AI_MODEL=gemini-flash-latest`, effort vira `thinkingLevel`) ou `anthropic` (`AI_MODEL=claude-opus-5-5`, adaptive thinking). Cada avaliação grava `aiModel` e `rubricVersion`.
 
 | Tarefa | Prompt | Effort | Saída (schema em `packages/shared/src/ai-schemas/`) | Onde aparece |
 |---|---|---|---|---|

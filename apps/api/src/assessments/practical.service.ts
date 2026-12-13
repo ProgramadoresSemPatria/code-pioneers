@@ -35,13 +35,18 @@ export class PracticalService {
   async submit(userId: string, repoUrl: string): Promise<{ assessmentId: string }> {
     const enrollment = await this.prisma.enrollment.findFirst({
       where: { userId, status: { in: ACTIVE_ENROLLMENT } },
-      select: { id: true, assessments: { where: { type: { in: ['EXAM', 'PRACTICAL'] } }, select: { type: true, status: true } } },
+      select: {
+        id: true,
+        assessments: { where: { type: { in: ['EXAM', 'PRACTICAL'] } }, select: { id: true, type: true, status: true } },
+      },
     });
     if (!enrollment) throw new AppError(404, 'ENROLLMENT_NOT_FOUND', 'Matrícula não encontrada.');
     if (!enrollment.assessments.some((a) => a.type === 'EXAM' && a.status === 'COMPLETED')) {
       throw new AppError(409, 'EXAM_PENDING', 'Conclua a prova antes de enviar o desafio prático.');
     }
-    if (enrollment.assessments.some((a) => a.type === 'PRACTICAL')) throw alreadySubmitted();
+    // Já existe prático: só um que falhou na correção (FAILED_AI) aceita novo envio (ADR 0022).
+    const existing = enrollment.assessments.find((a) => a.type === 'PRACTICAL');
+    if (existing && existing.status !== 'FAILED_AI') throw alreadySubmitted();
 
     const parsed = parseGithubUrl(repoUrl);
     const invalid = (): AppError =>
@@ -55,6 +60,13 @@ export class PracticalService {
     }
     if (!head) throw invalid();
 
+    const cleanUrl = `https://github.com/${parsed.owner}/${parsed.repo}`;
+    if (existing) {
+      await this.resubmit(existing.id, cleanUrl, head.sha);
+      await this.enqueueOrFail(existing.id, 'practical.review');
+      return { assessmentId: existing.id };
+    }
+
     let assessment;
     try {
       // uma só escrita aninhada = uma transação; a unicidade (enrollmentId, type) vem do banco
@@ -66,7 +78,7 @@ export class PracticalService {
           maxScore: PRACTICAL_MAX_SCORE,
           practicalSubmission: {
             create: {
-              repoUrl: `https://github.com/${parsed.owner}/${parsed.repo}`,
+              repoUrl: cleanUrl,
               commitSha: head.sha,
               testResults: { status: 'skipped' },
             },
@@ -80,6 +92,23 @@ export class PracticalService {
     }
     await this.enqueueOrFail(assessment.id, 'practical.review');
     return { assessmentId: assessment.id };
+  }
+
+  /** Reaproveita o Assessment em FAILED_AI: nova URL/commit, resultados antigos limpos e volta a AWAITING_AI. */
+  private async resubmit(assessmentId: string, repoUrl: string, commitSha: string): Promise<void> {
+    assertTransition('assessment', 'FAILED_AI', 'AWAITING_AI');
+    await this.prisma.$transaction(async (tx) => {
+      // condicional ao status: dois reenvios simultâneos, só um passa
+      const { count } = await tx.assessment.updateMany({
+        where: { id: assessmentId, status: 'FAILED_AI' },
+        data: { status: 'AWAITING_AI' },
+      });
+      if (count === 0) throw alreadySubmitted();
+      await tx.practicalSubmission.update({
+        where: { assessmentId },
+        data: { repoUrl, commitSha, testResults: { status: 'skipped' }, aiReview: Prisma.DbNull },
+      });
+    });
   }
 
   async retry(userId: string, assessmentId: string): Promise<{ assessmentId: string }> {

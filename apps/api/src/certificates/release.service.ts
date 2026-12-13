@@ -1,15 +1,269 @@
-// Contrato da liberação (ADR 0010). A implementação é da T17 (A); a finalização (C) já chama daqui.
-import type { ReleaseViewDto } from '@cp/shared/dto/result';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { releaseViewSchema, type ReleaseViewDto } from '@cp/shared/dto/result';
+import { CROCKFORD } from '@cp/shared/public-code';
+import { AppError } from '../common/errors';
+import { IntegrityService } from '../integrity/integrity.service';
+import { PrismaClient } from '../prisma/prisma';
+import { issueCertificate, type IssueCertificateOptions } from './issue.service';
 
-/** Só existe em memória, na resposta ao aluno: nunca é gravado no banco. Tipo vem do schema do shared. */
+/** Só existe em memória, na resposta ao aluno: nunca é gravado no banco (ADR 0010). */
 export type ReleaseView = ReleaseViewDto;
 
+export interface ReleaseTx {
+  certificateRelease: {
+    upsert(args: {
+      where: { enrollmentId: string };
+      create: {
+        enrollmentId: string;
+        tokenHash: string;
+        codeHash: string;
+        expiresAt: Date;
+        attempts: number;
+        usedAt: null;
+      };
+      update: {
+        tokenHash: string;
+        codeHash: string;
+        expiresAt: Date;
+        attempts: number;
+        usedAt: null;
+      };
+    }): Promise<unknown>;
+  };
+}
+
+export interface CreateReleaseOptions {
+  now?: Date;
+  publicWebUrl?: string;
+}
+
+const RELEASE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_ATTEMPTS = 5;
+const CODE_LEN = 12;
+
+function sha256Hex(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+function hashesEqual(aHex: string, bHex: string): boolean {
+  const a = Buffer.from(aHex, 'hex');
+  const b = Buffer.from(bHex, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Normaliza o código de liberação (12 chars Crockford); tolera caixa, espaços, hífens e O/I/L. */
+export function normalizeReleaseCode(input: string): string | null {
+  if (typeof input !== 'string' || input.length > 64) return null;
+  if (!/^[0-9A-Za-z \t\r\n-]+$/.test(input)) return null;
+  const clean = input
+    .replace(/[ \t\r\n-]+/g, '')
+    .toUpperCase()
+    .replace(/O/g, '0')
+    .replace(/[IL]/g, '1');
+  if (clean.length !== CODE_LEN) return null;
+  for (const ch of clean) {
+    if (!CROCKFORD.includes(ch)) return null;
+  }
+  return clean;
+}
+
+function generateReleaseCode(): { raw: string; formatted: string } {
+  const bytes = randomBytes(CODE_LEN);
+  let raw = '';
+  for (let i = 0; i < CODE_LEN; i++) {
+    // 256 é múltiplo de 32 → sem viés de módulo
+    raw += CROCKFORD[bytes[i]! % 32]!;
+  }
+  return {
+    raw,
+    formatted: `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`,
+  };
+}
+
 /**
- * Cria (ou substitui) a liberação da matrícula. `tx` é provisório (`unknown`):
- * a T7 troca por `Prisma.TransactionClient`.
+ * Cria (ou substitui) a liberação da matrícula aprovada (ADR 0010).
+ * No banco entram apenas os hashes SHA-256 do token e do código; o link e o código só existem no retorno.
  */
-export function createRelease(tx: unknown, enrollmentId: string): Promise<ReleaseView> {
-  void tx;
-  void enrollmentId;
-  return Promise.reject(new Error('createRelease: não implementado (T17)'));
+export async function createRelease(
+  tx: ReleaseTx,
+  enrollmentId: string,
+  opts: CreateReleaseOptions = {},
+): Promise<ReleaseView> {
+  const now = opts.now ?? new Date();
+  const expiresAt = new Date(now.getTime() + RELEASE_TTL_MS);
+  const token = randomBytes(32).toString('base64url');
+  const code = generateReleaseCode();
+
+  const tokenHash = sha256Hex(token);
+  const codeHash = sha256Hex(code.raw);
+
+  await tx.certificateRelease.upsert({
+    where: { enrollmentId },
+    create: {
+      enrollmentId,
+      tokenHash,
+      codeHash,
+      expiresAt,
+      attempts: 0,
+      usedAt: null,
+    },
+    update: {
+      tokenHash,
+      codeHash,
+      expiresAt,
+      attempts: 0,
+      usedAt: null,
+    },
+  });
+
+  const baseUrl = (
+    opts.publicWebUrl ??
+    process.env.PUBLIC_WEB_URL ??
+    'http://localhost:3000'
+  ).replace(/\/+$/, '');
+
+  return releaseViewSchema.parse({
+    url: `${baseUrl}/certificado/liberar/${token}`,
+    code: code.formatted,
+    expiresAt: expiresAt.toISOString(),
+  });
+}
+
+const notFound = (): AppError => new AppError(404, 'NOT_FOUND', 'Recurso não encontrado.');
+const expiredError = (): AppError =>
+  new AppError(410, 'RELEASE_EXPIRED', 'Este link de liberação expirou. Gere um novo link.');
+const lockedError = (): AppError =>
+  new AppError(410, 'RELEASE_LOCKED', 'Limite de tentativas atingido. Gere um novo link.');
+const invalidCodeError = (): AppError =>
+  new AppError(422, 'INVALID_RELEASE_CODE', 'Código de liberação inválido.');
+
+@Injectable()
+export class ReleaseService {
+  constructor(
+    @Inject(PrismaClient) private readonly prisma: PrismaClient,
+    @Optional() @Inject(IntegrityService) private readonly integrity?: IntegrityService,
+  ) {}
+
+  /**
+   * Resgata a liberação (link + código) do próprio aluno logado e emite o certificado na hora.
+   * Idempotente se já usada; 404 para token inexistente ou de outro aluno.
+   */
+  async redeem(
+    userId: string,
+    token: string,
+    code: string,
+    opts: IssueCertificateOptions = {},
+  ): Promise<{ code: string }> {
+    const tokenHash = sha256Hex(token);
+    const release = await this.prisma.certificateRelease.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        enrollmentId: true,
+        codeHash: true,
+        expiresAt: true,
+        attempts: true,
+        usedAt: true,
+        enrollment: {
+          select: {
+            userId: true,
+            certificate: { select: { publicCode: true } },
+          },
+        },
+      },
+    });
+
+    if (!release || release.enrollment.userId !== userId) {
+      throw notFound();
+    }
+
+    if (release.usedAt !== null) {
+      if (release.enrollment.certificate) {
+        return { code: release.enrollment.certificate.publicCode };
+      }
+      throw new AppError(409, 'RELEASE_ALREADY_USED', 'Esta liberação já foi utilizada.');
+    }
+
+    const now = opts.now ?? new Date();
+    if (release.expiresAt.getTime() <= now.getTime()) {
+      throw expiredError();
+    }
+
+    if (release.attempts >= MAX_ATTEMPTS) {
+      throw lockedError();
+    }
+
+    const normalized = normalizeReleaseCode(code);
+    const candidateHash = sha256Hex(normalized ?? '');
+    if (!normalized || !hashesEqual(candidateHash, release.codeHash)) {
+      const updated = await this.prisma.certificateRelease.update({
+        where: { id: release.id },
+        data: { attempts: { increment: 1 } },
+        select: { attempts: true },
+      });
+      if (updated.attempts >= MAX_ATTEMPTS) {
+        throw lockedError();
+      }
+      throw invalidCodeError();
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.certificateRelease.updateMany({
+        where: {
+          id: release.id,
+          usedAt: null,
+          attempts: { lt: MAX_ATTEMPTS },
+          expiresAt: { gt: now },
+        },
+        data: { usedAt: now },
+      });
+
+      if (count === 0) {
+        const latest = await tx.certificateRelease.findUnique({
+          where: { id: release.id },
+          select: {
+            usedAt: true,
+            attempts: true,
+            expiresAt: true,
+            enrollment: { select: { certificate: { select: { publicCode: true } } } },
+          },
+        });
+        if (latest?.usedAt && latest.enrollment.certificate) {
+          return { code: latest.enrollment.certificate.publicCode };
+        }
+        if (latest && latest.expiresAt.getTime() <= now.getTime()) throw expiredError();
+        if (latest && latest.attempts >= MAX_ATTEMPTS) throw lockedError();
+        throw notFound();
+      }
+
+      const cert = await issueCertificate(tx, release.enrollmentId, {
+        ...opts,
+        now,
+        integrity: opts.integrity ?? this.integrity,
+      });
+      return { code: cert.publicCode };
+    });
+  }
+
+  /** Gera uma nova liberação para matrícula `APPROVED` do próprio aluno (invalida a anterior). */
+  async regenerate(
+    userId: string,
+    enrollmentId: string,
+    opts: CreateReleaseOptions = {},
+  ): Promise<ReleaseView> {
+    const enrollment = await this.prisma.enrollment.findFirst({
+      where: { id: enrollmentId, userId },
+      select: { id: true, status: true },
+    });
+    if (!enrollment) throw notFound();
+    if (enrollment.status !== 'APPROVED') {
+      throw new AppError(
+        409,
+        'ENROLLMENT_NOT_APPROVED',
+        'Só é possível gerar uma nova liberação para matrículas aprovadas.',
+      );
+    }
+    return createRelease(this.prisma, enrollment.id, opts);
+  }
 }

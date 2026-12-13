@@ -26,7 +26,9 @@ describe('resolvePublicWebUrl', () => {
 
   it('fora de produção, ausente ou vazia → http://localhost:3000', () => {
     expect(resolvePublicWebUrl({})).toBe('http://localhost:3000');
-    expect(resolvePublicWebUrl({ NODE_ENV: 'development', PUBLIC_WEB_URL: '  ' })).toBe('http://localhost:3000');
+    expect(resolvePublicWebUrl({ NODE_ENV: 'development', PUBLIC_WEB_URL: '  ' })).toBe(
+      'http://localhost:3000',
+    );
     expect(resolvePublicWebUrl({ NODE_ENV: 'test', PUBLIC_WEB_URL: 'http://localhost:3100' })).toBe(
       'http://localhost:3100',
     );
@@ -34,6 +36,33 @@ describe('resolvePublicWebUrl', () => {
 
   it('remove barras finais e espaços nas pontas', () => {
     expect(resolvePublicWebUrl(prod('  https://cert.example///  '))).toBe('https://cert.example');
-    expect(resolvePublicWebUrl({ PUBLIC_WEB_URL: 'http://localhost:3000/' })).toBe('http://localhost:3000');
+    expect(resolvePublicWebUrl({ PUBLIC_WEB_URL: 'http://localhost:3000/' })).toBe(
+      'http://localhost:3000',
+    );
+  });
+
+  it('produção: recusa host vazio, credenciais, query e hash, sem ecoar o valor', () => {
+    for (const v of [
+      'https://',
+      'https://u:p@cert.example',
+      'https://cert.example?x=1',
+      'https://cert.example#a',
+      'https://:@',
+      'https://%%',
+    ]) {
+      expect(() => resolvePublicWebUrl(prod(v)), v).toThrow(/PUBLIC_WEB_URL/);
+      try {
+        resolvePublicWebUrl(prod(v));
+      } catch (e) {
+        expect((e as Error).message).not.toContain('cert.example');
+      }
+    }
+  });
+
+  it('produção: mantém o caminho sem barras finais e normaliza a origem', () => {
+    expect(resolvePublicWebUrl(prod('https://cert.example/app/'))).toBe('https://cert.example/app');
+    expect(resolvePublicWebUrl(prod('HTTPS://Cert.Example:8443/'))).toBe(
+      'https://cert.example:8443',
+    );
   });
 });

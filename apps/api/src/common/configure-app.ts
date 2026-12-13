@@ -18,7 +18,9 @@ export function jsonOnly(req: Request, res: Response, next: NextFunction): void 
   if (BODY_METHODS.has(req.method) && hasBody(req) && !req.is('application/json')) {
     res
       .status(415)
-      .json({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Envie o corpo como application/json.' } });
+      .json({
+        error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Envie o corpo como application/json.' },
+      });
     return;
   }
   next();
@@ -66,10 +68,28 @@ export function resolveProxySecret(env: NodeJS.ProcessEnv = process.env): string
  */
 export function resolvePublicWebUrl(env: NodeJS.ProcessEnv = process.env): string {
   const url = env.PUBLIC_WEB_URL?.trim();
-  if (env.NODE_ENV === 'production' && (!url || !/^https:\/\//i.test(url))) {
-    throw new Error(
-      'PUBLIC_WEB_URL ausente ou sem https: em produção informe a URL pública do web, começando com https://.',
+  if (env.NODE_ENV === 'production') {
+    const invalid = new Error(
+      'PUBLIC_WEB_URL ausente ou inválida: em produção informe só a URL pública do web em https://, sem credenciais, query nem fragmento.',
     );
+    if (!url) throw invalid;
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw invalid;
+    }
+    if (
+      parsed.protocol !== 'https:' ||
+      !parsed.hostname ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      throw invalid;
+    }
+    return (parsed.origin + parsed.pathname).replace(/\/+$/, '');
   }
   return (url || 'http://localhost:3000').replace(/\/+$/, '');
 }
@@ -87,7 +107,9 @@ export function requireProxySecret(secret: string) {
     const header = req.headers[PROXY_AUTH_HEADER];
     const received = typeof header === 'string' ? header : '';
     if (typeof header !== 'string' || !timingSafeEqual(sha256(received), expected)) {
-      res.status(403).json({ error: { code: 'PROXY_REQUIRED', message: 'Acesso permitido só pelo site.' } });
+      res
+        .status(403)
+        .json({ error: { code: 'PROXY_REQUIRED', message: 'Acesso permitido só pelo site.' } });
       return;
     }
     next();

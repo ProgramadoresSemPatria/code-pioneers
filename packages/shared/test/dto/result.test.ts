@@ -87,15 +87,21 @@ describe('dto/result', () => {
           result: 'passed',
           level: 'distinction',
           failedStages: [],
-          certificate: { code: 'TLFS26-ABCD-EFGH-JKMN' },
+          certificate: { code: 'TLFS26-ABCD-EFGH-JKMN', status: 'VALID' },
         }).success,
       ).toBe(true);
+    });
+    it('certificate aceita REVOKED e recusa status desconhecido ou ausente', () => {
+      const c = (certificate: unknown) => resultViewSchema.safeParse({ ...base, certificate }).success;
+      expect(c({ code: 'TLFS26-ABCD-EFGH-JKMN', status: 'REVOKED' })).toBe(true);
+      expect(c({ code: 'TLFS26-ABCD-EFGH-JKMN', status: 'PENDING' })).toBe(false);
+      expect(c({ code: 'TLFS26-ABCD-EFGH-JKMN' })).toBe(false);
     });
     it('recusa status ativo, campo extra (release/token) e certificado com chaves a mais', () => {
       expect(resultViewSchema.safeParse({ ...base, status: 'IN_PROGRESS' }).success).toBe(false);
       expect(resultViewSchema.safeParse({ ...base, release: release }).success).toBe(false);
       expect(resultViewSchema.safeParse({ ...base, token: 'x' }).success).toBe(false);
-      expect(resultViewSchema.safeParse({ ...base, certificate: { code: 'A', hash: 'x' } }).success).toBe(false);
+      expect(resultViewSchema.safeParse({ ...base, certificate: { code: 'A', status: 'VALID', hash: 'x' } }).success).toBe(false);
       expect(resultViewSchema.safeParse({ ...base, trail: { slug: 'x', name: 'y' } }).success).toBe(false);
       expect(resultViewSchema.safeParse({ ...base, failedStages: ['x'] }).success).toBe(false);
     });

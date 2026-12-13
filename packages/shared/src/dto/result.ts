@@ -37,7 +37,9 @@ export const resultViewSchema = z.strictObject({
   level: certLevelSchema.nullable(),
   breakdown: scoreBreakdownSchema,
   failedStages: z.array(stageSchema),
-  // Só em CERTIFIED com certificado VALID; REVOKED ou ainda não emitido → null.
-  certificate: z.strictObject({ code: z.string().min(1).max(64) }).nullable(),
+  // null só quando não existe certificado. Revogado volta com status REVOKED (o /verify já é público).
+  certificate: z
+    .strictObject({ code: z.string().min(1).max(64), status: z.enum(['VALID', 'REVOKED']) })
+    .nullable(),
 });
 export type ResultView = z.infer<typeof resultViewSchema>;

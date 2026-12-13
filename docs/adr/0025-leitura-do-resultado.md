@@ -12,7 +12,7 @@ A tela de resultado precisa mostrar nota, nível, etapas reprovadas e o código 
   2. Sem ativa: a `FAILED` mais recente (`finishedAt desc`, depois `startedAt desc` e `id desc`).
   3. Sem nenhuma: 404 `NO_RESULT`.
 - **A nota é recalculada, não lida.** `computeResult` (`apps/api/src/finalize/compute-result.ts`) foi extraída do finalize e é a mesma função nos dois caminhos, então os números não divergem.
-- **Resposta** (`resultViewSchema`, `@cp/shared/dto/result`, `strictObject`): `enrollmentId`, `status` (`APPROVED|CERTIFIED|FAILED`), `trail {slug,name}`, `result`, `total`, `level`, `breakdown`, `failedStages` e `certificate: { code } | null`. O certificado só aparece em `CERTIFIED` com status `VALID`; revogado ou ainda não emitido → `null`. Nunca inclui release, token, código de liberação nem hashes: esses aparecem uma vez, na resposta do finalize.
+- **Resposta** (`resultViewSchema`, `@cp/shared/dto/result`, `strictObject`): `enrollmentId`, `status` (`APPROVED|CERTIFIED|FAILED`), `trail {slug,name}`, `result`, `total`, `level`, `breakdown`, `failedStages` e `certificate: { code, status: 'VALID' | 'REVOKED' } | null`. O certificado vem com o código público e o status; `null` só quando não existe certificado. O código de um revogado já é público (o `/verify` mostra a revogação). Nunca inclui release, token, código de liberação nem hashes: esses aparecem uma vez, na resposta do finalize.
 - Limiares exportados de `@cp/shared/score` (`PASS_SCORE`, `DISTINCTION_SCORE`, `MAX_TOTAL`) para o front não repetir os números.
 
 ## Alternativas consideradas
@@ -22,5 +22,5 @@ A tela de resultado precisa mostrar nota, nível, etapas reprovadas e o código 
 
 ## Consequências
 - O front lê o resultado quantas vezes quiser, sem risco de mudar o estado.
-- O recálculo sai do banco: se o conteúdo mudar (aula arquivada, ADR 0023) depois da finalização, o `total` mostrado pode diferir do que o finalize devolveu na época. O certificado assinado continua sendo a fonte oficial da nota emitida. Se isso incomodar, gravar a nota na finalização vira uma ADR nova.
+- O recálculo sai do banco: se o conteúdo mudar (aula arquivada, ADR 0023) depois da finalização, o `total` mostrado pode diferir do que o finalize devolveu na época. Para matrícula `CERTIFIED` com certificado (válido ou revogado) isso não acontece: `total`, `level` e `breakdown` vêm dos valores gravados no certificado assinado (`failedStages` vazio), não do recálculo. `APPROVED` e `FAILED` continuam recalculados. Se isso incomodar, gravar a nota na finalização vira uma ADR nova.
 - Cada leitura faz até 3 consultas (matrícula ativa, `FAILED` mais recente e a matrícula com aulas, progresso e checagens), todas por `userId` e já indexadas por `[userId, status]`.

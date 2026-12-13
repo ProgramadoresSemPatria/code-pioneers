@@ -20,6 +20,8 @@ import {
 } from './factories';
 
 const PASSWORD = 'senha-forte-123';
+// Diferente do recálculo de propósito: a resposta deve vir do certificado assinado.
+const CERT_BREAKDOWN = { exam: 16, practical: 24, interview: 25, tracking: 15 };
 let seq = 0;
 const nextIp = (): string => `10.22.${(seq >> 8) & 255}.${++seq & 255}`;
 
@@ -84,7 +86,12 @@ describe('GET /enrollments/me/result (e2e)', () => {
     return enrollment;
   }
 
-  async function certify(enrollmentId: string, status: 'VALID' | 'REVOKED', publicCode: string) {
+  async function certify(
+    enrollmentId: string,
+    status: 'VALID' | 'REVOKED',
+    publicCode: string,
+    level: 'APPROVED' | 'DISTINCTION' = 'DISTINCTION',
+  ) {
     await prisma.signingKey.upsert({
       where: { keyId: 'results-key' },
       update: {},
@@ -95,8 +102,8 @@ describe('GET /enrollments/me/result (e2e)', () => {
         enrollmentId,
         publicCode,
         finalScore: 80,
-        level: 'APPROVED',
-        scoreBreakdown: {},
+        level,
+        scoreBreakdown: CERT_BREAKDOWN,
         integrityLevel: 'none',
         payloadHash: 'h',
         signature: 's',
@@ -158,7 +165,13 @@ describe('GET /enrollments/me/result (e2e)', () => {
     const e = await finished(id, 'APPROVED', { exam: 18, interview: 28 });
     await completeAllLessons(e.id, 4);
     const body = resultViewSchema.parse((await get(cookie).expect(200)).body);
-    expect(body).toMatchObject({ status: 'APPROVED', result: 'passed', level: 'approved', failedStages: [], certificate: null });
+    expect(body).toMatchObject({
+      status: 'APPROVED',
+      result: 'passed',
+      level: 'approved',
+      failedStages: [],
+      certificate: null,
+    });
     expect(body.total).toBe(83.5);
   });
 
@@ -169,23 +182,47 @@ describe('GET /enrollments/me/result (e2e)', () => {
     await certify(e.id, 'VALID', 'TLFS26-ABCD-EFGH-JKMN');
     const body = resultViewSchema.parse((await get(cookie).expect(200)).body);
     expect(body.status).toBe('CERTIFIED');
-    expect(body.certificate).toEqual({ code: 'TLFS26-ABCD-EFGH-JKMN' });
+    expect(body.certificate).toEqual({ code: 'TLFS26-ABCD-EFGH-JKMN', status: 'VALID' });
     expect(body.level).toBe('distinction');
   });
 
-  it('certificado REVOKED → certificate null', async () => {
+  it('certificado REVOKED → certificate com status REVOKED e o código', async () => {
     const { id, cookie } = await student();
     const e = await finished(id, 'CERTIFIED', { exam: 18, interview: 30 });
     await completeAllLessons(e.id, 4);
     await certify(e.id, 'REVOKED', 'TLFS26-ABCD-EFGH-JKMN');
     const body = resultViewSchema.parse((await get(cookie).expect(200)).body);
-    expect(body.certificate).toBeNull();
+    expect(body.status).toBe('CERTIFIED');
+    expect(body.certificate).toEqual({ code: 'TLFS26-ABCD-EFGH-JKMN', status: 'REVOKED' });
+    expect(body.total).toBe(80);
+  });
+
+  it('CERTIFIED usa nota, nível e breakdown gravados no certificado, não o recálculo', async () => {
+    const { id, cookie } = await student();
+    const e = await finished(id, 'CERTIFIED', { exam: 18, interview: 30 }); // recalculo: 85,5 distinction
+    await completeAllLessons(e.id, 4);
+    await certify(e.id, 'VALID', 'TLFS26-ABCD-EFGH-JKMN', 'APPROVED');
+    const body = resultViewSchema.parse((await get(cookie).expect(200)).body);
+    expect(body.total).toBe(80);
+    expect(body.level).toBe('approved');
+    expect(body.breakdown).toEqual(CERT_BREAKDOWN);
+    expect(body.failedStages).toEqual([]);
   });
 
   it('duas FAILED → a mais recente', async () => {
     const { id, cookie } = await student();
-    const older = await finished(id, 'FAILED', { exam: 5, interview: 10 }, new Date('2026-01-01T00:00:00Z'));
-    const newer = await finished(id, 'FAILED', { exam: 8, interview: 12 }, new Date('2026-06-01T00:00:00Z'));
+    const older = await finished(
+      id,
+      'FAILED',
+      { exam: 5, interview: 10 },
+      new Date('2026-01-01T00:00:00Z'),
+    );
+    const newer = await finished(
+      id,
+      'FAILED',
+      { exam: 8, interview: 12 },
+      new Date('2026-06-01T00:00:00Z'),
+    );
     const body = resultViewSchema.parse((await get(cookie).expect(200)).body);
     expect(body.enrollmentId).toBe(newer.id);
     expect(body.enrollmentId).not.toBe(older.id);

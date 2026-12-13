@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { resultViewSchema, type ResultView } from '@cp/shared/dto/result';
+import { scoreBreakdownSchema, type Stage } from '@cp/shared/score';
 import { AppError } from '../common/errors';
 import { ACTIVE_STATUSES } from '../enrollments/module-states';
 import { PrismaClient } from '../prisma/prisma';
@@ -22,13 +23,32 @@ export class ResultService {
       where: { id, userId },
       select: {
         ...RESULT_SELECT,
-        certificate: { select: { publicCode: true, status: true } },
+        certificate: {
+          select: {
+            publicCode: true,
+            status: true,
+            finalScore: true,
+            level: true,
+            scoreBreakdown: true,
+          },
+        },
       },
     });
 
-    const { breakdown, total, level, failedStages } = computeResult(enrollment);
-    const passed = enrollment.status !== 'FAILED';
     const cert = enrollment.certificate;
+    // Com certificado emitido (válido ou revogado), vale o que foi assinado: nota, nível e
+    // breakdown gravados, não o recálculo (ADR 0025).
+    const signed =
+      enrollment.status === 'CERTIFIED' && cert
+        ? {
+            total: cert.finalScore,
+            level: cert.level === 'DISTINCTION' ? ('distinction' as const) : ('approved' as const),
+            breakdown: scoreBreakdownSchema.parse(cert.scoreBreakdown),
+            failedStages: [] as Stage[],
+          }
+        : null;
+    const { breakdown, total, level, failedStages } = signed ?? computeResult(enrollment);
+    const passed = enrollment.status !== 'FAILED';
 
     return resultViewSchema.parse({
       enrollmentId: enrollment.id,
@@ -39,8 +59,7 @@ export class ResultService {
       level: passed ? (level ?? 'approved') : null,
       breakdown,
       failedStages,
-      certificate:
-        enrollment.status === 'CERTIFIED' && cert?.status === 'VALID' ? { code: cert.publicCode } : null,
+      certificate: cert ? { code: cert.publicCode, status: cert.status } : null,
     });
   }
 
@@ -56,7 +75,11 @@ export class ResultService {
     }
     const failed = await this.prisma.enrollment.findFirst({
       where: { userId, status: 'FAILED' },
-      orderBy: [{ finishedAt: { sort: 'desc', nulls: 'last' } }, { startedAt: 'desc' }, { id: 'desc' }],
+      orderBy: [
+        { finishedAt: { sort: 'desc', nulls: 'last' } },
+        { startedAt: 'desc' },
+        { id: 'desc' },
+      ],
       select: { id: true },
     });
     if (!failed) throw noResult();

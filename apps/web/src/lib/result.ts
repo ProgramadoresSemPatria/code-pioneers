@@ -1,3 +1,4 @@
+import { isValidPublicCode } from '@cp/shared/public-code';
 import { tryParseUrl } from '@cp/shared/safe-schemas';
 import { STAGE_MAX, STAGE_MIN, stageSchema, type CertLevel, type ScoreBreakdown, type Stage } from '@cp/shared/score';
 
@@ -47,6 +48,8 @@ export function resultErrorMessage(code: string): string {
   switch (code) {
     case 'NETWORK':
       return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
+    case 'NO_RESULT':
+      return 'Ainda não há resultado para mostrar.';
     case 'NOT_FOUND':
       return 'Não encontramos essa matrícula.';
     case 'INVALID_TRANSITION':
@@ -73,4 +76,11 @@ export function releaseHref(url: string, origin: string): string | null {
   const u = tryParseUrl(url);
   if (!u || u.origin !== origin || u.username || u.password) return null;
   return RELEASE_PATH.test(u.pathname) ? u.pathname : null;
+}
+
+/** Links do certificado só para um código no formato público (com dígito verificador); senão null. */
+export function certificateLinks(code: string): { code: string; verifyHref: string; pdfHref: string } | null {
+  if (!isValidPublicCode(code)) return null;
+  const c = encodeURIComponent(code);
+  return { code, verifyHref: `/verify/${c}`, pdfHref: `/api/certificates/${c}/pdf` };
 }

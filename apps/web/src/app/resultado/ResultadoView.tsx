@@ -7,9 +7,11 @@ import { enrollmentOverviewSchema } from '@cp/shared/dto/enrollment';
 import {
   finalizeResultSchema,
   releaseViewSchema,
-  type FinalizeResult,
+  resultViewSchema,
   type ReleaseViewDto,
+  type ResultView,
 } from '@cp/shared/dto/result';
+import { MAX_TOTAL, PASS_SCORE, type CertLevel, type ScoreBreakdown, type Stage } from '@cp/shared/score';
 import { ReleaseBlock } from '@/components/result/ReleaseBlock';
 import { StageBars } from '@/components/result/StageBars';
 import { Alert } from '@/components/ui/Alert';
@@ -17,8 +19,17 @@ import { Brand } from '@/components/ui/Brand';
 import { ArrowIcon, Button, buttonClass } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
 import { api, ApiErrorWeb } from '@/lib/api';
-import { formatScore, levelLabel, resultErrorMessage, stageRows } from '@/lib/result';
+import { certificateLinks, formatScore, levelLabel, resultErrorMessage, stageRows } from '@/lib/result';
 import { loginUrl, useApiResource } from '@/lib/useApiResource';
+
+/** Forma de exibição comum ao POST /finalize e ao GET /enrollments/me/result. */
+type Shown = {
+  result: 'passed' | 'failed';
+  total: number;
+  level: CertLevel | null;
+  breakdown: ScoreBreakdown;
+  failedStages: Stage[];
+};
 
 const H1 = 'font-display text-[clamp(30px,5.5vw,48px)] font-bold leading-[1.05] tracking-[-0.02em]';
 
@@ -28,13 +39,17 @@ export function ResultadoView() {
   const { data: overview, error: loadError } = useApiResource('/enrollments/me', enrollmentOverviewSchema);
 
   const [shareEvidence, setShareEvidence] = useState(false);
-  const [result, setResult] = useState<FinalizeResult | null>(null);
+  const [finalized, setFinalized] = useState<Shown | null>(null);
+  // Resultado lido do servidor (recarga depois de encerrar a avaliação).
+  const [loaded, setLoaded] = useState<ResultView | null>(null);
+  const [noResult, setNoResult] = useState(false);
   // Link e código: só em memória (estado do React).
   const [release, setRelease] = useState<ReleaseViewDto | null>(null);
   const [issued, setIssued] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const inflight = useRef(false);
+  const reading = useRef(false);
   // Foco só depois de uma ação do usuário; o finalize automático do carregamento não mexe nele.
   const focusResultAfter = useRef(false);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -43,6 +58,9 @@ export function ResultadoView() {
   const enrollment = overview?.enrollment ?? null;
   const status = enrollment?.status;
   const enrollmentId = enrollment?.id;
+  // Sem avaliação em curso (null, APPROVED, CERTIFIED): o resultado vem do GET, nunca de um finalize.
+  const readsResult = !!overview && (!enrollment || status === 'APPROVED' || status === 'CERTIFIED');
+  const result: Shown | null = finalized ?? loaded;
 
   const fail = useCallback(
     (err: unknown) => {
@@ -65,7 +83,7 @@ export function ResultadoView() {
           schema: finalizeResultSchema,
         });
         focusResultAfter.current = byUser;
-        setResult(r);
+        setFinalized(r);
         if (r.release) setRelease(r.release);
       } catch (err) {
         fail(err);
@@ -84,10 +102,25 @@ export function ResultadoView() {
     }
   }, [result]);
 
-  // Recarregou depois de aprovado: o finalize é idempotente e devolve a nota gravada (sem `release`).
+  const loadResult = useCallback(async () => {
+    if (reading.current) return;
+    reading.current = true;
+    setBusy(true);
+    setErrorCode(null);
+    try {
+      setLoaded(await api('/enrollments/me/result', { schema: resultViewSchema }));
+    } catch (err) {
+      if (err instanceof ApiErrorWeb && err.code === 'NO_RESULT') setNoResult(true);
+      else fail(err);
+    } finally {
+      reading.current = false;
+      setBusy(false);
+    }
+  }, [fail]);
+
   useEffect(() => {
-    if (status === 'APPROVED' || status === 'CERTIFIED') void finalize(false);
-  }, [status, finalize]);
+    if (readsResult) void loadResult();
+  }, [readsResult, loadResult]);
 
   async function generateRelease() {
     if (inflight.current || !enrollmentId) return;
@@ -99,20 +132,24 @@ export function ResultadoView() {
       setFocusRelease(true);
       setRelease(next);
     } catch (err) {
-      if (err instanceof ApiErrorWeb && err.code === 'ENROLLMENT_NOT_APPROVED') setIssued(true);
-      else fail(err);
+      if (err instanceof ApiErrorWeb && err.code === 'ENROLLMENT_NOT_APPROVED') {
+        // Já liberado: busca o código público do certificado.
+        setIssued(true);
+        void loadResult();
+      } else fail(err);
     } finally {
       inflight.current = false;
       setBusy(false);
     }
   }
 
-  const certified = issued || status === 'CERTIFIED';
+  const certified = issued || status === 'CERTIFIED' || loaded?.status === 'CERTIFIED';
+  const links = loaded?.certificate ? certificateLinks(loaded.certificate.code) : null;
   const waiting = !overview && !loadError;
-  const noEnrollment = overview && (!enrollment || status === 'IN_PROGRESS');
+  const noEnrollment = !!overview && !result && (status === 'IN_PROGRESS' || (!enrollment && noResult));
   const consent = status === 'ASSESSING' && !result;
-  const canRetry = (status === 'APPROVED' || status === 'CERTIFIED') && !result && !!errorCode;
-  const loadingResult = (status === 'APPROVED' || status === 'CERTIFIED') && !result && !errorCode;
+  const canRetry = readsResult && !result && !noResult && !!errorCode;
+  const loadingResult = readsResult && !result && !noResult && !errorCode;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col px-6 pb-20 pt-8 sm:pt-12">
@@ -135,7 +172,7 @@ export function ResultadoView() {
         ) : null}
         {canRetry ? (
           <div>
-            <Button variant="ghost" loading={busy} onClick={() => void finalize(false)}>
+            <Button variant="ghost" loading={busy} onClick={() => void loadResult()}>
               Tentar de novo
             </Button>
           </div>
@@ -199,7 +236,7 @@ export function ResultadoView() {
             <p className="mt-4 text-[15px] text-muted">
               Nota total{' '}
               <strong className="font-display text-3xl font-bold text-text">{formatScore(result.total)}</strong>
-              <span className="text-faint"> de 100</span>
+              <span className="text-faint"> de {MAX_TOTAL}</span>
             </p>
           </Reveal>
 
@@ -209,7 +246,9 @@ export function ResultadoView() {
           </Reveal>
 
           <Reveal i={3} className="mt-12">
-            {certified ? (
+            {links ? (
+              <CertificateBlock links={links} />
+            ) : certified ? (
               <Alert tone="ok">Seu certificado já foi emitido.</Alert>
             ) : release ? (
               <ReleaseBlock release={release} focusOnMount={focusRelease} />
@@ -241,7 +280,7 @@ function Failed({
   result,
   headingRef,
 }: {
-  result: FinalizeResult;
+  result: Shown;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const rows = stageRows(result.breakdown, result.failedStages);
@@ -253,10 +292,10 @@ function Failed({
           Desta vez não foi
         </h1>
         <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-muted">
-          Sua nota total foi {formatScore(result.total)} de 100.{' '}
+          Sua nota total foi {formatScore(result.total)} de {MAX_TOTAL}.{' '}
           {rows.length > 0
             ? 'Estas etapas ficaram abaixo do mínimo:'
-            : 'Nenhuma etapa ficou abaixo do mínimo, mas a nota total não chegou a 70.'}
+            : `Nenhuma etapa ficou abaixo do mínimo, mas a nota total não chegou a ${PASS_SCORE}.`}
         </p>
       </Reveal>
       {rows.length > 0 ? (
@@ -271,5 +310,26 @@ function Failed({
         </Link>
       </Reveal>
     </>
+  );
+}
+
+function CertificateBlock({ links }: { links: NonNullable<ReturnType<typeof certificateLinks>> }) {
+  return (
+    <section aria-labelledby="certificado" className="border-t border-line-strong pt-6">
+      <h2 id="certificado" className="font-display text-2xl font-semibold tracking-[-0.01em]">
+        Seu certificado
+      </h2>
+      <p className="mt-3 text-[15px] text-muted">Código público</p>
+      <p className="mt-1 font-mono text-xl font-semibold tracking-wide">{links.code}</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href={links.verifyHref} className={buttonClass('primary')}>
+          <span className="cp-btn-label">Ver certificado</span>
+          <ArrowIcon />
+        </Link>
+        <a href={links.pdfHref} className={buttonClass('ghost')}>
+          <span className="cp-btn-label">Baixar PDF</span>
+        </a>
+      </div>
+    </section>
   );
 }

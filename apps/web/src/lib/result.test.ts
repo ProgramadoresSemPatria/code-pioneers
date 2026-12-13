@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { formatScore, levelLabel, releaseHref, resultErrorMessage, stageRows } from './result';
+import { certificateLinks, formatScore, levelLabel, releaseHref, resultErrorMessage, stageRows } from './result';
 
 const breakdown = { exam: 16, practical: 12, interview: 30, tracking: 7.5 };
 
@@ -94,4 +94,21 @@ describe('releaseHref', () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+describe('certificateLinks', () => {
+  it('monta o link de verificação e o do PDF para um código válido', () => {
+    expect(certificateLinks('TLFS26-147A-DGKP-SWZD')).toEqual({
+      code: 'TLFS26-147A-DGKP-SWZD',
+      verifyHref: '/verify/TLFS26-147A-DGKP-SWZD',
+      pdfHref: '/api/certificates/TLFS26-147A-DGKP-SWZD/pdf',
+    });
+  });
+
+  it.each(['', 'abc', 'TLFS26-147A-DGKP-SWZE', '../../x', 'TLFS26-147A-DGKP-SWZD/..', 'javascript:alert(1)', 'tlfs26-147a-dgkp-swzd'])(
+    'recusa %j',
+    (code) => {
+      expect(certificateLinks(code)).toBeNull();
+    },
+  );
 });

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { FinalizeResult, ReleaseViewDto } from '@cp/shared/dto/result';
+import type { FinalizeResult, ReleaseViewDto, ResultView } from '@cp/shared/dto/result';
 import { mockOverview, overview } from './aprendizagem';
 
 type Status = 'IN_PROGRESS' | 'ASSESSING' | 'APPROVED' | 'CERTIFIED';
@@ -50,4 +50,53 @@ export async function mockFinalize(page: Page, body: FinalizeResult, delayMs = 0
     await route.fulfill({ status: 200, json: body });
   });
   return calls;
+}
+
+export const CODIGO = 'TLFS26-147A-DGKP-SWZD';
+
+export function resultView(
+  base: FinalizeResult,
+  status: ResultView['status'],
+  certificate: ResultView['certificate'] = null,
+): ResultView {
+  return {
+    enrollmentId: 'e1',
+    status,
+    trail: { slug: 'full-stack-engineer', name: 'Full Stack Engineer' },
+    result: base.result,
+    total: base.total,
+    level: base.level,
+    breakdown: base.breakdown,
+    failedStages: base.failedStages,
+    certificate,
+  };
+}
+
+/** Responde `GET /api/enrollments/me/result`: corpo (200), 404 NO_RESULT ou 500. Devolve o contador. */
+export async function mockResult(page: Page, ...respostas: Array<ResultView | 404 | 500>) {
+  const calls = { n: 0 };
+  await page.route('**/api/enrollments/me/result', (route) => {
+    const r = respostas[Math.min(calls.n, respostas.length - 1)]!;
+    calls.n += 1;
+    if (r === 404) return route.fulfill({ status: 404, json: { error: { code: 'NO_RESULT', message: 'x' } } });
+    if (r === 500) return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL', message: 'x' } } });
+    return route.fulfill({ status: 200, json: r });
+  });
+  return calls;
+}
+
+/** Conta chamadas a `/finalize` (para provar que o carregamento não finaliza). */
+export async function contarFinalize(page: Page) {
+  const calls = { n: 0 };
+  await page.route('**/api/enrollments/*/finalize', (route) => {
+    calls.n += 1;
+    return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL', message: 'x' } } });
+  });
+  return calls;
+}
+
+/** Overview sem matrícula ativa (após reprovar). */
+export async function mockSemMatricula(page: Page) {
+  const base = overview();
+  await mockOverview(page, { ...base, enrollment: null });
 }

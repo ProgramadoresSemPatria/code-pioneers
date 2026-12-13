@@ -1,0 +1,297 @@
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
+import type { Server } from 'node:http';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { apiErrorSchema } from '@cp/shared/dto/auth';
+import { verifyResponseSchema } from '@cp/shared/dto/verify';
+import { codePrefix, generatePublicCode } from '@cp/shared/public-code';
+import { AppModule } from '../src/app.module';
+import { buildCertificatePayload } from '../src/certificates/build-payload';
+import { publicKeyFromPrivate, signPayload } from '../src/certificates/signing';
+import { configureApp } from '../src/common/configure-app';
+import {
+  createCompletedAssessment,
+  createEnrollment,
+  createPracticalWithReview,
+  createUser,
+  disconnectTestPrisma,
+  getTestPrisma,
+  resetDb,
+} from './factories';
+
+const { privateKey } = generateKeyPairSync('ed25519');
+const PRIVATE_KEY_PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+const PUBLIC_KEY_B64URL = publicKeyFromPrivate(PRIVATE_KEY_PEM);
+const KEY_ID = 'verify-test-key-v1';
+
+let seq = 0;
+const nextIp = (): string => `10.18.${(seq >> 8) & 255}.${++seq & 255}`;
+
+describe('GET /verify/:code (e2e)', () => {
+  let app: INestApplication;
+  let http: Server;
+  const prisma = getTestPrisma();
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    http = app.getHttpServer() as Server;
+  });
+
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await disconnectTestPrisma();
+  });
+
+  const call = (path: string, ip = nextIp()) =>
+    request(http).get(path).set('X-Forwarded-For', ip);
+
+  const errorCode = (res: request.Response): string => {
+    expect(apiErrorSchema.safeParse(res.body).success).toBe(true);
+    return (res.body as { error: { code: string } }).error.code;
+  };
+
+  async function seedSignedCertificate(opts: { shareEvidence?: boolean; withZeroInBody?: boolean } = {}) {
+    const user = await createUser({ name: 'Maria Oliveira' });
+    const enrollment = await createEnrollment({
+      userId: user.id,
+      trail: 'full-stack-engineer',
+      status: 'CERTIFIED',
+    });
+    if (opts.shareEvidence) {
+      await prisma.enrollment.update({
+        where: { id: enrollment.id },
+        data: { shareEvidence: true },
+      });
+    }
+
+    await createCompletedAssessment(enrollment.id, 'EXAM', 18);
+    await createPracticalWithReview(enrollment.id);
+    const interview = await createCompletedAssessment(enrollment.id, 'INTERVIEW', 31);
+
+    // 3 perguntas + 3 respostas com somas de rubrica distintas: 6, 15, 12 → top 2 = Q2 (15) e Q3 (12)
+    await prisma.interviewTurn.createMany({
+      data: [
+        { assessmentId: interview.id, turnNo: 1, speaker: 'AI', text: 'Pergunta 1 sobre rotas?' },
+        {
+          assessmentId: interview.id,
+          turnNo: 2,
+          speaker: 'CANDIDATE',
+          text: 'Resposta 1 básica.',
+          rubricScores: { understanding: 2, reasoning: 2, depth: 2 },
+        },
+        { assessmentId: interview.id, turnNo: 3, speaker: 'AI', text: 'Pergunta 2 sobre índice parcial?' },
+        {
+          assessmentId: interview.id,
+          turnNo: 4,
+          speaker: 'CANDIDATE',
+          text: 'Resposta 2 excelente sobre índice parcial.',
+          rubricScores: { understanding: 5, reasoning: 5, depth: 5 },
+        },
+        { assessmentId: interview.id, turnNo: 5, speaker: 'AI', text: 'Pergunta 3 sobre transações?' },
+        {
+          assessmentId: interview.id,
+          turnNo: 6,
+          speaker: 'CANDIDATE',
+          text: 'Resposta 3 sólida sobre atomicidade.',
+          rubricScores: { understanding: 4, reasoning: 4, depth: 4 },
+        },
+      ],
+    });
+
+    await prisma.signingKey.upsert({
+      where: { keyId: KEY_ID },
+      update: { publicKey: PUBLIC_KEY_B64URL, active: true },
+      create: { keyId: KEY_ID, publicKey: PUBLIC_KEY_B64URL, active: true },
+    });
+
+    const issuedAt = new Date('2026-12-12T15:00:00.000Z');
+    const prefix = codePrefix('full-stack-engineer', issuedAt);
+    const bytes = opts.withZeroInBody
+      ? new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) // primeiro símbolo do corpo é '0'
+      : randomBytes(11);
+    const publicCode = generatePublicCode(prefix, () => bytes);
+
+    const breakdown = { exam: 18, practical: 24, interview: 31, tracking: 13 };
+    const total = 86;
+    const payload = buildCertificatePayload({
+      code: publicCode,
+      holder: user.name,
+      trail: 'full-stack-engineer',
+      level: 'distinction',
+      breakdown,
+      total,
+      integrity: 'high',
+      issuedAt,
+      keyId: KEY_ID,
+    });
+    const { signature, payloadHash } = signPayload(payload, PRIVATE_KEY_PEM);
+
+    const cert = await prisma.certificate.create({
+      data: {
+        enrollmentId: enrollment.id,
+        publicCode,
+        finalScore: total,
+        level: 'DISTINCTION',
+        scoreBreakdown: breakdown,
+        integrityLevel: 'high',
+        payloadHash,
+        signature,
+        keyId: KEY_ID,
+        status: 'VALID',
+        issuedAt,
+      },
+    });
+
+    return { cert, user, enrollment, publicCode, payload };
+  }
+
+  it('rota é pública e código em minúsculas, sem hífens e com O no lugar de 0 encontra o certificado (Foco 3)', async () => {
+    const { publicCode, enrollment } = await seedSignedCertificate({ withZeroInBody: true });
+    // Corpo começa com '0' (logo após o prefixo TLFS26-): troca '0' por 'O', remove hífens e passa para minúsculas
+    const [prefix, ...rest] = publicCode.split('-');
+    const typed = `${prefix}${rest.join('').replace('0', 'O')}`.toLowerCase();
+
+    const res = await call(`/verify/${typed}`).expect(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+
+    const body = verifyResponseSchema.parse(res.body);
+    expect(body.status).toBe('VALID');
+    expect(body.revokedReason).toBeNull();
+    expect(body.signatureValid).toBe(true);
+    expect(body.payload.code).toBe(publicCode);
+    expect(body.payload.holder).toBe('Maria Oliveira');
+    expect(body.payload.level).toBe('distinction');
+    expect(body.evidence.repoUrl).toBe('https://github.com/example/practical-solution');
+    expect(body.evidence.commitSha).toBe('0123456789abcdef0123456789abcdef01234567');
+    expect(body.evidence.skills).toEqual(['REST', 'PostgreSQL', 'TypeScript']);
+    expect(body.verificationsCount).toBe(1);
+
+    // Nunca vaza e-mail nem IDs internos (Foco 5)
+    const raw = JSON.stringify(res.body);
+    expect(raw).not.toContain('@');
+    expect(raw).not.toContain(enrollment.id);
+    expect(raw).not.toContain('"id"');
+  });
+
+  it('código com dígito verificador errado ou formato inválido → 400 INVALID_CODE', async () => {
+    const { publicCode } = await seedSignedCertificate();
+    // Troca o último caractere (dígito verificador)
+    const last = publicCode.slice(-1);
+    const badCheck = publicCode.slice(0, -1) + (last === 'A' ? 'B' : 'A');
+
+    const r1 = await call(`/verify/${badCheck}`).expect(400);
+    expect(errorCode(r1)).toBe('INVALID_CODE');
+
+    const r2 = await call('/verify/codigo-invalido').expect(400);
+    expect(errorCode(r2)).toBe('INVALID_CODE');
+
+    const r3 = await call(`/verify/${'A'.repeat(65)}`).expect(400);
+    expect(errorCode(r3)).toBe('INVALID_CODE');
+  });
+
+  it('código com formato e verificador válidos mas inexistente no banco → 404 NOT_FOUND', async () => {
+    const missingCode = generatePublicCode('TLFS26', () => randomBytes(11));
+    const res = await call(`/verify/${missingCode}`).expect(404);
+    expect(errorCode(res)).toBe('NOT_FOUND');
+  });
+
+  it('payload adulterado direto no banco → 200 com signatureValid: false (Foco 3)', async () => {
+    const { publicCode } = await seedSignedCertificate();
+    await prisma.certificate.update({
+      where: { publicCode },
+      data: {
+        finalScore: 99,
+        scoreBreakdown: { exam: 20, practical: 30, interview: 35, tracking: 14 },
+      },
+    });
+
+    const res = await call(`/verify/${publicCode}`).expect(200);
+    const body = verifyResponseSchema.parse(res.body);
+    expect(body.signatureValid).toBe(false);
+    expect(body.payload.score.total).toBe(99);
+  });
+
+  it('evidence.interviewExcerpts: vazio sem shareEvidence; com shareEvidence traz top 2 por soma de rubrica sem rubricScores', async () => {
+    const withoutShare = await seedSignedCertificate({ shareEvidence: false });
+    const r1 = await call(`/verify/${withoutShare.publicCode}`).expect(200);
+    const b1 = verifyResponseSchema.parse(r1.body);
+    expect(b1.evidence.interviewExcerpts).toEqual([]);
+
+    const withShare = await seedSignedCertificate({ shareEvidence: true });
+    const r2 = await call(`/verify/${withShare.publicCode}`).expect(200);
+    const b2 = verifyResponseSchema.parse(r2.body);
+    expect(b2.evidence.interviewExcerpts).toEqual([
+      {
+        question: 'Pergunta 2 sobre índice parcial?',
+        answer: 'Resposta 2 excelente sobre índice parcial.',
+      },
+      {
+        question: 'Pergunta 3 sobre transações?',
+        answer: 'Resposta 3 sólida sobre atomicidade.',
+      },
+    ]);
+    expect(JSON.stringify(r2.body)).not.toContain('rubricScores');
+  });
+
+  it('?m=qr grava VerificationLog com method QR, ipHash (nunca IP puro) e userAgent truncado; sem ?m usa CODE', async () => {
+    const { cert, publicCode } = await seedSignedCertificate();
+    const clientIp = '203.0.113.42';
+    const longUa = 'Mozilla/5.0 ' + 'x'.repeat(600);
+
+    const r1 = await call(`/verify/${publicCode}?m=qr`, clientIp)
+      .set('User-Agent', longUa)
+      .expect(200);
+    expect(verifyResponseSchema.parse(r1.body).verificationsCount).toBe(1);
+
+    const r2 = await call(`/verify/${publicCode}`, clientIp)
+      .set('User-Agent', 'ShortAgent/1.0')
+      .expect(200);
+    expect(verifyResponseSchema.parse(r2.body).verificationsCount).toBe(2);
+
+    const logs = await prisma.verificationLog.findMany({
+      where: { certificateId: cert.id },
+      orderBy: { verifiedAt: 'asc' },
+    });
+    expect(logs).toHaveLength(2);
+    expect(logs[0]!.method).toBe('QR');
+    expect(logs[1]!.method).toBe('CODE');
+    expect(logs[0]!.userAgent.length).toBeLessThanOrEqual(512);
+    expect(logs[0]!.ipHash).not.toContain(clientIp);
+
+    const salt = process.env.IP_HASH_SALT ?? '';
+    const expectedHash = createHash('sha256').update(`${clientIp}${salt}`).digest('hex');
+    // Em testes sem TRUST_PROXY, Express pode usar req.ip (127.0.0.1 / ::ffff:127.0.0.1) em vez de X-Forwarded-For;
+    // valida que é SHA-256 hex de 64 chars e nunca contém o IP puro.
+    expect(logs[0]!.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(logs[0]!.ipHash).not.toContain('127.0.0.1');
+    // Quando TRUST_PROXY estiver ativo, bate exatamente com expectedHash
+    if (process.env.TRUST_PROXY) {
+      expect(logs[0]!.ipHash).toBe(expectedHash);
+    }
+  });
+
+  it('parâmetro ?m inválido → 400 VALIDATION_ERROR', async () => {
+    const { publicCode } = await seedSignedCertificate();
+    const res = await call(`/verify/${publicCode}?m=invalid`).expect(400);
+    expect(errorCode(res)).toBe('VALIDATION_ERROR');
+  });
+
+  it('throttle de 60 req/min por IP → 61ª requisição responde 429', async () => {
+    const { publicCode } = await seedSignedCertificate();
+    const throttleIp = nextIp();
+    for (let i = 0; i < 60; i++) {
+      await call(`/verify/${publicCode}`, throttleIp).expect(200);
+    }
+    const over = await call(`/verify/${publicCode}`, throttleIp).expect(429);
+    expect(errorCode(over)).toBe('TOO_MANY_REQUESTS');
+  });
+});

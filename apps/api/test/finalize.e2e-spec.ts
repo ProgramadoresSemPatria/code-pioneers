@@ -226,7 +226,7 @@ describe('POST /enrollments/:id/finalize (e2e)', () => {
     });
     expect(body.release).toBeDefined();
     const release = releaseViewSchema.parse(body.release);
-    expect(release.url.startsWith(`${PUBLIC_WEB_URL}/certificado/liberar/`)).toBe(true);
+    expect(release.url.startsWith(`${PUBLIC_WEB_URL}/certificado/liberar#`)).toBe(true);
     expect(createReleaseMock).toHaveBeenCalledTimes(1);
 
     const updated = await prisma.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } });

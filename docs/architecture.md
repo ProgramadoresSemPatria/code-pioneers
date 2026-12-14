@@ -262,7 +262,7 @@ sequenceDiagram
   Aluno->>API: POST /enrollments/:id/finalize
   API->>API: computeFinalScore + mínimos → APPROVED
   API->>API: createRelease: token (256 bits) + código; grava só os hashes
-  API-->>Aluno: link /certificado/liberar/<token> + código (só desta vez)
+  API-->>Aluno: link /certificado/liberar#<token> (token no fragmento, ADR 0027) + código (só desta vez)
   Aluno->>API: POST /certificates/release { token, code }
   API->>API: confere hash, validade, tentativas (≤ 5)
   API->>API: código TLFS26-…, payload canônico, assinatura Ed25519 → CERTIFIED

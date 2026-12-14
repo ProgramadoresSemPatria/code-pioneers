@@ -15,6 +15,7 @@ import { Field } from '@/components/ui/Field';
 import { Reveal } from '@/components/ui/Reveal';
 import { RecoveryCodeStep } from '@/components/RecoveryCodeStep';
 import { api, ApiErrorWeb } from '@/lib/api';
+import { clearReleaseToken } from '@/lib/release-token';
 import { authErrorMessage } from '@/lib/auth-messages';
 
 const LOGIN = '/login?next=%2Fconta';
@@ -89,6 +90,7 @@ export function ContaView() {
     } catch {
       // Sessão já inválida ou rede fora: sair da tela de qualquer jeito.
     }
+    clearReleaseToken(window.sessionStorage);
     router.replace('/login');
   }
 

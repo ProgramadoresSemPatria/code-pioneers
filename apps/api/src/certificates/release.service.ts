@@ -122,7 +122,7 @@ export async function createRelease(
   const baseUrl = (opts.publicWebUrl ?? resolvePublicWebUrl()).replace(/\/+$/, '');
 
   return releaseViewSchema.parse({
-    url: `${baseUrl}/certificado/liberar/${token}`,
+    url: `${baseUrl}/certificado/liberar#${token}`,
     code: code.formatted,
     expiresAt: expiresAt.toISOString(),
   });

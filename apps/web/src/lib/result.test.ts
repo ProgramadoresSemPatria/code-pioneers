@@ -43,15 +43,15 @@ describe('resultErrorMessage', () => {
 describe('releaseHref', () => {
   const origin = 'https://app.exemplo.com';
   const token = 'A'.repeat(43);
-  const path = `/certificado/liberar/${token}`;
+  const path = `/certificado/liberar#${token}`;
 
-  it('mesma origem e caminho esperado → caminho relativo', () => {
+  it('mesma origem e caminho esperado → caminho relativo com o fragmento', () => {
     expect(releaseHref(origin + path, origin)).toBe(path);
     expect(releaseHref(`http://localhost:3000${path}`, 'http://localhost:3000')).toBe(path);
   });
   it('token base64url com - e _ é aceito', () => {
     const t = `${'a-_'.repeat(14)}ab`.slice(0, 43);
-    expect(releaseHref(`${origin}/certificado/liberar/${t}`, origin)).toBe(`/certificado/liberar/${t}`);
+    expect(releaseHref(`${origin}/certificado/liberar#${t}`, origin)).toBe(`/certificado/liberar#${t}`);
   });
   it('host externo → null', () => {
     expect(releaseHref(`https://evil.example${path}`, origin)).toBeNull();
@@ -61,22 +61,27 @@ describe('releaseHref', () => {
     expect(releaseHref(`http://localhost:4000${path}`, 'http://localhost:3000')).toBeNull();
     expect(releaseHref(`http://app.exemplo.com${path}`, origin)).toBeNull();
   });
-  it('com query ou hash → null', () => {
-    expect(releaseHref(`${origin}${path}?x`, origin)).toBeNull();
-    expect(releaseHref(`${origin}${path}?`, origin)).toBeNull();
-    expect(releaseHref(`${origin}${path}#x`, origin)).toBeNull();
+  it('com query → null', () => {
+    expect(releaseHref(`${origin}/certificado/liberar?x#${token}`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar?#${token}`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar#${token}?x`, origin)).toBeNull();
+  });
+  it('token no path (formato antigo) ou sem fragmento → null', () => {
+    expect(releaseHref(`${origin}/certificado/liberar/${token}`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar#`, origin)).toBeNull();
   });
   it('credenciais na URL → null', () => {
     expect(releaseHref(`https://u:p@app.exemplo.com${path}`, origin)).toBeNull();
   });
   it('caminho errado → null', () => {
-    expect(releaseHref(`${origin}/outra/${token}`, origin)).toBeNull();
-    expect(releaseHref(`${origin}${path}/extra`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/outra#${token}`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar/extra#${token}`, origin)).toBeNull();
   });
   it('token com tamanho errado ou caractere inválido → null', () => {
-    expect(releaseHref(`${origin}/certificado/liberar/${'A'.repeat(42)}`, origin)).toBeNull();
-    expect(releaseHref(`${origin}/certificado/liberar/${'A'.repeat(44)}`, origin)).toBeNull();
-    expect(releaseHref(`${origin}/certificado/liberar/${'A'.repeat(42)}!`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar#${'A'.repeat(42)}`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar#${'A'.repeat(44)}`, origin)).toBeNull();
+    expect(releaseHref(`${origin}/certificado/liberar#${'A'.repeat(42)}!`, origin)).toBeNull();
   });
   it('entrada que não é URL → null', () => {
     expect(releaseHref('não é url', origin)).toBeNull();

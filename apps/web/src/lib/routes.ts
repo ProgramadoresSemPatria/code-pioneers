@@ -8,7 +8,7 @@ export const PRIVATE_PREFIXES = [
   '/conta',
 ] as const;
 
-// O token do link de liberação vem no fragmento (ADR 0027), que o servidor nunca vê e que um redirect
+// O token do link de liberação vem no fragmento (ADR 0029), que o servidor nunca vê e que um redirect
 // do proxy perderia. A página fica pública e o cliente guarda o token e manda ao login (a API valida a sessão).
 const PUBLIC_EXCEPTIONS = ['/certificado/liberar'];
 

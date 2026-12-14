@@ -70,7 +70,7 @@ const RELEASE_HASH = /^#[A-Za-z0-9_-]{43}$/;
 
 /**
  * Só aceita o link de liberação da própria origem do app: caminho exato, sem query e com o token (43 caracteres
- * base64url) no fragmento (ADR 0027). Devolve o caminho relativo com o fragmento, ou null (o token nunca deve sair
+ * base64url) no fragmento (ADR 0029). Devolve o caminho relativo com o fragmento, ou null (o token nunca deve sair
  * para outro host).
  */
 export function releaseHref(url: string, origin: string): string | null {

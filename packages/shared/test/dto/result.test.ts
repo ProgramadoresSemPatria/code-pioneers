@@ -63,7 +63,7 @@ describe('dto/result', () => {
     );
   });
 
-  it('releaseViewSchema.url: só aceita o token no fragmento (ADR 0027)', () => {
+  it('releaseViewSchema.url: só aceita o token no fragmento (ADR 0029)', () => {
     const u = (url: string) => releaseViewSchema.safeParse({ ...release, url }).success;
     const tk = 'a'.repeat(43);
     const base = 'https://app.example.com';

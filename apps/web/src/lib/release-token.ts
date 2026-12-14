@@ -1,4 +1,4 @@
-// Token do link de liberação: vive no fragmento da URL (ADR 0027), que o navegador não envia ao servidor.
+// Token do link de liberação: vive no fragmento da URL (ADR 0029), que o navegador não envia ao servidor.
 // Este módulo só lê o fragmento e guarda o token por pouco tempo no sessionStorage (ida ao login).
 
 export const RELEASE_PATH = '/certificado/liberar';

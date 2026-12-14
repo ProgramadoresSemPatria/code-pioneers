@@ -9,6 +9,10 @@
       {
         "include": "jobs/ai/fixtures/*.json",
         "watchAssets": true
+      },
+      {
+        "include": "jobs/ai/prompts/*.md",
+        "watchAssets": true
       }
     ]
   }

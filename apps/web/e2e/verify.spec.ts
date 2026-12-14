@@ -7,7 +7,7 @@ import { ORIGEM } from './fixtures/resultado';
 // 32 bytes em base64url (43 caracteres): formato do token de liberação.
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 const BASE = '/certificado/liberar';
-const LIBERAR = `${BASE}#${TOKEN}`; // o token vai no fragmento (ADR 0027)
+const LIBERAR = `${BASE}#${TOKEN}`; // o token vai no fragmento (ADR 0029)
 const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 
 async function comSessao(page: Page) {

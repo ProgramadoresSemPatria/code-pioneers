@@ -14,7 +14,7 @@ describe('redactSensitiveText', () => {
   });
 });
 
-describe('redactSensitiveText: token no fragmento (ADR 0027)', () => {
+describe('redactSensitiveText: token no fragmento (ADR 0029)', () => {
   it('mascara /certificado/liberar#<token>', () => {
     const token = 'A'.repeat(20) + '-_' + 'b'.repeat(21);
     const clean = redactSensitiveText(`abriu https://cert.example/certificado/liberar#${token} ok`);

@@ -54,7 +54,7 @@ function problemFor(err: unknown): Problem {
 }
 
 /**
- * O token vem do fragmento da URL (ADR 0027) ou, na volta do login, do sessionStorage. Sai da barra de endereços
+ * O token vem do fragmento da URL (ADR 0029) ou, na volta do login, do sessionStorage. Sai da barra de endereços
  * na hora (replaceState) e do storage ao ser lido; daí só existe na memória desta página. Nunca em título, log,
  * query ou link.
  */

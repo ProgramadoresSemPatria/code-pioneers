@@ -1,5 +1,5 @@
 /**
- * Mascara tokens/códigos de liberação e o fragmento `/certificado/liberar#<token>` (ADR 0027) e o path `/certificado/liberar/*` em mensagens de log (ADR 0010).
+ * Mascara tokens/códigos de liberação e o fragmento `/certificado/liberar#<token>` (ADR 0029) e o path `/certificado/liberar/*` em mensagens de log (ADR 0010).
  */
 export function redactSensitiveText(text: string): string {
   return text

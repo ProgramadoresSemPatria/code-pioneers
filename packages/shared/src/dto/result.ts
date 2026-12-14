@@ -10,7 +10,7 @@ export type FinalizeInput = z.infer<typeof finalizeSchema>;
 const CODE_GROUP = '[0-9A-HJKMNP-TV-Z]{4}';
 
 /**
- * Link de liberação (ADR 0027): `<origem>/certificado/liberar#<token>`. O token vai no fragmento, que o
+ * Link de liberação (ADR 0029): `<origem>/certificado/liberar#<token>`. O token vai no fragmento, que o
  * navegador não envia ao servidor. Qualquer outra forma (token no path, query, fragmento malformado) é rejeitada.
  */
 const releaseUrl = webUrl.refine(

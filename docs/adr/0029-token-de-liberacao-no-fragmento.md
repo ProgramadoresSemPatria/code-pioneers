@@ -1,4 +1,4 @@
-# 0027 — Token de liberação no fragmento da URL
+# 0029 — Token de liberação no fragmento da URL
 
 - **Status:** aceita · 2026-12-13
 

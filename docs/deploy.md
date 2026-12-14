@@ -127,6 +127,7 @@ No log do serviço `jobs` deve aparecer `job system.ping #<id> concluído: pong`
 - **`PUBLIC_WEB_URL`:** URL de produção do web, em https. Obrigatória: vai na **api** (Railway), não no web, e a api não sobe sem ela (issue #41). Preencher quando o domínio estiver definido; sem isso o deploy da api falha de propósito.
 - **`NEXT_PUBLIC_SITE_URL`:** defina na Vercel com o domínio público (https://…); sem ela o `og:image` sai com URL de localhost. Redeploy depois de definir.
 - **Encaminhamento:** `apps/web/src/proxy.ts` cuida de `/api/*` e `/.well-known/*`, reescrevendo para `API_URL` com o header `x-proxy-auth` (valor de `PROXY_SHARED_SECRET`, só no servidor; um `x-proxy-auth` vindo do navegador é descartado). O `next.config.ts` só valida a `API_URL`. O navegador só conversa com o domínio do web.
+- **Deploys fora de ordem:** web (Vercel) e API (Railway) sobem separados, e o web valida as respostas com `strictObject`. Campo novo numa resposta só com opt-in do cliente (ex.: `GET /lessons/:id?include=video`, ADR 0030) ou em dois deploys: primeiro o web passa a aceitar o campo, depois a API passa a enviá-lo. Senão, na janela entre os dois deploys, a tela quebra.
 - **`PROXY_SHARED_SECRET` (web):** defina no painel da Vercel (Production e Preview), com o mesmo valor da api e sem prefixo `NEXT_PUBLIC_`. Sem ele o web encaminha sem o header e a API em produção responde 403 `PROXY_REQUIRED`. Redeploy depois de definir.
 
 ## API: sessão, cookie e IP do throttle

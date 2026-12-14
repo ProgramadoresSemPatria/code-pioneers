@@ -33,6 +33,14 @@ export const comprehensionViewSchema = z.strictObject({
 });
 export type ComprehensionView = z.infer<typeof comprehensionViewSchema>;
 
+/**
+ * Query de `GET /lessons/:id`. `z.object` (não strict): chaves desconhecidas são ignoradas, nunca 400.
+ * O campo `video` da resposta só vem quando o cliente pede `?include=video`, para manter a
+ * compatibilidade entre versões do web e da API implantados separadamente (ADR 0030).
+ */
+export const lessonViewQuerySchema = z.object({ include: z.enum(['video']).optional() });
+export type LessonViewQuery = z.infer<typeof lessonViewQuerySchema>;
+
 /** Aula completa para o player (`GET /lessons/:id`, ADR 0017). Sem gabarito nem resumo para a IA. */
 export const lessonViewSchema = z.strictObject({
   id: z.string(),
@@ -48,6 +56,17 @@ export const lessonViewSchema = z.strictObject({
     completed: z.boolean(),
   }),
   comprehension: comprehensionViewSchema.extend({ checkId: z.string() }).nullable(),
+  video: z
+    .strictObject({
+      youtubeId: z.string().regex(/^[\w-]{11}$/),
+      title: z.string(),
+      channel: z.string(),
+      durationSec: z.number().int().positive(),
+      guide: z.string(),
+    })
+    .nullable()
+    // Opcional: ausente quando o cliente não pediu `?include=video` (ADR 0030).
+    .optional(),
 });
 export type LessonView = z.infer<typeof lessonViewSchema>;
 

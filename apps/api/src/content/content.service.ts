@@ -6,6 +6,7 @@ import {
   LESSON_SECTIONS,
   findSetextHeadings,
   RUBRIC_SECTIONS,
+  VIDEO_GUIDE_SECTIONS,
   missingSections,
   questionFileSchema,
   trailManifestSchema,
@@ -16,12 +17,16 @@ import { trailSlugSchema, type TrailSlug } from '@cp/shared/public-code';
 
 export const CONTENT_ROOT = Symbol('CONTENT_ROOT');
 
+const VIDEO_GUIDE_MAX_BYTES = 64 * 1024;
+
 const EXPECTED_QUESTIONS = { total: 20, perModule: 10, EASY: 8, MEDIUM: 8, HARD: 4 };
 
 export interface LoadedTrail {
   manifest: TrailManifest;
   /** key da aula -> markdown. Só as aulas que já existem em disco. */
   lessons: Record<string, string>;
+  /** key da aula -> markdown do guia do vídeo. Só as aulas com `video` cujo guia existe em disco. */
+  videoGuides: Record<string, string>;
   questions: QuestionFile | null;
 }
 
@@ -91,6 +96,25 @@ export class ContentService {
     return existsSync(path) && statSync(path).isFile();
   }
 
+  /** Texto do guia, `null` se ausente, ou `{ problem }` se ilegível/fora da raiz/maior que o limite. Nunca lança. */
+  private readGuide(dir: string, guide: string): string | null | { problem: string } {
+    try {
+      const file = this.safe(dir, guide);
+      if (!this.isFile(file)) return null;
+      if (statSync(file).size > VIDEO_GUIDE_MAX_BYTES) {
+        return { problem: `${guide}: guia do vídeo maior que 64 KiB` };
+      }
+      return this.readText(file);
+    } catch (err) {
+      return { problem: `${guide}: guia do vídeo ilegível: ${describe(err)}` };
+    }
+  }
+
+  private tryReadGuide(dir: string, guide: string): string | null {
+    const r = this.readGuide(dir, guide);
+    return typeof r === 'string' ? r : null;
+  }
+
   listTrailSlugs(): TrailSlug[] {
     if (!existsSync(this.root)) return [];
     return readdirSync(this.root, { withFileTypes: true })
@@ -108,15 +132,21 @@ export class ContentService {
     );
     if (manifest.slug !== slug) throw new Error('trail.json: slug diferente do nome da pasta');
     const lessons: Record<string, string> = {};
+    const videoGuides: Record<string, string> = {};
     for (const lesson of manifest.modules.flatMap((m) => m.lessons)) {
       const file = this.safe(dir, lesson.file);
       if (this.isFile(file)) lessons[lesson.key] = this.readText(file);
+      if (lesson.video) {
+        // guia é opcional: ilegível, fora da raiz ou grande demais fica de fora (a aula vem sem vídeo)
+        const text = this.tryReadGuide(dir, lesson.video.guide);
+        if (typeof text === 'string') videoGuides[lesson.key] = text;
+      }
     }
     const questionsPath = this.safe(dir, 'questoes.json');
     const questions = this.isFile(questionsPath)
       ? questionFileSchema.parse(JSON.parse(this.readText(questionsPath)))
       : null;
-    return { manifest, lessons, questions };
+    return { manifest, lessons, videoGuides, questions };
   }
 
   loadChallenge(slug: TrailSlug): LoadedChallenge {
@@ -202,10 +232,25 @@ export class ContentService {
       const text = this.readText(file);
       const miss = missingSections(text, LESSON_SECTIONS);
       if (miss.length) problems.push(`${lesson.file}: faltam as seções ${miss.join(', ')}`);
-      for (const h of findSetextHeadings(text)) {
-        problems.push(
-          `${lesson.file}:${h.line}: cabeçalho estilo Setext ("${h.text}" seguido de === ou ---) não é reconhecido no corte do "Resumo para a IA"; use "## ${h.text}"`,
-        );
+      for (const h of findSetextHeadings(text)) problems.push(setextProblem(lesson.file, h));
+    }
+
+    // guias dos vídeos de apoio
+    for (const lesson of manifest?.modules.flatMap((m) => m.lessons) ?? []) {
+      if (!lesson.video) continue;
+      const guide = lesson.video.guide;
+      const text = this.readGuide(dir, guide);
+      if (text === null) {
+        problems.push(`${guide}: guia do vídeo ausente`);
+      } else if (typeof text !== 'string') {
+        problems.push(text.problem);
+      } else {
+        const miss = missingSections(text, VIDEO_GUIDE_SECTIONS);
+        if (miss.length) problems.push(`${guide}: faltam as seções ${miss.join(', ')}`);
+        for (const h of findSetextHeadings(text)) problems.push(setextProblem(guide, h));
+      }
+      if (requireComplete && !lesson.video.reviewed) {
+        problems.push(`trail.json: ${lesson.key} tem vídeo sem revisão humana (reviewed: false)`);
       }
     }
 
@@ -265,6 +310,10 @@ export class ContentService {
     }
     return problems;
   }
+}
+
+function setextProblem(file: string, h: { line: number; text: string }): string {
+  return `${file}:${h.line}: cabeçalho estilo Setext ("${h.text}" seguido de === ou ---) não é reconhecido no corte do "Resumo para a IA"; use "## ${h.text}"`;
 }
 
 function real(path: string): string | null {

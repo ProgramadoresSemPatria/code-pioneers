@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { lessonProgressResultSchema, lessonViewSchema } from '@cp/shared/dto/enrollment';
 import { Markdown } from '@/components/Markdown';
 import { ComprehensionPanel } from '@/components/lesson/ComprehensionPanel';
+import { SupportVideo } from '@/components/lesson/SupportVideo';
 import { VideoPlayer } from '@/components/lesson/VideoPlayer';
 import { Alert } from '@/components/ui/Alert';
 import { Brand } from '@/components/ui/Brand';
@@ -47,7 +48,7 @@ export function AulaView({ lessonId }: { lessonId: string }) {
   const apiId = encodedId(lessonId);
   const router = useRouter();
   const pathname = usePathname();
-  const { data, error } = useApiResource(`/lessons/${apiId}`, lessonViewSchema);
+  const { data, error } = useApiResource(`/lessons/${apiId}?include=video`, lessonViewSchema);
   const [marked, setMarked] = useState(false);
   const [sending, setSending] = useState(false);
   const [markError, setMarkError] = useState(false);
@@ -110,6 +111,12 @@ export function AulaView({ lessonId }: { lessonId: string }) {
                 initialSeconds={data.progress.watchedSeconds}
                 onCompleted={() => setMarked(true)}
               />
+            </Reveal>
+          ) : null}
+
+          {data.type === 'TEXT' && data.video ? (
+            <Reveal i={2} className="mt-8 max-w-[800px]">
+              <SupportVideo video={data.video} />
             </Reveal>
           ) : null}
 

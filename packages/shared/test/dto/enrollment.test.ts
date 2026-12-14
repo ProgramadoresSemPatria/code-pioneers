@@ -7,6 +7,7 @@ import {
   enrollmentCreatedSchema,
   enrollmentOverviewSchema,
   lessonProgressSchema,
+  lessonViewQuerySchema,
   lessonViewSchema,
   trailSummarySchema,
 } from '../../src/dto/enrollment.ts';
@@ -125,10 +126,26 @@ describe('lessonViewSchema', () => {
     module: { id: 'm1', title: 'Módulo 1' },
     progress: { watchedSeconds: 0, completed: false },
     comprehension: null,
+    video: null,
   };
 
   it('aceita aula TEXT sem vídeo e sem checagem', () => {
     expect(lessonViewSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('aceita a resposta SEM a chave video (API sem opt-in) e com video: null', () => {
+    const semVideo: Record<string, unknown> = { ...base };
+    delete semVideo.video;
+    expect('video' in semVideo).toBe(false);
+    expect(lessonViewSchema.safeParse(semVideo).success).toBe(true);
+    expect(lessonViewSchema.safeParse({ ...semVideo, video: null }).success).toBe(true);
+  });
+
+  it('lessonViewQuerySchema: {} e include=video passam; outro valor reprova; chave desconhecida é ignorada', () => {
+    expect(lessonViewQuerySchema.safeParse({}).success).toBe(true);
+    expect(lessonViewQuerySchema.safeParse({ include: 'video' }).success).toBe(true);
+    expect(lessonViewQuerySchema.safeParse({ include: 'outra' }).success).toBe(false);
+    expect(lessonViewQuerySchema.parse({ foo: 'bar' })).toEqual({});
   });
 
   it('aceita VIDEO com checagem pendente', () => {
@@ -139,6 +156,14 @@ describe('lessonViewSchema', () => {
       comprehension: { checkId: 'c1', status: 'PENDING', aiLevel: null, aiFeedback: null },
     };
     expect(lessonViewSchema.safeParse(v).success).toBe(true);
+  });
+
+  it('aceita video preenchido e recusa youtubeId com 12 caracteres', () => {
+    const video = { youtubeId: 'dQw4w9WgXcQ', title: 'T', channel: 'C', durationSec: 60, guide: '## Sobre o vídeo' };
+    expect(lessonViewSchema.safeParse({ ...base, video }).success).toBe(true);
+    expect(lessonViewSchema.safeParse({ ...base, video: { ...video, youtubeId: 'dQw4w9WgXcQx' } }).success).toBe(
+      false,
+    );
   });
 
   it('recusa chave extra', () => {

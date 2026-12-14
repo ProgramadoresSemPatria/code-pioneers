@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CHALLENGE_SECTIONS, LESSON_SECTIONS } from '@cp/shared/content';
+import { CHALLENGE_SECTIONS, LESSON_SECTIONS, VIDEO_GUIDE_SECTIONS } from '@cp/shared/content';
 import type { TrailSlug } from '@cp/shared/public-code';
 import { ContentService } from './content.service';
 
@@ -45,11 +45,16 @@ describe('ContentService (conteúdo real do repositório)', () => {
     for (const x of r) expect(x.problems).toEqual([]);
   });
 
-  it('checkContent({ requireComplete: true }) só acusa pendências de aulas, questões e rubrica', () => {
+  // P37: vídeo com `reviewed: false` também é pendência (aguarda a revisão cruzada humana, ADR 0030).
+  it('checkContent({ requireComplete: true }) só acusa pendências de aulas, questões, rubrica e revisão de vídeo', () => {
     const r = service.checkContent({ requireComplete: true });
     expect(r.map((x) => x.slug).sort()).toEqual([...SLUGS].sort());
     for (const x of r) {
-      for (const p of x.problems) expect(p).toMatch(/aulas\/|questoes\.json|rubrica\.md/);
+      for (const p of x.problems) {
+        expect(p).toMatch(
+          /aulas\/|questoes\.json|rubrica\.md|^trail\.json: [a-z0-9-]+ tem vídeo sem revisão humana \(reviewed: false\)$/,
+        );
+      }
     }
   });
 
@@ -178,6 +183,88 @@ describe('ContentService (raiz temporária)', () => {
     expect(() => s.loadTrail('data-engineer')).toThrow(/fora da raiz/);
     const [r] = s.checkContent({ requireComplete: false });
     expect(r!.problems.some((p) => p.includes('symlink') || p.includes('fora da raiz'))).toBe(true);
+  });
+
+  describe('vídeo de apoio e guia (P37)', () => {
+    const video = (over: object = {}) => ({
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      title: 'Vídeo',
+      channel: 'Canal',
+      durationSec: 600,
+      guide: 'videos/fund-1.md',
+      reviewed: true,
+      ...over,
+    });
+    const guideBody = (skip?: string) =>
+      VIDEO_GUIDE_SECTIONS.filter((t) => t !== skip).map((t) => `## ${t}\nx`).join('\n');
+    const withVideo = (o: { video?: object; guide?: string } = {}) => {
+      const s = setup({});
+      const dir = join(dirs.at(-1)!, 'data-engineer');
+      mkdirSync(join(dir, 'videos'), { recursive: true });
+      if (o.guide !== undefined) writeFileSync(join(dir, 'videos', 'fund-1.md'), o.guide);
+      const m = manifest();
+      (m.modules[0]!.lessons[0] as Record<string, unknown>).video = video(o.video);
+      writeFileSync(join(dir, 'trail.json'), JSON.stringify(m));
+      return { s, dir };
+    };
+
+    it('guia ausente é problema; com guia, loadTrail devolve videoGuides só dele', () => {
+      const { s } = withVideo();
+      expect(s.checkContent({ requireComplete: false })[0]!.problems).toContain(
+        'videos/fund-1.md: guia do vídeo ausente',
+      );
+      expect(s.loadTrail('data-engineer').videoGuides).toEqual({});
+      const ok = withVideo({ guide: guideBody() });
+      expect(ok.s.checkContent({ requireComplete: false })[0]!.problems).toEqual([]);
+      expect(ok.s.loadTrail('data-engineer').videoGuides['fund-1']).toContain('## Sobre o vídeo');
+    });
+
+    it('guia sem seção é problema', () => {
+      const { s } = withVideo({ guide: guideBody('Pontos de atenção') });
+      expect(s.checkContent({ requireComplete: false })[0]!.problems).toContain(
+        'videos/fund-1.md: faltam as seções Pontos de atenção',
+      );
+    });
+
+    it('guia com cabeçalho Setext é problema, com o caminho do guia', () => {
+      const { s } = withVideo({ guide: `${guideBody()}\n\nPontos extras\n=====\n` });
+      const p = s.checkContent({ requireComplete: false })[0]!.problems;
+      expect(p).toHaveLength(1);
+      expect(p[0]).toMatch(/^videos\/fund-1\.md:\d+: cabeçalho estilo Setext/);
+    });
+
+    it('reviewed: false só reprova com requireComplete', () => {
+      const { s } = withVideo({ guide: guideBody(), video: { reviewed: false } });
+      const msg = 'trail.json: fund-1 tem vídeo sem revisão humana (reviewed: false)';
+      expect(s.checkContent({ requireComplete: false })[0]!.problems).not.toContain(msg);
+      expect(s.checkContent({ requireComplete: true })[0]!.problems).toContain(msg);
+    });
+
+    it('guia que é symlink para fora da trilha: loadTrail ignora o guia e checkContent acusa', () => {
+      const outside = mkdtempSync(join(tmpdir(), 'cp-outside-'));
+      dirs.push(outside);
+      writeFileSync(join(outside, 'segredo.md'), guideBody());
+      const { s, dir } = withVideo();
+      symlinkSync(join(outside, 'segredo.md'), join(dir, 'videos', 'fund-1.md'));
+      mkdirSync(join(dir, 'aulas'), { recursive: true });
+      writeFileSync(join(dir, 'aulas', 'fund-1.md'), '## Objetivo\nx');
+      // MUDANÇA INTENCIONAL (auditoria P37): antes `loadTrail` lançava /fora da raiz/ e derrubava
+      // todas as aulas da trilha por causa de um arquivo opcional. Agora o guia só fica de fora.
+      const t = s.loadTrail('data-engineer');
+      expect(Object.keys(t.lessons)).toContain('fund-1');
+      expect('fund-1' in t.videoGuides).toBe(false);
+      expect(
+        s.checkContent({ requireComplete: false })[0]!.problems.some((p) => p.includes('fora da raiz')),
+      ).toBe(true);
+    });
+
+    it('guia maior que 64 KiB fica fora de videoGuides e o check acusa', () => {
+      const { s } = withVideo({ guide: `${guideBody()}\n${'x'.repeat(64 * 1024 + 1)}` });
+      expect('fund-1' in s.loadTrail('data-engineer').videoGuides).toBe(false);
+      expect(s.checkContent({ requireComplete: false })[0]!.problems).toContain(
+        'videos/fund-1.md: guia do vídeo maior que 64 KiB',
+      );
+    });
   });
 
   it('recusa pasta da trilha que é symlink para fora da raiz', () => {

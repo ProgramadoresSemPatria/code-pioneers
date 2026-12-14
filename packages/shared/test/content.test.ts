@@ -3,6 +3,7 @@ import {
   CHALLENGE_SECTIONS,
   LESSON_SECTIONS,
   RUBRIC_SECTIONS,
+  VIDEO_GUIDE_SECTIONS,
   difficultySchema,
   lessonSection,
   lessonSummary,
@@ -275,5 +276,38 @@ describe('findSetextHeadings', () => {
     expect(findSetextHeadings('- item\n---\n')).toEqual([]);
     expect(findSetextHeadings('## Titulo\n---\n')).toEqual([]);
     expect(findSetextHeadings('> citação\n---\n')).toEqual([]);
+  });
+});
+
+describe('video de apoio da aula', () => {
+  const video = () => ({
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    title: 'Vídeo',
+    channel: 'Canal',
+    durationSec: 600,
+    guide: 'videos/fund-1.md',
+    reviewed: false,
+  });
+  const withLesson = (patch: object) => {
+    const m = manifest();
+    m.modules[0]!.lessons[0] = { ...lesson(1), ...patch };
+    return trailManifestSchema.safeParse(m).success;
+  };
+
+  it('exporta as seções do guia', () => {
+    expect([...VIDEO_GUIDE_SECTIONS]).toEqual(['Sobre o vídeo', 'Relação com a aula', 'Pontos de atenção']);
+  });
+  it('aceita aula TEXT com video válido', () => {
+    expect(withLesson({ video: video() })).toBe(true);
+  });
+  it('recusa URL /shorts/, host vimeo, durationSec 0, guide fugindo, campo extra e VIDEO com video', () => {
+    expect(withLesson({ video: { ...video(), url: 'https://www.youtube.com/shorts/dQw4w9WgXcQ' } })).toBe(false);
+    expect(withLesson({ video: { ...video(), url: 'https://vimeo.com/123456' } })).toBe(false);
+    expect(withLesson({ video: { ...video(), durationSec: 0 } })).toBe(false);
+    expect(withLesson({ video: { ...video(), guide: 'videos/../desafio.md' } })).toBe(false);
+    expect(withLesson({ video: { ...video(), extra: 1 } })).toBe(false);
+    expect(
+      withLesson({ type: 'VIDEO', contentUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', video: video() }),
+    ).toBe(false);
   });
 });

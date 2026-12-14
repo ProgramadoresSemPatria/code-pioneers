@@ -13,21 +13,45 @@
           "title": "HTTP e REST na prática",
           "type": "TEXT",
           "durationSec": 600,
-          "file": "aulas/fund-1.md"
+          "file": "aulas/fund-1.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=S7MduKwvVGk",
+            "title": "REST // Dicionário do Programador",
+            "channel": "Código Fonte TV",
+            "durationSec": 490,
+            "guide": "videos/fund-1.md",
+            "reviewed": false
+          }
         },
         {
           "key": "fund-2",
           "title": "Autenticação e sessões",
           "type": "TEXT",
           "durationSec": 720,
-          "file": "aulas/fund-2.md"
+          "file": "aulas/fund-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=Gyq-yeot8qM",
+            "title": "JWT (JSON Web Token - Autenticação e Segurança) // Dicionário do Programador",
+            "channel": "Código Fonte TV",
+            "durationSec": 607,
+            "guide": "videos/fund-2.md",
+            "reviewed": false
+          }
         },
         {
           "key": "fund-3",
           "title": "Banco relacional e modelagem",
           "type": "TEXT",
           "durationSec": 840,
-          "file": "aulas/fund-3.md"
+          "file": "aulas/fund-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=4v-SzrpC738",
+            "title": "Relacionamentos One-to-one, One-to-many e Many-to-many - Curso de SQL com MySQL - Aula 2",
+            "channel": "Otávio Miranda",
+            "durationSec": 1420,
+            "guide": "videos/fund-3.md",
+            "reviewed": false
+          }
         }
       ]
     },
@@ -42,21 +66,45 @@
           "title": "Segurança web essencial (OWASP)",
           "type": "TEXT",
           "durationSec": 780,
-          "file": "aulas/n1-1.md"
+          "file": "aulas/n1-1.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=jN8QGOxdhvM",
+            "title": "SQL Injection (Do Ataque a Prevenção) // Dicionário do Programador",
+            "channel": "Código Fonte TV",
+            "durationSec": 987,
+            "guide": "videos/n1-1.md",
+            "reviewed": false
+          }
         },
         {
           "key": "n1-2",
           "title": "Testes e qualidade",
           "type": "TEXT",
           "durationSec": 900,
-          "file": "aulas/n1-2.md"
+          "file": "aulas/n1-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=5HBS5M97wXo",
+            "title": "Testes Unitários, Integração e E2E: Você realmente sabe a diferença?",
+            "channel": "Full Cycle",
+            "durationSec": 841,
+            "guide": "videos/n1-2.md",
+            "reviewed": false
+          }
         },
         {
           "key": "n1-3",
           "title": "Escala: índices, cache e filas",
           "type": "TEXT",
           "durationSec": 1020,
-          "file": "aulas/n1-3.md"
+          "file": "aulas/n1-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=ix6O6cU7UrI",
+            "title": "Índices em Banco de Dados - O Segredo da Velocidade nas Consultas",
+            "channel": "iLucianoDev",
+            "durationSec": 490,
+            "guide": "videos/n1-3.md",
+            "reviewed": false
+          }
         }
       ]
     }

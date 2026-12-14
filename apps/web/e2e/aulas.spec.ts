@@ -10,6 +10,7 @@ import {
   mockTrilhas,
   playerEnviar,
   playerFrame,
+  rotaAula,
   overview,
   TRILHAS,
 } from './fixtures/aprendizagem';
@@ -290,7 +291,7 @@ test.describe('/aulas', () => {
   });
 
   test('403 MODULE_LOCKED mostra aviso e link para o painel', async ({ page }) => {
-    await page.route('**/api/lessons/l9', (route) =>
+    await page.route(rotaAula('l9'), (route) =>
       route.fulfill({ status: 403, json: { error: { code: 'MODULE_LOCKED', message: 'x' } } }),
     );
     await page.goto('/aulas/l9');
@@ -299,7 +300,7 @@ test.describe('/aulas', () => {
   });
 
   test('404 mostra Aula não encontrada', async ({ page }) => {
-    await page.route('**/api/lessons/l9', (route) =>
+    await page.route(rotaAula('l9'), (route) =>
       route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'x' } } }),
     );
     await page.goto('/aulas/l9');
@@ -318,7 +319,7 @@ test.describe('/aulas', () => {
   });
 
   test('401 leva ao login', async ({ page }) => {
-    await page.route('**/api/lessons/l1', (route) =>
+    await page.route(rotaAula('l1'), (route) =>
       route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }),
     );
     await page.goto('/aulas/l1');
@@ -338,7 +339,102 @@ test.describe('/aulas', () => {
     });
   }
 
+  test.describe('vídeo de apoio em aula TEXT', () => {
+    const apoio = () =>
+      lessonText({
+        video: {
+          youtubeId: 'dQw4w9WgXcQ',
+          title: 'Como a web funciona na prática',
+          channel: 'Canal Exemplo',
+          durationSec: 600,
+          guide:
+            '## Sobre o vídeo\n\nMostra o ciclo de requisição.\n\n## Relação com a aula\n\nReforça cliente e servidor.\n\n## Pontos de atenção\n\nO texto da aula é a fonte principal.\n',
+        },
+      });
+
+    test('mostra iframe, aviso, crédito e link; Marcar como lida segue disponível', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      const frame = page.locator('iframe');
+      await expect(frame).toHaveCount(1);
+      await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+      await expect(frame).toHaveAttribute('title', 'Como a web funciona na prática');
+      await expect(page.getByText('Vídeo de apoio (opcional). O texto da aula traz todo o conteúdo.')).toBeVisible();
+      await expect(page.getByText('Vídeo: Como a web funciona na prática, do canal Canal Exemplo.')).toBeVisible();
+      const link = page.getByRole('link', { name: 'Assistir no YouTube' });
+      await expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(page.getByRole('button', { name: 'Marcar como lida' })).toBeVisible();
+      await expect(page.getByText('Assista a pelo menos 80% para continuar.')).toHaveCount(0);
+    });
+
+    test('Guia do vídeo abre por teclado e mostra o conteúdo', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      await expect(page.getByRole('heading', { name: 'Sobre o vídeo' })).toBeHidden();
+      await page.getByText('Guia do vídeo', { exact: true }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Sobre o vídeo' })).toBeVisible();
+    });
+
+    test('sem vídeo, nenhum iframe', async ({ page }) => {
+      await mockLesson(page, lessonText({ video: null }));
+      await page.goto('/aulas/l1');
+      await expect(page.getByRole('heading', { level: 1, name: 'Como a web funciona' })).toBeVisible();
+      await expect(page.locator('iframe')).toHaveCount(0);
+    });
+
+    test('a página pede a aula com ?include=video', async ({ page }) => {
+      await mockLesson(page, apoio());
+      const req = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/lessons/l1');
+      await page.goto('/aulas/l1');
+      expect(new URL((await req).url()).searchParams.get('include')).toBe('video');
+    });
+
+    test('API antiga (resposta sem a chave video): aula carrega sem iframe e com Marcar como lida', async ({ page }) => {
+      const antiga = lessonText();
+      delete antiga.video;
+      await mockLesson(page, antiga);
+      await page.goto('/aulas/l1');
+      await expect(page.getByRole('heading', { level: 1, name: 'Como a web funciona' })).toBeVisible();
+      await expect(page.locator('iframe')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Marcar como lida' })).toBeVisible();
+    });
+
+    test('iframe do vídeo de apoio mede no mínimo 200×200 e sem rolagem horizontal', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      const box = await page.locator('iframe').boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(200);
+      expect(box!.height).toBeGreaterThanOrEqual(200);
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(w).toBeLessThanOrEqual(page.viewportSize()!.width);
+    });
+
+    test('axe sem violações com o guia aberto e sem rolagem horizontal', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      await page.getByText('Guia do vídeo', { exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Pontos de atenção' })).toBeVisible();
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+      await expectSemViolacoes(page);
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(w).toBeLessThanOrEqual(page.viewportSize()!.width);
+    });
+  });
+
   test.describe('progresso do vídeo', () => {
+    test('iframe da aula VIDEO mede no mínimo 200×200 e sem rolagem horizontal', async ({ page }) => {
+      await mockLesson(page, lessonVideo());
+      await page.goto('/aulas/l2');
+      const box = await page.locator('iframe').boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(200);
+      expect(box!.height).toBeGreaterThanOrEqual(200);
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(w).toBeLessThanOrEqual(page.viewportSize()!.width);
+    });
+
     async function abrir(page: import('@playwright/test').Page, resposta: { completed: boolean } = { completed: false }) {
       await page.clock.install();
       await mockLesson(page, lessonVideo());
@@ -431,7 +527,7 @@ test.describe('/aulas', () => {
     test('o progresso do vídeo usa o id da aula codificado', async ({ page }) => {
       await page.clock.install();
       await bloquearYoutube(page);
-      await page.route('**/api/lessons/v1', (route) =>
+      await page.route(rotaAula('v1'), (route) =>
         route.fulfill({ status: 200, json: lessonVideo({ id: 'x/y' }) }),
       );
       const caminhos: string[] = [];
@@ -727,7 +823,7 @@ test.describe('checagem de entendimento', () => {
     });
     // 1ª leitura: aula sem check (abre com o campo livre); depois do 409, já com o check em andamento.
     let gets = 0;
-    await page.route('**/api/lessons/l1', (route) => {
+    await page.route(rotaAula('l1'), (route) => {
       gets += 1;
       return route.fulfill({ status: 200, json: gets === 1 ? { ...aula, comprehension: null } : aula });
     });

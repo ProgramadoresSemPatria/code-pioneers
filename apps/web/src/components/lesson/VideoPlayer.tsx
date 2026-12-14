@@ -163,7 +163,7 @@ function Player({
 
   return (
     <div>
-      <div className="aspect-video w-full overflow-hidden rounded-md bg-surface">
+      <div className="aspect-video min-h-[200px] w-full overflow-hidden rounded-md bg-surface">
         <iframe
           ref={iframeRef}
           src={src}

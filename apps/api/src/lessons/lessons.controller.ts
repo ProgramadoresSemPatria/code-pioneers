@@ -1,11 +1,13 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   comprehensionSubmitSchema,
   lessonProgressSchema,
+  lessonViewQuerySchema,
   type ComprehensionSubmitInput,
   type ComprehensionView,
   type LessonProgressInput,
+  type LessonViewQuery,
   type LessonView,
 } from '@cp/shared/dto/enrollment';
 import { type AuthUser, CurrentUser } from '../common/auth/auth-user';
@@ -24,8 +26,13 @@ export class LessonsController {
   constructor(@Inject(LessonsService) private readonly lessons: LessonsService) {}
 
   @Get('lessons/:id')
-  lesson(@Param('id') id: string, @CurrentUser() user: AuthUser): Promise<LessonView> {
-    return this.lessons.getLesson(user.id, id);
+  lesson(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    // `.catch({})`: valor desconhecido em `include` é ignorado (200 sem vídeo), nunca 400.
+    @Query(new ZodPipe(lessonViewQuerySchema.catch({}))) query: LessonViewQuery,
+  ): Promise<LessonView> {
+    return this.lessons.getLesson(user.id, id, query.include === 'video');
   }
 
   @Post('lessons/:id/progress')

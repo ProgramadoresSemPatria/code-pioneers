@@ -1,0 +1,244 @@
+{
+  "questions": [
+    {
+      "statement": "Questão de exemplo 1 (EASY) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 1,
+      "difficulty": "EASY",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 2 (EASY) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 2,
+      "difficulty": "EASY",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 3 (EASY) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 3,
+      "difficulty": "EASY",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 4 (EASY) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 0,
+      "difficulty": "EASY",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 5 (MEDIUM) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 1,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 6 (MEDIUM) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 2,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 7 (MEDIUM) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 3,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 8 (MEDIUM) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 0,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 9 (HARD) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 1,
+      "difficulty": "HARD",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 10 (HARD) do módulo Fundamentos: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 2,
+      "difficulty": "HARD",
+      "moduleTitle": "Fundamentos"
+    },
+    {
+      "statement": "Questão de exemplo 11 (EASY) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 3,
+      "difficulty": "EASY",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 12 (EASY) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 0,
+      "difficulty": "EASY",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 13 (EASY) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 1,
+      "difficulty": "EASY",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 14 (EASY) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 2,
+      "difficulty": "EASY",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 15 (MEDIUM) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 3,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 16 (MEDIUM) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 0,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 17 (MEDIUM) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 1,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 18 (MEDIUM) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 2,
+      "difficulty": "MEDIUM",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 19 (HARD) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 3,
+      "difficulty": "HARD",
+      "moduleTitle": "Nível 1"
+    },
+    {
+      "statement": "Questão de exemplo 20 (HARD) do módulo Nível 1: qual alternativa está correta?",
+      "options": [
+        "Alternativa A",
+        "Alternativa B",
+        "Alternativa C",
+        "Alternativa D"
+      ],
+      "answer": 0,
+      "difficulty": "HARD",
+      "moduleTitle": "Nível 1"
+    }
+  ]
+}

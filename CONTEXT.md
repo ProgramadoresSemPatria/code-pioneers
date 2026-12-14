@@ -22,6 +22,7 @@ Uma plataforma que **certifica profissionais de tech** em uma de três trilhas. 
 | **Nível de integridade** | Alta / Média / Baixa, calculado a partir dos sinais e exibido no certificado |
 | **Código público** | `TLFS26-XXXX-XXXX-XXXX`: `TL` + sigla da trilha + ano; corpo Crockford com dígito verificador |
 | **Liberação** | o passo depois da aprovação: o aluno recebe um **link** e um **código de liberação** e, logado, usa os dois para criar o certificado |
+| **Código de recuperação** | 12 caracteres (`XXXX-XXXX-XXXX`) mostrados uma vez no cadastro; serve para redefinir a senha sem e-mail e **gira** a cada uso (ADR 0015) |
 | **Código de liberação** | 12 caracteres (`XXXX-XXXX-XXXX`) mostrados uma vez junto com o link; o banco guarda só o hash |
 | **Payload assinado** | o JSON canônico do certificado, assinado com Ed25519 |
 | **Evidências** | o que o `/verify` mostra além de "válido": repositório, habilidades e, com consentimento, trechos da entrevista |
@@ -31,7 +32,7 @@ Uma plataforma que **certifica profissionais de tech** em uma de três trilhas. 
 
 | Entidade | O que guarda | Regras |
 |---|---|---|
-| `User` | nome, e-mail, hash da senha, papel `STUDENT`/`ADMIN` | e-mail único |
+| `User` | nome, e-mail, hash da senha, papel `STUDENT`/`ADMIN`, hash do código de recuperação, tentativas/bloqueio, `sessionVersion` | e-mail único; trocar a senha derruba as sessões abertas |
 | `Trail` → `Module` → `Lesson` | catálogo das trilhas (vem de `content/<trilha>/`) | 2 módulos × 3 aulas por trilha |
 | `Enrollment` | aluno, trilha, status, `shareEvidence` | **uma ativa por aluno, garantida no banco** (índice parcial) |
 | `LessonProgress` | segundos assistidos / leitura, `completedAt` | por matrícula |
@@ -135,6 +136,7 @@ flowchart LR
 
 ### Acesso
 20. O aluno só vê as próprias matrículas e avaliações. Um recurso de outro aluno responde 404.
+21. **Recuperação de senha sem e-mail:** o cadastro mostra, uma vez, um código de recuperação. Com e-mail + código o aluno define uma senha nova e recebe **outro código** (o usado deixa de valer). 5 erros seguidos bloqueiam a recuperação por 15 minutos. Perdeu o código: logado, gera um novo com a senha; sem acesso, um admin gera um código (nunca define a senha). Trocar a senha derruba as sessões abertas.
 
 ## 6. Estados
 

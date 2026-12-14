@@ -282,7 +282,7 @@ expect(normalizePublicCode('lixo')).toBeNull();
 
 ### Tarefa 5: JSON canônico, payload e assinatura Ed25519 [A · backend-engineer]
 
-**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.spec.ts`
+**Arquivos:** criar `packages/shared/src/canonical-json.ts`, `payload.ts`, `apps/api/src/certificates/signing.ts` e `apps/api/scripts/keys-generate.ts`; testes em `canonical-json.test.ts` e `apps/api/src/certificates/signing.test.ts`
 
 **Interfaces (produz):**
 ```ts
@@ -449,7 +449,7 @@ export function allLessonsDone(mods: ModuleState[]): boolean;
 ```
 Aula concluída = `LessonProgress.completedAt != null` **e** existe uma `ComprehensionCheck` `DONE`. O módulo libera quando não tem pré-requisito, ou quando o pré-requisito tem todas as aulas concluídas e média de `aiLevel` ≥ `unlockMinScore`.
 - `GET /trails` → `[{ slug, name, description }]` (público).
-- `GET /trails/:slug/challenge` → `{ desafio: string (markdown), rubrica: string, amostras: { name, url }[] }` via `ContentService.loadChallenge` (público: o desafio não tem nada reservado). O web usa esta rota; ele nunca lê o disco.
+- `GET /trails/:slug/challenge` → `{ desafio: string (markdown), rubrica: string, amostras: { name, url }[] }` via `ContentService.loadChallenge` (público; a seção "Foco da entrevista" da rubrica é cortada, ADR 0016). O web usa esta rota; ele nunca lê o disco.
 - `POST /enrollments { trailSlug }` → 201 `{ id, status }`; captura P2002 → 409 `ACTIVE_ENROLLMENT`.
 - `GET /enrollments/me` → `EnrollmentOverview` (em `dto.ts`): `{ enrollment: { id, status, trail: { slug, name } } | null, modules: [{ id, title, position, unlocked, lessons: [{ id, title, type, durationSec, completed, comprehension: { status, aiLevel, aiFeedback } | null }] }], assessments: { exam, practical, interview: { id, status, score } | null }, canStartExam: boolean }`.
 
@@ -534,11 +534,20 @@ it('a requisição usa AI_MODEL, adaptive thinking e o effort da tarefa', () => 
 **Interfaces:**
 - `POST /lessons/:id/progress { watchedSeconds?: int ≥0, completed?: true }` → 200 `{ completed: boolean }`. Guarda o maior `watchedSeconds`; define `completedAt` quando VIDEO tem `watchedSeconds ≥ 0.8 × durationSec` ou quando TEXT recebe `completed: true`. Aula de módulo travado → 403 `MODULE_LOCKED`.
 - `POST /lessons/:id/comprehension { responseText: 30..3000 }` → 202 `{ checkId }`; cria um check `PENDING` e enfileira `comprehension.evaluate`. Exige `completedAt` (senão 409 `LESSON_NOT_COMPLETED`). Uma nova tentativa substitui a anterior.
+- `GET /lessons/:id` → 200 `LessonView` (`lessonViewSchema`, `@cp/shared/dto/enrollment`; ADR 0017): aula com `markdown` sem as seções "Explique com suas palavras" e "Resumo para a IA", `explainPrompt`, `contentUrl`, `module`, `progress` e `comprehension` atual. Aula de módulo travado → 403 `MODULE_LOCKED`; aula inexistente ou de trilha sem matrícula do aluno → 404 `NOT_FOUND`.
 - `GET /comprehension/:checkId` → `{ status, aiLevel, aiFeedback }` (só para o dono; senão 404).
 - Processor: `AiService.run('comprehension', { system: { lessonTitle, lessonSummary: lessonSummary(markdownDaAula) }, submission: responseText })` → `DONE` com `aiLevel`/`aiFeedback`. Na falha final → `FAILED_AI`.
 
 - [ ] **Passo 1: Testes:** progresso em aula do Nível 1 travado → 403; vídeo com 79% → não concluída, com 80% → concluída; comprehension antes de concluir → 409; processor em mock grava `DONE` e o `aiLevel` da fixture; job que falha 3× → `FAILED_AI`.
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat: progresso de aulas e checagem de entendimento por IA`
+
+> **Adendo (P11, entregue):**
+> - O contexto da IA é `lessonContent: lessonSummary(md)` (variável `{{lessonContent}}` do `comprehension.v1.md`, que não mudou), não `lessonSummary`.
+> - `watchedSeconds` é limitado a `durationSec` no servidor. A escrita é atômica (upsert + update condicional) e `completedAt` nunca é apagado.
+> - `GET /lessons/:id` (ADR 0017, consumido pela P20) foi entregue na P11: devolve o markdown sem "Resumo para a IA" e sem "Explique com suas palavras", mais o `explainPrompt`.
+> - Erro de configuração (`AiConfigError`: tarefa, prompt, variável de template ou fixture) vira `UnrecoverableError` no worker, desiste na hora e leva o check a `FAILED_AI` (`isFinalFailure(job, err)`).
+> - `POST /lessons/:id/comprehension` tem throttle próprio (6/min por IP) e aceita só um check `PENDING` por aula: um segundo envio em menos de 10 min responde 409 `CHECK_PENDING`. O enfileiramento tem prazo de 5 s; se a fila falhar, responde 503 `QUEUE_UNAVAILABLE` e o check vai a `FAILED_AI`.
+> - Matrícula `APPROVED`/`CERTIFIED` só lê aulas e checks: progresso e checagem respondem 409 `ENROLLMENT_FINALIZED`, e um check processado depois da finalização vira `FAILED_AI` sem chamar a IA (ADR 0019).
 
 ### Tarefa 12: prova com variante [C · backend-engineer]
 
@@ -703,24 +712,27 @@ A API remonta o payload a partir das colunas do certificado (não de um JSON gra
 
 ### Tarefa 19: web: base, design system e autenticação [T19a: A · frontend-engineer · T19b: B · frontend-engineer]
 
-**Divisão:** **T19a (A, F0)** = `next.config.ts`, `layout.tsx`, `globals.css`, `components/ui/**`, `lib/api.ts`, `lib/poll.ts` (a interface da T20 vem para cá), `middleware.ts` e o teste de `api()`. **T19b (B, F1)** = `(auth)/login`, `(auth)/cadastro` e `e2e/auth.spec.ts`.
+**Divisão:** **T19a (A, F0)** = `next.config.ts`, `layout.tsx`, `globals.css`, `components/ui/**`, `lib/api.ts`, `lib/poll.ts` (a interface da T20 vem para cá), `proxy.ts` e o teste de `api()`. **T19b (B, F1)** = `(auth)/login`, `(auth)/cadastro` e `e2e/auth.spec.ts`.
 
-**Arquivos:** criar `apps/web` (Next App Router + Tailwind), `next.config.ts` (rewrites `/api/:path*` → `${API_URL}/:path*` e `/.well-known/:path*` → `${API_URL}/.well-known/:path*`), `src/app/layout.tsx`, `globals.css` (tokens escuros), `src/app/(auth)/{login,cadastro}/page.tsx`, `src/lib/api.ts`, `src/middleware.ts` (rotas privadas sem `cp_session` → `/login`); testes em `apps/web/e2e/auth.spec.ts` e `src/lib/api.test.ts`
+**Arquivos:** criar `apps/web` (Next App Router + Tailwind), `next.config.ts` (rewrites `/api/:path*` → `${API_URL}/:path*` e `/.well-known/:path*` → `${API_URL}/.well-known/:path*`), `src/app/layout.tsx`, `globals.css` (tokens escuros), `src/app/(auth)/{login,cadastro}/page.tsx`, `src/lib/api.ts`, `src/proxy.ts` (rotas privadas sem `cp_session` → `/login`); testes em `apps/web/e2e/auth.spec.ts` e `src/lib/api.test.ts`
 
 **Interfaces (produz):**
 ```ts
-export class ApiError extends Error { code: string; status: number }
-export async function api<T>(path: string, init?: RequestInit & { schema?: z.ZodType<T> }): Promise<T>; // fetch('/api'+path, credentials 'include'); erro → ApiError(code do body)
+export class ApiErrorWeb extends Error { code: string; status: number }
+export async function api<T>(path: string, init?: RequestInit & { schema?: z.ZodType<T> }): Promise<T>; // fetch('/api'+path, credentials 'include'); erro → ApiErrorWeb(code do body)
 ```
+**Nota:** renomeado em 2026-12-09 para não colidir com o tipo `ApiError` de `@cp/shared/dto/auth`; Next 16 usa `proxy.ts`.
 - Visual "Borderless": fundo quase preto, uma cor de acento, tipografia grande e forte, sem cards dentro de cards. Antes de desenhar, rode as skills `frontend-design` e `emil-design-eng`.
 - Deploy do web na Vercel com `API_URL` configurada no painel (humano). `PUBLIC_WEB_URL` vai para o `docs/deploy.md`.
 
-- [ ] **Passo 1: Testes:** `api()` transforma `{error:{code:'EMAIL_TAKEN'}}` com 409 em `ApiError` com `code 'EMAIL_TAKEN'`. Playwright (API mockada com `page.route`): cadastro → redireciona para `/trilhas`; e-mail duplicado mostra "Este e-mail já tem conta"; `/painel` sem sessão → `/login`; axe sem `serious`/`critical` em 1440, 768 e 390.
+- [ ] **Passo 1: Testes:** `api()` transforma `{error:{code:'EMAIL_TAKEN'}}` com 409 em `ApiErrorWeb` com `code 'EMAIL_TAKEN'`. Playwright (API mockada com `page.route`): cadastro → redireciona para `/trilhas`; e-mail duplicado mostra "Este e-mail já tem conta"; `/painel` sem sessão → `/login`; axe sem `serious`/`critical` em 1440, 768 e 390.
 - [ ] **Passos 2–4:** FAIL → implementar → `pnpm --filter web test && pnpm --filter web e2e` PASS. **Passo 5: Commit** `feat(web): base visual e autenticação`
 
 ### Tarefa 20: web: trilhas, painel, aulas, checagem e captura de integridade [B · frontend-engineer]
 
-**Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts` (`pollUntil` já vem da T19a; o teste dele também)
+Plano detalhado: [2026-12-11-p20-web-aprendizagem.md](2026-12-11-p20-web-aprendizagem.md).
+
+**Arquivos:** criar `src/app/trilhas/page.tsx`, `painel/page.tsx`, `aulas/[lessonId]/page.tsx`, `src/lib/integrity/{detect.ts,capture.ts}`; testes em `src/lib/integrity/detect.test.ts` e `e2e/aulas.spec.ts` (`pollUntil` já está pronto e testado na T19a, em `src/lib/poll.ts`; não reimplementar)
 
 **Interfaces (produz):**
 ```ts
@@ -736,6 +748,8 @@ export function useIntegrityCapture(o: { assessmentId?: string; enabled: boolean
 - [ ] **Passos 2–4:** FAIL → implementar → PASS. **Passo 5: Commit** `feat(web): trilhas, painel, aulas e checagem de entendimento`
 
 ### Tarefa 21: web: prova, prático e entrevista [C · frontend-engineer]
+
+Plano detalhado: [2026-12-13-p21-web-avaliacao.md](2026-12-13-p21-web-avaliacao.md).
 
 **Arquivos:** criar `src/app/avaliacao/{prova,pratico,entrevista}/page.tsx` e os componentes em `src/components/assessment/`; teste em `e2e/avaliacao.spec.ts`
 

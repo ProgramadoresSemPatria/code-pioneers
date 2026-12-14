@@ -1,0 +1,112 @@
+{
+  "slug": "ai-engineer",
+  "name": "AI Engineer",
+  "description": "LLMs, prompting, embeddings, RAG, avaliação e agentes com guardrails.",
+  "modules": [
+    {
+      "key": "fundamentos",
+      "title": "Fundamentos",
+      "position": 1,
+      "lessons": [
+        {
+          "key": "fund-1",
+          "title": "LLMs: tokens, contexto e custo",
+          "type": "TEXT",
+          "durationSec": 600,
+          "file": "aulas/fund-1.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=JfJJIrOhWwQ",
+            "title": "Tokens: A Base da Linguagem para a IA - @CursoemVideo Inteligência Artificial",
+            "channel": "Curso em Vídeo",
+            "durationSec": 1118,
+            "guide": "videos/fund-1.md",
+            "reviewed": false
+          }
+        },
+        {
+          "key": "fund-2",
+          "title": "Prompting e saída estruturada",
+          "type": "TEXT",
+          "durationSec": 720,
+          "file": "aulas/fund-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=y5CPTx9Bv7o",
+            "title": "Como obter saídas estruturadas de uma LLM (JSON, yaml, xml, etc.)",
+            "channel": "DataWay",
+            "durationSec": 1439,
+            "guide": "videos/fund-2.md",
+            "reviewed": false
+          }
+        },
+        {
+          "key": "fund-3",
+          "title": "Embeddings e busca vetorial",
+          "type": "TEXT",
+          "durationSec": 840,
+          "file": "aulas/fund-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=ygRurMXa5uw",
+            "title": "Embeddings e Vector Search para IA Generativa - O que são, como gerar e usar",
+            "channel": "Samuel Matioli | DataStax Developers",
+            "durationSec": 744,
+            "guide": "videos/fund-3.md",
+            "reviewed": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "nivel-1",
+      "title": "Nível 1",
+      "position": 2,
+      "unlockMinScore": 3,
+      "lessons": [
+        {
+          "key": "n1-1",
+          "title": "RAG: chunking e recuperação",
+          "type": "TEXT",
+          "durationSec": 780,
+          "file": "aulas/n1-1.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=CuPKOGdA46Q",
+            "title": "RAG (Retrieval-Augmented Generation) // Dicionário do Programador",
+            "channel": "Código Fonte TV",
+            "durationSec": 920,
+            "guide": "videos/n1-1.md",
+            "reviewed": false
+          }
+        },
+        {
+          "key": "n1-2",
+          "title": "Avaliação e alucinação",
+          "type": "TEXT",
+          "durationSec": 900,
+          "file": "aulas/n1-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=K8LLVi5Xrh8",
+            "title": "1. Introduction to LLM evaluations in 10 key ideas",
+            "channel": "Evidently AI",
+            "durationSec": 702,
+            "guide": "videos/n1-2.md",
+            "reviewed": false
+          }
+        },
+        {
+          "key": "n1-3",
+          "title": "Agentes, ferramentas e guardrails",
+          "type": "TEXT",
+          "durationSec": 1020,
+          "file": "aulas/n1-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=F8NKVhkZZWI",
+            "title": "What are AI Agents?",
+            "channel": "IBM Technology",
+            "durationSec": 748,
+            "guide": "videos/n1-3.md",
+            "reviewed": false
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "rubric": {
+    "architecture": 5,
+    "security": 4,
+    "codeQuality": 4,
+    "tests": 3,
+    "readme": 4
+  },
+  "comments": [
+    "A separação em camadas está clara.",
+    "Faltam testes para os casos de erro.",
+    "O README explica como rodar, mas não os limites."
+  ],
+  "skills": [
+    "api rest",
+    "autenticação",
+    "modelagem de dados"
+  ],
+  "decisionPoints": [
+    {
+      "file": "src/auth/auth.service.ts",
+      "topic": "hash de senha",
+      "question": "Por que escolheu esse algoritmo de hash e quais parâmetros usou?"
+    },
+    {
+      "file": "src/db/schema.sql",
+      "topic": "índices",
+      "question": "Como você decidiu quais colunas indexar?"
+    },
+    {
+      "file": "src/app.ts",
+      "topic": "tratamento de erros",
+      "question": "O que acontece quando uma dependência externa falha?"
+    }
+  ]
+}

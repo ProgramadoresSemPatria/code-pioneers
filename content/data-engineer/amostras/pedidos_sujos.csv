@@ -1,0 +1,1499 @@
+pedido_id;item_seq;data_pedido;cliente_nome;cliente_email;cliente_telefone;cliente_documento;cidade;sku;categoria;quantidade;preco_unitario;status;observacao
+10001;1;07-09-2026;Kátia Cardoso;KATIA.CARDOSO.205@Example.COM;-;000.000.205-00;Belo Horizonte;LUV-131;esporte;5;44,91;pago;
+10002;1;15/11/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;BSA-122;moda;2;139,90;pago;
+10002;2;2026-11-15;Carla Fontes;;(00) 90000-0186;000.000.186-00;Fortaleza;BON-120;moda;3;40,41;  pago;
+10002;3;15/11/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;JAQ-118;moda;1;249.90;pago;
+10003;1;04-09-2026;Vitor Fontes;vitor.fontes.243@example.com;(00) 90000-0243;000.000.243-00;Curitiba;BIC-130;esporte ;2;1.439,91;enviado;
+10003;2;2026-09-04;Vitor Fontes;vitor.fontes.243@example.com;(00) 90000-0243;000.000.243-00;Curitiba;POS-140; PAPELARIA;5;11,61;enviado;
+10004;1;2026-08-24;Vitor Junqueira;vitor.junqueira.76@example.org;N/A;000.000.076-00;Belo Horizonte;ALM-103;casa;3;54,90;pago;
+10005;1;2026-03-21;Rafael Cardoso;rafael.cardoso.240@example.org;(00) 90000-0240;000.000.240-00;Salvador;GAR-128;esporte;1;59.90;pago;
+10006;1;2026-10-27;Diego Rangel;DIEGO.RANGEL.4@Example.ORG;(00) 90000-0004;000.000.004-00;Belo Horizonte;LUV-131;esporte;2;49.90;enviado;
+10006;2;27-10-2026;Diego Rangel;diego.rangel.4@example.org;(00) 90000-0004;000.000.004-00;Belo Horizonte;PAN-106;casa;1;159,90;enviado;
+10006;3;2026-10-27;Diego Rangel;;(00) 90000-0004;000.000.004-00;Belo Horizonte;PLA-138;papelaria;2;34.90;enviado;
+10006;4;27-10-2026;Diego Rangel;diego.rangel.4@example.org;(00) 90000-0004;000.000.004-00;Belo Horizonte;CIN-123;moda;2;62.91;enviado;
+10007;1;2026-05-22;Diego Barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;;COR-129;esporte;1;24,90;enviado;
+10007;2;22/05/2026;Diego Barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;Salvador;CAN-101;  CASA;3;39,90;enviado;
+10007;3;22-05-2026;Diego Barros ;diego.barros.2@example.org;00900000002;000.000.002-00;Salvador;CAR-110;eletro;1;49,00;enviado;
+10008;1;2026-11-11;Rafael Barros;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;NOT-113;eletro;1;2609.10;pago;
+10009;1;17/03/2026;Bruno Quintela;BRUNO.QUINTELA.6@Example.ORG;(00) 90000-0006;000.000.006-00;Salvador;CAR-110;eletro;2;49,00;pago;
+10009;2;17-03-2026;Bruno Quintela;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador;MOC-124;moda;1;159.90;pago;
+10009;3;2026-03-17;BRUNO QUINTELA;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador;HAL-126;esporte;2;79.90;pago;Entregar após as 18h
+10010;1;14/09/2026;Vitor Almeida;;(00) 90000-0015;000.000.015-00;Salvador;PRA-139;papelaria;1;22.90;enviado;
+10011;1;15/07/2026;Tiago Nogueira;tiago.nogueira.125@example.com;00900000125;000.000.125-00;Salvador;PLA-138;PAPELARIA  ;4;34.90;enviado;
+10011;2;15-07-2026;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;000.000.125-00;Salvador;VAS-105;casa;4;69.90;enviado;
+10011;3;15/07/2026;Tiago Nogueira;tiago.nogueira.125@example.com;00900000125;000.000.125-00;Salvador;BSA-122;moda;2;139,90;enviado;
+10011;4;15/07/2026;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;00000012500;Salvador;  moc-124;moda;1;159,90;enviado;
+10012;1;29/11/2026;Rafael Siqueira;rafael.siqueira.57@example.com;;000.000.057-00;Porto Alegre;FAI-132;Esporte  ;1;39.90;pago;"Cliente pediu ""embalagem de presente"""
+10012;2;2026-11-29;Rafael Siqueira;rafael.siqueira.57@example.com;(00) 90000-0057;000.000.057-00;Porto Alegre;CNE-134;papelaria;1;19,90;pago;
+10013;1;18/05/2026;Bruno Quintela;bruno.quintela.249@example.com;(00) 90000-0249;000.000.249-00;Porto Alegre;TEN-119;moda;1;179.91;  PAGO;
+10013;2;2026-05-18;Bruno Quintela;bruno.quintela.249@example.com;(00) 90000-0249;000.000.249-00;;VEN-115;eletro;3;179.90;pago;
+10013;3;18/05/2026;Bruno Quintela;;00900000249;000.000.249-00;Porto Alegre;COR-129;esporte;1;24.90;pago;
+10013;4;18-05-2026;Bruno Quintela;BRUNO.QUINTELA.249@Example.COM;(00) 90000-0249;000.000.249-00;Porto Alegre;AGE-136;papelaria;2;44.90;pago;
+10014;1;2026-10-06;Marina Cardoso;;N/A;000.000.250-00;Salvador;  hal-126;esporte;2;79,90;pago;
+10014;2;06/10/2026;Marina Cardoso;;(00) 90000-0250;000.000.250-00;Salvador;REL-107;casa;1;74,90;pago;
+10015;1;2026-06-01;Vitor Cardoso;vitor.cardoso.75@example.com;(00) 90000-0075;00000007500;Salvador;TST-679;moda;3;29.90;enviado;
+10015;2;2026-06-01;Vitor Cardoso;VITOR.CARDOSO.75@Example.COM;(00) 90000-0075;000.000.075-00;Salvador;CAR-110; Eletro;1;49.00;enviado;"Cliente pediu ""embalagem de presente"""
+10016;1;23/06/2026;Diego Ortega;diego.ortega.217@example.com;00900000217;000.000.217-00;Porto Alegre;TAN-127;esporte;1;99,90;pago;
+10016;2;23-06-2026;DIEGO ORTEGA;diego.ortega.217@example.com;(00) 90000-0217;000.000.217-00;Porto Alegre;TEN-119;moda;3;R$ 199,90;pago;
+10017;1;2026-05-14;Isabela Ortega;isabela.ortega.212@example.org;(00) 90000-0212;00000021200;  SALVADOR;CAR-110;eletro;4;49.00;pago ;
+10018;1;2026-04-25;Rafael Nogueira; rafael.nogueira.248@example.org;(00) 90000-0248;000.000.248-00;Fortaleza;TAN-127;esporte;1;89.91;pago;"Entregar no portão
+Ligar antes de chegar"
+10018;2;25/04/2026;Rafael Nogueira;rafael.nogueira.248@example.org;(00) 90000-0248;000.000.248-00;Fortaleza;JAQ-118;moda;1;249.90;pago;Presente
+10019;1;2026-11-13;João Almeida;joao.almeida.30@example.org;NULL;000.000.030-00;Fortaleza;BIC-130;esporte;3;1.599,90;Pago  ;
+10019;2;2026-11-13;João Almeida;joao.almeida.30@example.org;;000.000.030-00;;ALM-103;casa;2;54.90;pago;
+10019;3;2026-11-13;João Almeida;joao.almeida.30@example.org;;000.000.030-00;Fortaleza;FON-109;eletro;3;116,10;pago;
+10020;1;29/10/2026;Hugo Moura;hugo.moura.89@example.com;(00) 90000-0089;000.000.089-00;Fortaleza;PRA-139;papelaria;2;22,90;PENDENTE  ;
+10020;2;2026-10-29;Hugo Moura;hugo.moura.89@example.com;(00) 90000-0089;000.000.089-00;Fortaleza;CAD-133;papelaria;3;29.90;pendente;
+10021;1;10-01-2026;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;Curitiba;FON-109;eletro;2;129,00;pago;
+10021;2;2026-01-10;Elisa Junqueira;;(00) 90000-0174;000.000.174-01;Curitiba;AGE-136;papelaria;2;R$ 44,90;pago;
+10022;1;18/08/2026;Paulo Lacerda;paulo.lacerda.136@example.org;(00) 90000-0136;000.000.136-00;;LUM-102;casa;3;89,90;pago;
+10023;1;2026-05-07;Diego Lacerda;diego.lacerda.194@example.org;(00) 90000-0194;00000019400;Curitiba;PRA-139;papelaria;1;22.90;pago;
+10023;2;07/05/2026;Diego Lacerda;diego.lacerda.194@example.org;;000.000.194-00;Curitiba;NOT-113;eletro;2;2899,00;pago;
+10024;1;05/05/2026;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;LIQ-112;eletro;1;189,90;pago;
+10024;2;05/05/2026;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;LUM-102;casa;0;89,90;pago;
+10025;1;2026-10-03;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;Recife;BIC-130;esporte;1;1.599,90;cancelado;
+10026;1;17/09/2026;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;ALM-103;casa;1;54.90;enviado ;
+10027;1;29/10/2026;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;Porto Alegre;BON-120;moda;1;44.90;pago;
+10027;2;29/10/2026;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;PORTO ALEGRE  ;TOA-104;casa;1;116,91;Pago ;
+10027;3;2026-10-29;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;Porto Alegre;cin-123 ;moda;1;69,90;PAGO ;
+10028;1;29/08/2026;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;MAR-135;papelaria;3;14,90;pago;
+10029;1;2026-11-28;João Fontes;joao.fontes.38@example.org;(00) 90000-0038;000.000.038-00;Belo Horizonte;ALM-103;casa;1;54.90; Cancelado;
+10030;1;2026-02-04;Rafael Horta;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba;TAN-127;esporte;2;99,90;pago;
+10030;2;2026-02-04;Rafael Horta;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba;TST-488;papelaria;1;44,90;  PAGO;
+10031;1;24/04/2026;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;00000003701; RECIFE;REL-107;casa;3;74.90;pendente;
+10032;1;2026-08-12;Elisa Barros;elisa.barros.206@example.org;(00) 90000-0206;00000020600;Belo Horizonte;CAF-111;eletro;4;219,90;cancelado;Entregar após as 18h
+10032;2;2026-08-12;Elisa Barros;elisa.barros.206@example.org;(00) 90000-0206;000.000.206-00;Belo Horizonte;FON-109;eletro;1;129,00;cancelado;
+10033;1;23/07/2026;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;ALM-103;casa;1;54.90;pago;
+10033;2;2026-07-23;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;LUM-102; CASA;3;80,91;pago;"Portão azul; tocar o interfone"
+10034;1;2026-10-10;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;POS-140;papelaria;3;12,90;pendente;
+10035;1;01/06/2026;Paulo Fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;;REL-107;casa;1;74.90;pago;
+10035;2;01/06/2026;Paulo Fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;Curitiba;PAS-137;papelaria;1;19.90;pago;
+10035;3;2026-06-01;Paulo Fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;;POS-140;papelaria;1;12,90;pago;
+10035;4;2026-06-01;Paulo Fontes;paulo.fontes.163@example.com;00900000163;000.000.163-00;Curitiba;BON-120;moda;2;44.90;pago;
+10036;1;2026-03-07;Gabriela Horta;gabriela.horta.17@example.com;-;000.000.017-00;Salvador;PAN-106;casa ;3;159,90;enviado;
+10036;2;2026-03-07;Gabriela Horta;gabriela.horta.17@example.com;(00) 90000-0017;000.000.017-00;;BIC-130;esporte;1;1.599,90;enviado;
+;1;2026-07-22;João Ortega;joao.ortega.126@example.org;(00) 90000-0126;000.000.126-00;Curitiba;MOC-124;moda;4;159.90;cancelado;
+10038;1;19/05/2026;Tiago Cardoso;;(00) 90000-0181;000.000.181-00;Belo Horizonte;VEN-115;eletro;1;179.90;pago;
+10038;2;19/05/2026;Tiago Cardoso;tiago.cardoso.181@example.com;(00) 90000-0181;000.000.181-00;Belo Horizonte;FON-109;eletro;1;129,00;pago;
+10039;1;28/08/2026;paulo fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;Curitiba;POS-140;papelaria;1;11,61;pendente;
+10039;2;2026-08-28;Paulo Fontes ;paulo.fontes.163@example.com;(00) 90000-0163;00000016300;Curitiba;CAR-110;eletro;1;49.00;pendente;
+10040;1;22/03/2026;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;PAS-137;papelaria;2;17.91;pendente;
+10040;2;2026-03-22;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;JAQ-118;moda;2;249.90;pendente;
+10041;1;2026-08-31;Gabriela Quintela;gabriela.quintela.241@example.com;(00) 90000-0241;000.000.241-00;Salvador;TEN-119;moda;1;R$ 199,90;pago;"Entregar no portão
+Ligar antes de chegar"
+10042;1;2026-04-07;Rafael Cardoso;;(00) 90000-0179;000.000.179-00;;REL-107;casa;1;74,90;pendente  ;
+10042;2;2026-04-07;Rafael Cardoso;ana@example;(00) 90000-0179;000.000.179-00;;FON-109;eletro;2;129,00;pendente;
+10042;3;07/04/2026;Rafael Cardoso;rafael.cardoso.179@example.com;N/A;000.000.179-00;Recife;GEL-114;eletro;1;3499.90;pendente;Presente
+10043;1;2026-10-22;Diego Rangel;diego.rangel.185@example.com;(00) 90000-0185;00000018500;Curitiba;CAN-101;Casa  ;2;35.91;pago;;??
+10044;1;26-03-2026;Bruno Guedes;bruno.guedes.171@example.com;(00) 90000-0171;000.000.171-00;Salvador;CAN-101;casa;1;39,90;PAGO ;
+10044;2;2026-03-26;Bruno Guedes; bruno.guedes.171@example.com;00900000171;000.000.171-00;Salvador;VAS-105;casa;1;69,90;pago;
+10044;3;2026-03-26;Bruno Guedes;bruno.guedes.171@example.com;(00) 90000-0171;000.000.171-00;SALVADOR ;CAD-133;papelaria;2;29.90;pago;
+10045;1;21-03-2026;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;AGE-136;papelaria;1;R$ 44,90;pago;
+10046;1;2026-03-03;Bruno Duarte ;bruno.duarte.158@example.org;;000.000.158-00;Porto Alegre;PAS-137;papelaria;2;17,91;ENVIADO  ;
+10047;1;13/11/2026;Gabriela Cardoso;gabriela.cardoso.44@example.org  ;(00) 90000-0044;000.000.044-00;Belo Horizonte;CAF-111;Eletro ;1;219.90;enviado;
+10048;1;2026-08-01;Vitor Barros;vitor.barros.239@example.com;(00) 90000-0239;000.000.239-00;Recife;VEN-115;eletro  ;2;179.90;pendente;
+10048;2;01/08/2026;Vitor Barros;vitor.barros.239@example.com;(00) 90000-0239;000.000.239-00;;PAS-137;  PAPELARIA;1;19.90;pendente;
+10048;3;2026-08-01;Vitor Barros;vitor.barros.239@example.com;(00) 90000-0239;000.000.239-00;Recife;BOA-125;esporte;3;89,90;  PENDENTE;
+10049;1;2026-04-21;Vitor Esteves;vitor.esteves.176@example.org;;000.000.176-00;Fortaleza;VAS-105;casa;1;69.90;enviado;
+10050;1;08/03/2026;Nuno Rangel;nuno.rangel.218@example.org;00900000218;000.000.218-00;Belo Horizonte;MON-116;eletro ;3;799,90;pago;
+10050;2;2026-03-08;Nuno Rangel;nuno.rangel.218@example.org;(00) 90000-0218;00000021800;Belo Horizonte;BOA-125;esporte;1;R$ 80,91;Pago ;
+10051;1;2026-10-12;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00; Belo Horizonte;PAN-106;casa;3;143.91;cancelado;
+10051;2;2026-10-12;Marina Barros;marina.barros.43@example.com  ;N/A;000.000.043-00;Belo Horizonte;MOC-124;moda;1;159,90;cancelado  ;Presente
+10051;3;2026-10-12;Marina Barros;MARINA.BARROS.43@Example.COM;(00) 90000-0043;000.000.043-00;Belo Horizonte;MON-116;eletro;5;799.90;cancelado;
+10051;4;2026-10-12;Marina Barros;marina.barros.43@example.com;N/A;000.000.043-00;Belo Horizonte;AGE-136;papelaria;2;44,90;cancelado;
+10052;1;24/08/2026;Diego Prado;diego.prado.191@example.com;(00) 90000-0191;000.000.191-01;PORTO ALEGRE ;GEL-114;ELETRO ;1;3499.90;  ENVIADO;"Cliente pediu ""embalagem de presente"""
+10053;1;16/06/2026;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;000.000.125-00;Salvador;VAS-105;casa;2;69,90;enviado;
+10053;2;16/06/2026;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;000.000.125-00;Salvador;ALM-103;casa;3;54,90; ENVIADO;
+10053;3;2026-06-16;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;000.000.125-00;Salvador;NOT-113;eletro;1;2899,00;  ENVIADO;
+10054;1;01/09/2026;Diego Ibarra;diego.ibarra.85@example.com;N/A;00000008500;Fortaleza;PRA-139;papelaria;3;R$ 20,61;enviado;
+10055;1;28-11-2026;Vitor Esteves;vitor.esteves.176@example.org;(00) 90000-0176;000.000.176-00;Fortaleza;BON-120;moda;1;44,90;pago;
+10056;1;2026-10-01;Ana Ortega;ana.ortega.124@example.org;(00) 90000-0124;000.000.124-00;Belo Horizonte;CAR-110;eletro;1;49.00;pago;
+10057;1;05/07/2026;Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;MOC-124;moda;1;159,90;pago;
+10057;2;2026-07-05;Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;LIQ-112;Eletro ;5;189,90;pago;
+10058;;20/10/2026;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;000.000.077-00;Salvador;LUV-131;esporte;4;44.91;enviado;
+10059;1;20-09-2026;Nuno Prado;nuno.prado.92@example.org;(00) 90000-0092;000.000.092-00;Salvador;CIN-123; Moda;1;69,90;pago;
+10059;2;20/09/2026;Nuno Prado;nuno.prado.92@example.org;(00) 90000-0092;000.000.092-00;Salvador;TEN-119;moda ;2;179.91;pago;"Cliente pediu ""embalagem de presente"""
+10035;3;01/06/2026;PAULO FONTES;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;; pos-140;papelaria;1;12.90;pago;
+10060;1;14/11/2026;Tiago Moura;tiago.moura.245@example.com;N/A;000.000.245-00;;MOC-124;moda;2;159.90;enviado;
+10060;2;2026-11-14;Tiago Moura  ;tiago.moura.245@example.com;(00) 90000-0245;000.000.245-00;Salvador;GAR-128;esporte;2;53.91;enviado;
+10060;3;14-11-2026;Tiago Moura  ;TIAGO.MOURA.245@Example.COM;(00) 90000-0245;000.000.245-00;Salvador;HAL-126;esporte;4;79.90;enviado;
+10060;4;2026-11-14;Tiago Moura;tiago.moura.245@example.com;00900000245;000.000.245-00;Salvador;BSA-122;moda;1;139.90;enviado;
+10061;1;02-09-2026;Olívia Nogueira;OLIVIA.NOGUEIRA.113@Example.COM;(00) 90000-0113;000.000.113-00;Curitiba;LUV-131;esporte;dois;49,90;enviado;
+10062;1;2026-01-23;Sofia Cardoso;sofia.cardoso.231@example.com;(00) 90000-0231;000.000.231-00;Salvador;GAR-128;esporte;3;59.90;  PENDENTE;
+10063;1;01/10/2026;Sofia Rangel;sofia.rangel.209@example.com;(00) 90000-0209;000.000.209-00;Salvador;fai-132  ;esporte;1;39.90;Enviado ;
+10063;2;2026-10-01;Sofia Rangel;sofia.rangel.209@example.com;(00) 90000-0209;000.000.209-00;Salvador;can-101  ;casa;1;35,91;enviado;
+10063;3;01/10/2026;Sofia Rangel;sofia.rangel.209@example.com;(00) 90000-0209;000.000.209-00;salvador ;PLA-138;papelaria;1;34,90;enviado;
+10064;1;2026-11-16;Bruno Duarte;BRUNO.DUARTE.208@Example.ORG;(00) 90000-0208;000.000.208-00;Fortaleza;pos-140 ;papelaria;1;12.90;enviado;
+10064;2;16-11-2026;Bruno Duarte;;(00) 90000-0208;000.000.208-00;Fortaleza;FAI-132;esporte;2;a combinar;enviado;
+10064;3;2026-11-16;Bruno Duarte;BRUNO.DUARTE.208@Example.ORG;(00) 90000-0208;000.000.208-00;Fortaleza;MEI-121;moda ;1;R$ 29,90; ENVIADO;
+10065;1;2026-01-13;Hugo Duarte;HUGO.DUARTE.184@Example.ORG;(00) 90000-0184;00000018400;Fortaleza;PRA-139;papelaria;1;20.61;pago;
+10065;2;2026-01-13;Hugo Duarte;hugo.duarte.184@example.org;(00) 90000-0184;000.000.184-00;Fortaleza;FON-109;eletro ;1;129.00;pago;
+10065;3;13-01-2026;Hugo Duarte;hugo.duarte.184@example.org;(00) 90000-0184;000.000.184-00;Fortaleza;TAP-108;casa;1;269.91;pago;
+10065;4;13/01/2026;Hugo Duarte;hugo.duarte.184@example.org;(00) 90000-0184;000.000.184-00;Fortaleza;POS-140;papelaria;2;12,90;pago;
+10066;1;20-08-2026;Ana Esteves;ana.esteves.237@example.com;;000.000.237-00;Salvador;FAI-132;esporte;1;39.90;pago;
+10066;2;20/08/2026;Ana Esteves  ;ana.esteves.237@example.com;(00) 90000-0237;000.000.237-00;Salvador;AGE-136;papelaria;1;44,90;pago;
+10066;3;2026-08-20;Ana Esteves;ana.esteves.237@example.com;(00) 90000-0237;000.000.237-00;Salvador;PAS-137; papelaria;2;R$ 19,90;pago;
+10066;4;2026-08-20;Ana Esteves;ana.esteves.237@example.com;(00) 90000-0237;000.000.237-00;Salvador;TAN-127;esporte;2;99,90;pago;
+10067;1;25/01/2026;Isabela Prado;isabela.prado.203@example.com;N/A;000.000.203-00;Belo Horizonte;TEN-119;moda;2;199.90;enviado;
+10067;2;2026-01-25;Isabela Prado;isabela.prado.203@example.com;(00) 90000-0203;000.000.203-00;Belo Horizonte;CAF-111;eletro;2;197,91;enviado;
+10067;3;2026-01-25;Isabela Prado;isabela.prado.203@example.com;(00) 90000-0203;000.000.203-00;  BELO HORIZONTE;AGE-136;papelaria;4;44,90;enviado;
+10068;1;2026-04-13;Sofia Moura;sofia.moura.131@example.com;(00) 90000-0131;000.000.131-00;Belo Horizonte;MOC-124;moda;3;159,90;pago;Presente
+10068;2;2026-04-13;Sofia Moura;sofia.moura.131@example.com;N/A;000.000.131-00;Belo Horizonte;PRA-139;papelaria;1;20.61;pago;
+10069;1;12/07/2026;  Vitor Lacerda;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00;Salvador;LUV-131;esporte;2;49.90;pago;"Cliente pediu ""embalagem de presente"""
+10070;1;2026-10-09;Ana Lacerda;ana.lacerda.104@example.org;(00) 90000-0104;000.000.104-00;Porto Alegre;BON-120;moda;2;44,90;pago;
+10071;1;2026-02-28;Kátia Prado;KATIA.PRADO.128@Example.ORG;(00) 90000-0128;000.000.128-00;Porto Alegre;VEN-115;eletro;1;179,90;pago;
+10072;1;24/07/2026;Fábio Siqueira;fabio.siqueira.14@example.org;(00) 90000-0014;000.000.014-00;Curitiba;CAN-101; casa;2;39.90;pago;
+10072;2;2026-07-24;Fábio Siqueira;fabio.siqueira.14@example.org;(00) 90000-0014;000.000.014-00;Curitiba;MAR-135;papelaria;2;14.90;PAGO  ;
+10072;3;2026-07-24;Fábio Siqueira;fabio.siqueira.14@example.org;NULL;000.000.014-00;Curitiba;HAL-126;esporte;1;79.90;pago;
+10073;1;2026-10-21;Ana Lacerda;ana.lacerda.104@example.org;(00) 90000-0104;000.000.104-00;Porto Alegre;MAR-135;papelaria;3;14,90;PAGO  ;
+10073;2;21/10/2026;Ana Lacerda;ana.lacerda.104@example.org;(00) 90000-0104;000.000.104-00;Porto Alegre;HAL-126;esporte;2;79,90;pago;
+10074;1;21/04/2026;Carla Barros;carla.barros.242@example.org;(00) 90000-0242;000.000.242-00;Recife;TEN-119;moda;2;R$ 199,90;enviado;
+10074;2;21-04-2026;Carla Barros;carla.barros.242@example.org;(00) 90000-0242;000.000.242-00;Recife;CAD-133;papelaria;2;29.90;enviado  ;
+10075;1;04/04/2026;Sofia Ibarra;sofia.ibarra.235@example.com;(00) 90000-0235;000.000.235-00;Porto Alegre;FAI-132;esporte;1;39.90;enviado;
+10075;2;2026-04-04;Sofia Ibarra;sofia.ibarra.235@example.com;(00) 90000-0235;000.000.235-00;Porto Alegre;CAD-133;papelaria;2;29.90;enviado;
+10076;1;2026-08-04;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;MAR-135;papelaria;5;14.90; Enviado;
+10076;2;04/08/2026;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;MON-116;eletro;1;799,90;enviado;
+10076;3;2026-08-04;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;CAN-101;casa;3;39.90;enviado;
+10077;1;2026-07-11;João Barros;JOAO.BARROS.21@Example.COM;(00) 90000-0021;000.000.021-00;Belo Horizonte;GEL-114;eletro;3;3499.90;enviado;
+10078;1;2026-11-01;Elisa Fontes;elisa.fontes.162@example.org;(00) 90000-0162;000.000.162-00;Fortaleza;cor-129 ;esporte;3;22.41;pendente;
+10079;1;2026-09-30;Carla Ortega;carla.ortega.71@example.com;(00) 90000-0071;000.000.071-00;Curitiba;CAM-117;moda;1;59,90;enviado;
+10079;2;2026-09-30;Carla Ortega;carla.ortega.71@example.com;(00) 90000-0071;000.000.071-00;Curitiba;HAL-126;  Esporte;2;79.90;enviado;
+10079;3;30/09/2026;Carla Ortega;carla.ortega.71@example.com;-;00000007100;Curitiba;MEI-121;moda;1;29.90;enviado;
+10080;1;25-02-2026;Bruno Horta;bruno.horta.11@example.com;00900000011;000.000.011-00;Curitiba;CAR-110;eletro;1;49.00;  ENVIADO;
+10080;2;25/02/2026;Bruno Horta;bruno.horta.11@example.com;00900000011;000.000.011-00;Curitiba;ALM-103;casa;1;R$ 54,90;enviado;
+10080;3;2026-02-25;Bruno Horta;bruno.horta.11@example.com;(00) 90000-0011;000.000.011-00;Curitiba;CIN-123;moda;3;69.90;enviado;"Cliente pediu ""embalagem de presente"""
+10080;4;2026-02-25;Bruno Horta;bruno.horta.11@example.com;(00) 90000-0011;000.000.011-00;Curitiba;LIQ-112;eletro;4;189.90;enviado;
+10081;1;2026-09-19;Diego Horta;diego.horta.67@example.com;(00) 90000-0067;000.000.067-00;Curitiba;CAR-110;eletro;2;44.10;  Pago;
+10081;2;2027-01-27;Diego Horta;;(00) 90000-0067;000.000.067-00;Curitiba;caf-111 ;eletro;5;197.91;pago;"Entregar no portão
+Ligar antes de chegar"
+10082;1;08/05/2026;Diego Moura;diego.moura.196@example.org;00900000196;000.000.196-00;Curitiba;CAD-133;papelaria;2;26.91;pago;
+10082;2;2026-05-08;Diego Moura;diego.moura.196@example.org;(00) 90000-0196;000.000.196-00;Curitiba  ;BIC-130;esporte;2;1599,90;pago;
+10083;1;05-11-2026;Vitor Nogueira;vitor.nogueira.247@example.com;(00) 90000-0247;000.000.247-00;;TEN-119;moda;1;199.90;pendente;
+10084;1;2026-11-26;Ana Lacerda;ana.lacerda.108@example.org;-;000.000.108-00;Curitiba;CAN-101;casa;3;39.90;pago;
+10084;2;2026-11-26;ANA LACERDA;ana.lacerda.108@example.org;(00) 90000-0108;000.000.108-00;Curitiba;ALM-103;casa;3;54,90;pago;
+10084;3;2026-11-26;Ana Lacerda;;(00) 90000-0108;000.000.108-00;Curitiba;CAM-117;moda;1;59,90;pago;
+10084;4;2026-11-26;Ana Lacerda;ana.lacerda.108@example.org;(00) 90000-0108;000.000.108-00;Curitiba;GAR-128;esporte;2;59.90;pago;
+10085;1;02/11/2026;Marina Cardoso;MARINA.CARDOSO.250@Example.ORG;00900000250;000.000.250-00;Salvador;CAR-110;eletro; ;49,00;pago;
+10085;2;2026-11-02;Marina Cardoso  ;marina.cardoso.250@example.org;(00) 90000-0250;000.000.250-00;Salvador;CAM-117;moda;1;59,90;pago;
+10085;3;2026-11-02;Marina Cardoso;  marina.cardoso.250@example.org;(00) 90000-0250;000.000.250-00;Salvador;TEN-119;moda;2;R$ 179,91;pago;
+10086;1;2026-08-20;Sofia Duarte;sofia.duarte.110@example.org;(00) 90000-0110;00000011000;Salvador;CIN-123;moda;4;69.90; PAGO;
+10087;1;03/01/2026;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00; RECIFE;CIN-123;moda;1;62,91;enviado;Entregar após as 18h
+10088;1;2026-01-13;Fábio Junqueira;fabio.junqueira.117@example.com;(00) 90000-0117;000.000.117-00;Porto Alegre;CIN-123;moda;2;69.90;enviado;"Portão azul; tocar o interfone"
+10088;2;2026-01-13;Fábio Junqueira;fabio.junqueira.117@example.com;(00) 90000-0117;000.000.117-00;Porto Alegre;LUV-131;esporte ;5;49.90;enviado;
+10088;3;13-01-2026;Fábio Junqueira; fabio.junqueira.117@example.com;(00) 90000-0117;000.000.117-00;Porto Alegre;COR-129;esporte  ;5;R$ 24,90;enviado;
+10089;1;2026-05-08;diego barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;SALVADOR  ;VAS-105;casa;1;69.90;enviado;
+10090;1;04/05/2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;000.000.055-00;Salvador;CAR-110;  eletro;;49.00;  pago;
+10091;1;2026-06-13;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;belo horizonte  ;car-110  ;eletro;3;49,00; Pago;"Cliente pediu ""embalagem de presente"""
+10091;2;13-06-2026;hugo guedes;hugo.guedes.90@example.org;N/A;000.000.090-00;Belo Horizonte;MAR-135;papelaria;1;14.90;pago;
+10091;3;2026-06-13; Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;BIC-130;esporte;2;1599.90;  Pago;
+10092;1;31/10/2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;00000005500; salvador;CAM-117; moda;2;59.90;enviado;"Portão azul; tocar o interfone"
+10092;2;31/10/2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;000.000.055-00;Salvador;OLD-888;eletro;2;170.91;enviado;Presente
+10093;1;2026-01-25;carla ibarra;carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;Salvador;COR-129;esporte;3;24,90;pago;
+10094;1;24-10-2026;Sofia Junqueira;sofia.junqueira.199@example.com;(00) 90000-0199;000.000.199-00;Fortaleza;PRA-139; PAPELARIA;4;22.90;pago;
+10095;1;2026-06-17;Rafael Junqueira;rafael.junqueira.173@example.com;00900000173;000.000.173-00;Fortaleza;BON-120;moda;2;40.41;enviado;
+10096;1;2026-01-01;Hugo Horta;@example.com;(00) 90000-0165;000.000.165-00;Fortaleza;GAR-128;esporte;1;R$ 53,91;cancelado;
+10096;2;01/01/2026;Hugo Horta;hugo.horta.165@example.com;(00) 90000-0165;000.000.165-00;Fortaleza;MEI-121;moda;1;29,90;cancelado;
+10096;3;01/01/2026;Hugo Horta;hugo.horta.165@example.com;(00) 90000-0165;000.000.165-00;Fortaleza;CAM-117;moda;3;59.90;cancelado;
+10097;1;2026-08-26;Elisa Fontes;elisa.fontes.162@example.org;(00) 90000-0162;000.000.162-00;Fortaleza;CIN-123;moda;1;69,90;enviado;
+10098;1;29/03/2026;Carla Siqueira;carla.siqueira.151@example.com;(00) 90000-0151;000.000.151-00;Belo Horizonte;NOT-113;eletro;1;2899,00;Pendente  ;
+10098;2;2026-03-29;Carla Siqueira;carla.siqueira.151@example.com;(00) 90000-0151;00000015100;Belo Horizonte;GEL-114;eletro;2;3499,90;pendente;
+10099;1;03/02/2026;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;COR-129;esporte;1;R$ 24,90;pago;
+10099;2;03-02-2026;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;MEI-121;moda;1;29.90;pago;
+10099;3;03/02/2026;Marina Siqueira;;(00) 90000-0214;000.000.214-00;Curitiba;CAD-133;papelaria;3;29,90;pago;
+10100;1;12/04/2026;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;000.000.118-01;Fortaleza;CAD-133;papelaria;5;29.90;cancelado;"Portão azul; tocar o interfone"
+10100;2;12/04/2026;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;000.000.118-01;Fortaleza;car-110  ; Eletro;4;49.00;cancelado;
+10101;1;2026-11-03;olívia almeida;olivia.almeida.236@example.org;(00) 90000-0236;000.000.236-00;Fortaleza;MOC-124;moda;1;143,91;enviado;Presente
+10102;1;2026-11-11;Tiago Lacerda;tiago.lacerda.97@example.com;(00) 90000-0097;000.000.097-00;Fortaleza;BIC-130;esporte;3;1.599,90;enviado;
+10102;2;2026-11-11;Tiago Lacerda;tiago.lacerda.97@example.com;(00) 90000-0097;000.000.097-00;Fortaleza;VEN-115;eletro;1;179,90;enviado;
+10103;1;14-01-2026;Olívia Rangel;olivia.rangel.99@example.com;00900000099;000.000.099-00;Recife;CAF-111;eletro;3;219.90;enviado;
+10104;1;2026-09-03;Diego Prado;;(00) 90000-0191;000.000.191-01;Porto Alegre;LIQ-112;eletro;1;189,90;enviado;
+10104;2;2026-09-03;DIEGO PRADO;diego.prado.191@example.com;(00) 90000-0191;000.000.191-01;Porto Alegre;MAR-135;papelaria;1;14,90;enviado;
+10104;3;2026-09-03;diego prado;diego.prado.191@example.com;(00) 90000-0191;000.000.191-01;Porto Alegre;FON-109;eletro  ;4;129.00;enviado ;"Cliente pediu ""embalagem de presente"""
+10105;1;2026-05-30;Sofia Cardoso;sofia.cardoso.231@example.com;(00) 90000-0231;000.000.231-00;Salvador;LUM-102;casa;5;89.90;pago ;
+10106;1;2026-05-06;  Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;00000020000;Recife;POS-140;papelaria;1;12,90;cancelado;
+10106;2;2026-05-06;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;FAI-132;esporte;1;39,90;cancelado;
+10107;1;11/03/2026;Gabriela Fontes;gabriela.fontes.66@example.org;;000.000.066-00;Curitiba;CAF-111;eletro;1;219.90;enviado;
+10108;1;2026-01-30;Diego Moura;diego.moura.196@example.org;;000.000.196-00;Curitiba;CAD-133;papelaria;3;29.90;enviado;
+10109;1;2026-03-01;Marina Ortega;marina.ortega.156@example.org;(00) 90000-0156;000.000.156-00;Recife;TST-863;casa  ;1;89.90;pago;Entregar após as 18h
+10109;2;01/03/2026;Marina Ortega;marina.ortega.156@example.org;(00) 90000-0156;000.000.156-00;Recife;PAN-106;casa;2;159,90;pago;
+10068;1;2026-04-13;Sofia Moura;sofia.moura.131@example.com;(00) 90000-0131;000.000.131-00;Belo Horizonte;MOC-124;moda;3;159,90;pago;Presente
+10109;3;01-03-2026;Marina Ortega;marina.ortega.156@example.org;-;000.000.156-00;Recife;CAD-133;papelaria;1;26,91;pago;
+10109;4;2026-03-01;marina ortega;marina.ortega.156@example.org;00900000156;00000015600;Recife;BON-120;moda;2;44,90;pago;
+10110;1;16/11/2026;Gabriela Siqueira;gabriela.siqueira.34@example.org;(00) 90000-0034;000.000.034-00;Curitiba;TEN-119;moda;1;199.90;cancelado;
+10110;2;16-11-2026;GABRIELA SIQUEIRA;gabriela.siqueira.34@example.org;(00) 90000-0034;000.000.034-00;Curitiba;JAQ-118;moda;5;R$ 249,90;cancelado;
+10110;3;16-11-2026;Gabriela Siqueira;gabriela.siqueira.34@example.org;;000.000.034-00;Curitiba;FAI-132;esporte;3;35.91;cancelado;
+10111;1;2026-11-15;João Ortega;joao.ortega.79@example.com;(00) 90000-0079;000.000.079-00;Belo Horizonte;LUV-131;esporte;2;49,90;enviado;
+10112;1;20/07/2026;Gabriela Siqueira;gabriela.siqueira.34@example.org;(00) 90000-0034;000.000.034-00; CURITIBA;GEL-114;eletro;1;3.499,90;enviado;
+10112;2;20/07/2026;Gabriela Siqueira;gabriela.siqueira.34@example.org;(00) 90000-0034;000.000.034-00;Curitiba;MEI-121;moda;3;29,90;enviado ;
+10113;1;03/05/2026;Sofia Duarte;sofia.duarte.82@example.org;(00) 90000-0082;000.000.082-00;Porto Alegre;COR-129;esporte;4;24,90;pago;
+10114;1;2026-07-01;Bruno Guedes;bruno.guedes.62@example.org;00900000062;000.000.062-00;Salvador;CAF-111;  Eletro;1;197,91;enviado;
+10115;1;2026-08-12;Gabriela Horta;ana@example;(00) 90000-0017;000.000.017-00;Salvador;POS-140;papelaria;1;11.61;pendente;
+10115;2;12-08-2026;Gabriela Horta;gabriela.horta.17@example.com;(00) 90000-0017;000.000.017-00;  salvador;CAM-117;moda;1;59.90;pendente;
+10116;1;25/06/2026;Carla Siqueira;carla.siqueira.151@example.com;(00) 90000-0151;000.000.151-00;Belo Horizonte;GAR-128;esporte;2;59.90;  Pago;
+10116;2;2026-06-25;Carla Siqueira;ana @example.com;(00) 90000-0151;000.000.151-00;Belo Horizonte;CIN-123;moda;1;69.90;pago;
+10117;1;2026-08-30;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;000.000.037-01;;PAN-106;casa;1;159,90;enviado;
+10118;1;16/03/2026;Fábio Junqueira;fabio.junqueira.117@example.com;(00) 90000-0117;000.000.117-00;Porto Alegre;TAN-127;esporte;2;99.90;enviado;
+10119;1;2026-05-03;João Barros;joao.barros.141@example.com;(00) 90000-0141;000.000.141-00;Belo Horizonte  ;AGE-136;papelaria;2;44,90;pago;
+10119;2;03/05/2026;João Barros;joao.barros.141@example.com;-;000.000.141-00;;VEN-115;eletro;3;161.91;pago;
+10119;3;03-05-2026;joão barros;joao.barros.141@example.com;(00) 90000-0141;000.000.141-00;Belo Horizonte;HAL-126;esporte;1;79,90;pago;
+10120;1;2026-08-13;Lucas Ortega;lucas.ortega.150@example.org;(00) 90000-0150;000.000.150-00;Curitiba;PRA-139;papelaria ;1;22.90;enviado;Presente
+10120;2;2026-08-13;Lucas Ortega;lucas.ortega.150@example.org;(00) 90000-0150;000.000.150-00;Curitiba;BIC-130;esporte;3;1.599,90;enviado;
+10120;3;13/08/2026;Lucas Ortega;lucas.ortega.150@example.org;NULL;000.000.150-00;CURITIBA  ;CNE-134;papelaria;4;17,91;ENVIADO  ;
+10121;1;2026-05-15;João Prado;joao.prado.36@example.org;NULL;00000003600;Recife;PRA-139;papelaria;1;20.61;enviado;
+10122;1;2026-05-10;Gabriela Esteves;gabriela.esteves.103@example.com;(00) 90000-0103;000.000.103-00;salvador  ;COR-129;esporte  ;1;22.41;pago;
+10122;2;2026-05-10;Gabriela Esteves;gabriela.esteves.103@example.com;(00) 90000-0103;000.000.103-00;Salvador;OLD-601;papelaria;1;17.91;pago;
+10123;1;2026-07-10;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00; PORTO ALEGRE; fon-109;eletro;4;129.00;pendente;
+10123;2;2026-07-10;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00;Porto Alegre;car-110 ;eletro;2;49,00;pendente;
+10124;1;14-10-2026;Hugo Duarte;ana @example.com;(00) 90000-0184;000.000.184-00; fortaleza;BIC-130; Esporte;1;1599.90;enviado;
+10125;1;2026-01-09;Rafael Guedes;rafael.guedes.164@example.org;(00) 90000-0164;000.000.164-00;;LUM-102;casa ;1;89.90;enviado;
+10125;2;09/01/2026;Rafael Guedes;rafael.guedes.164@example.org;(00) 90000-0164;000.000.164-00;BELO HORIZONTE ;AGE-136;papelaria;1;44,90;  Enviado;
+10125;3;2026-01-09; Rafael Guedes;rafael.guedes.164@example.org  ;N/A;000.000.164-00;Belo Horizonte;HAL-126;esporte;1;79,90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10125;4;2026-01-09;Rafael Guedes;rafael.guedes.164@example.org;(00) 90000-0164;000.000.164-00;Belo Horizonte;TOA-104;casa;1;129.90;enviado;
+10126;1;2026-01-20;Diego Moura;diego.moura.196@example.org;(00) 90000-0196;00000019600;Curitiba;PLA-138;papelaria;2;31,41;pago;
+10127;1;2026-07-15;Carla Fontes;carla.fontes.93@example.com;(00) 90000-0093;000.000.093-01;Fortaleza;MAR-135;  Papelaria;2;14.90;  Pendente;
+10128;1;2026-10-23;Vitor Junqueira;vitor.junqueira.76@example.org;00900000076;000.000.076-00;Belo Horizonte;bic-130 ;esporte;1;R$ 1.599,90;pendente;
+10128;2;2026-10-23;Vitor Junqueira;vitor.junqueira.76@example.org;(00) 90000-0076;000.000.076-00;Belo Horizonte;MAR-135;papelaria;1;14,90;pendente;
+10128;3;23-10-2026;Vitor Junqueira;vitor.junqueira.76@example.org;(00) 90000-0076;000.000.076-00;Belo Horizonte;LUV-131;esporte;2;49,90;pendente;
+10128;4;23/10/2026;Vitor Junqueira;vitor.junqueira.76@example.org;N/A;000.000.076-00;Belo Horizonte;CAM-117;moda;1;53,91;pendente;
+10129;1;2026-10-05;Elisa Esteves;elisa.esteves.195@example.com;(00) 90000-0195;000.000.195-00;Porto Alegre;MAR-135;papelaria;3;14,90;pago;
+10130;1;07/09/2026;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;000.000.077-00;Salvador;BOA-125;esporte;1;89.90;enviado;
+10130;2;07/09/2026;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;000.000.077-00;Salvador;CAF-111;eletro;3;219,90;enviado;Entregar após as 18h
+10131;1;2026-09-15;João Moura;joao.moura.83@example.com;(00) 90000-0083;000.000.083-00;Fortaleza;MON-116;eletro;1;799.90;pago;
+10132;1;2026-05-17;Bruno Rangel;bruno.rangel.5@example.com;(00) 90000-0005;000.000.005-00;Porto Alegre;PAN-106;casa;1;159.90;pago;
+10133;1;01/08/2026;Kátia Duarte;katia.duarte.13@example.com;NULL;000.000.013-00;Salvador;AGE-136;papelaria;3;44.90;pago;
+10133;2;01/08/2026;Kátia Duarte;katia.duarte.13@example.com;(00) 90000-0013;000.000.013-00;Salvador;NOT-113;eletro;3;2899,00;pago;
+10134;1;2026-07-16;Diego Horta;diego.horta.67@example.com;(00) 90000-0067;000.000.067-00;Curitiba; hal-126;esporte;1;R$ 79,90;  Pago;
+10134;2;16/07/2026;Diego Horta;diego.horta.67@example.com;(00) 90000-0067;000.000.067-00;Curitiba;CAR-110;eletro;1;49.00;pago;
+10134;3;2026-07-16;Diego Horta;diego.horta.67@example.com;00900000067;000.000.067-00;Curitiba;TAN-127;esporte;1;99,90;pago;
+10135;1;2026-08-22;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;PRA-139;papelaria;1;22.90;pago;
+10135;2;2026-08-22;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte ;REL-107;casa;4;R$ 74,90;pago;
+10136;1;14/07/2026;Vitor Nogueira;vitor.nogueira.167@example.com;(00) 90000-0167;000.000.167-00;Salvador;CAN-101;casa;2;39.90;  Enviado;
+10136;2;2026-07-14;Vitor Nogueira;vitor.nogueira.167@example.com;(00) 90000-0167;000.000.167-00;Salvador;TAP-108;casa;2;299,90;enviado;
+10137;1;2026-03-04;Tiago Duarte  ;tiago.duarte.120@example.org;(00) 90000-0120;000.000.120-00;Recife;CAF-111;eletro;1;219.90;pago;
+10138;1;2026-01-28;Hugo Lacerda;hugo.lacerda.84@example.org;(00) 90000-0084;000.000.084-00;BELO HORIZONTE ;REL-107;casa;3;74.90;pago;
+10004;1;24/08/2026;VITOR JUNQUEIRA;vitor.junqueira.76@example.org;N/A;000.000.076-00;Belo Horizonte; alm-103;casa;3;54.90;pago;
+10138;2;2026-01-28;  Hugo Lacerda;  hugo.lacerda.84@example.org;NULL;000.000.084-00;Belo Horizonte;FON-109;eletro;1;129,00;pago;
+10139;1;2026-08-16;Nuno Rangel;nuno.rangel.218@example.org;(00) 90000-0218;000.000.218-00;Belo Horizonte;PLA-138;papelaria;1;34,90;enviado;
+10139;2;16-08-2026;Nuno Rangel;nuno.rangel.218@example.org;(00) 90000-0218;000.000.218-00;Belo Horizonte;BON-120;moda;4;44,90;enviado;
+10140;1;2026-03-03;Hugo Duarte;hugo.duarte.184@example.org;00900000184;000.000.184-00;Fortaleza;TAN-127;Esporte  ;2;99.90;pendente;
+10141;1;2026-04-28;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00;Porto Alegre;BSA-122;moda;2;125.91;pago;
+10141;2;28/04/2026;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00;Porto Alegre;POS-140;papelaria;3;12.90;pago;
+10141;3;2026-04-28;Rafael Cardoso;rafael.cardoso.109@example.com;00900000109;000.000.109-00;Porto Alegre;CAM-117;  Moda;2;59,90;pago;
+10141;4;28/04/2026;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00;Porto Alegre;MAR-135;papelaria;3;14,90;pago;;??
+10142;1;2026-04-02;Hugo Ortega;hugo.ortega.238@example.org;(00) 90000-0238;000.000.238-00;Porto Alegre;  bsa-122;MODA ;1;139.90;pago;
+10142;2;02-04-2026;Hugo Ortega;hugo.ortega.238@example.org;00900000238;000.000.238-00;Porto Alegre;BOA-125;esporte;1;80,91;PAGO  ;
+10143;1;30/08/2026;Marina Nogueira;marina.nogueira.1@example.com;(00) 90000-0001;000.000.001-00;Fortaleza;COR-129;esporte;1;24,90;pendente;
+10143;2;30/08/2026;Marina Nogueira;marina.nogueira.1@example.com;(00) 90000-0001;000.000.001-00;Fortaleza;MOC-124;moda;5;159,90;pendente;
+10144;1;18/02/2026;Hugo Cardoso;hugo.cardoso.146@example.org;(00) 90000-0146;00000014600;Salvador;MON-116;eletro;3;R$ 719,91;pendente;
+10144;2;18/02/2026;Hugo Cardoso;hugo.cardoso.146@example.org;(00) 90000-0146;000.000.146-00;Salvador;MOC-124;moda;2;159.90;pendente;
+10144;3;18-02-2026;HUGO CARDOSO;hugo.cardoso.146@example.org;(00) 90000-0146;000.000.146-00;Salvador;POS-140;papelaria;3;12,90;pendente;
+10145;1;2026-09-01;Ana Fontes;ana.fontes.148@example.org;(00) 90000-0148;000.000.148-00;Salvador;MOC-124;Moda  ;5;143,91;pago;
+10146;1;10-01-2026;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;MAR-135;papelaria;1;R$ 14,90; enviado;
+10146;2;10-01-2026;MARINA ESTEVES;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;GAR-128;  ESPORTE;2;59.90;ENVIADO ;
+10147;1;17-09-2026;Hugo Horta;;(00) 90000-0119;000.000.119-00;Porto Alegre;ALM-103;casa;1;54,90;pago;
+10147;2;17-09-2026;Hugo Horta;hugo.horta.119@example.com;(00) 90000-0119;000.000.119-00;Porto Alegre;GAR-128;esporte;5;59,90;pago;
+10148;1;17/08/2026;Hugo Duarte;hugo.duarte.184@example.org;;000.000.184-00;Fortaleza;AGE-136;papelaria;2;44,90;pago;
+10148;2;2026-08-17;Hugo Duarte;hugo.duarte.184@example.org;(00) 90000-0184;000.000.184-00;Fortaleza;CAM-117;moda;1;53,91;pago;
+10148;3;17/08/2026;Hugo Duarte;hugo.duarte.184@example.org;00900000184;000.000.184-00;Fortaleza;MOC-124;moda;4;159,90;pago;
+10148;4;2026-08-17;Hugo Duarte;hugo.duarte.184@example.org;-;000.000.184-00;Fortaleza;OLD-139;moda;4;125,91;pago;
+10149;1;12/01/2026;Paulo Lacerda;paulo.lacerda.72@example.org;(00) 90000-0072;000.000.072-00;Belo Horizonte;BON-120;moda;1;40,41;enviado;"Portão azul; tocar o interfone"
+10149;2;2026-01-12;Paulo Lacerda;PAULO.LACERDA.72@Example.ORG;(00) 90000-0072;000.000.072-00;Belo Horizonte;VEN-115;eletro;4;179,90;Enviado  ;
+10150;1;03/07/2026;Kátia Rangel;katia.rangel.227@example.com;00900000227;000.000.227-00;Salvador;HAL-126;esporte;2;79.90;pago;
+10151;1;2026-05-17;João Almeida;joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;;TAP-108;casa;1;R$ 299,90;enviado;"Cliente pediu ""embalagem de presente"""
+10152;1;2026-08-19;  João Cardoso;joao.cardoso.198@example.org;00900000198;000.000.198-00;Belo Horizonte;MEI-121;moda;2;R$ 29,90;pago;
+10153;1;06/09/2026;Vitor Cardoso;vitor.cardoso.75@example.com;(00) 90000-0075;000.000.075-00;Salvador;TEN-119;moda;1;R$ 199,90;pago;
+10154;1;2026-01-26;Marina Ortega;;(00) 90000-0156;00000015600;Recife;PAN-106;casa;2;159.90;enviado;
+10154;2;2026-01-26;Marina Ortega;marina.ortega.156@example.org;NULL;000.000.156-00;Recife;CAF-111;ELETRO  ;1;219.90;enviado;
+10155;1;2026-04-09;gabriela cardoso;gabriela.cardoso.44@example.org;(00) 90000-0044;000.000.044-00;Belo Horizonte;LUM-102;casa;1;89,90;pago;
+10155;2;09/04/2026;Gabriela Cardoso;gabriela.cardoso.44@example.org;(00) 90000-0044;000.000.044-00;Belo Horizonte;MOC-124;moda;2;159.90;pago;
+10155;3;09/04/2026;Gabriela Cardoso;gabriela.cardoso.44@example.org;(00) 90000-0044;000.000.044-00;;BOA-125; ESPORTE;3;89.90;pago;"Cliente pediu ""embalagem de presente"""
+10156;1;06/04/2026;Tiago Prado;tiago.prado.172@example.org;;000.000.172-00;Fortaleza;LUM-102;casa;2;80.91;pago;
+10156;2;06/04/2026;Tiago Prado;tiago.prado.172@example.org;(00) 90000-0172;000.000.172-00;Fortaleza;NOT-113;eletro;3;R$ 2.899,00;pago ;
+10156;3;06/04/2026;Tiago Prado;tiago.prado.172@example.org;(00) 90000-0172;000.000.172-00;Fortaleza;VEN-115;eletro;1;179.90;pago;
+10157;1;05/03/2026;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;000.000.118-01;Fortaleza;CAD-133;papelaria;1;R$ 29,90;cancelado;
+10158;1;05/10/2026;Marina Junqueira ;marina.junqueira.213@example.com;(00) 90000-0213;000.000.213-00;Belo Horizonte;TEN-119;moda;1;199,90; Pago;
+10158;2;2026-10-05;Marina Junqueira ;marina.junqueira.213@example.com;N/A;000.000.213-00;Belo Horizonte;ALM-103;casa;1;54.90;pago;
+10158;3;2026-10-05;Marina Junqueira;marina.junqueira.213@example.com ;00900000213;000.000.213-00;Belo Horizonte;CAN-101;casa;3;39,90;pago;
+10159;1;20/01/2026;Paulo Lacerda;paulo.lacerda.153@example.com;(00) 90000-0153;000.000.153-00;Salvador;NOT-113;eletro;4;2899.00; pago;
+10160;1;19/09/2026;Rafael Horta;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba;COR-129;esporte;1;22,41;enviado;
+10160;2;19-09-2026;  Rafael Horta;rafael.horta.39@example.com;00900000039;00000003900;Curitiba;LUV-131;esporte;1;44.91;enviado;
+10161;1;04-03-2026;Marina Esteves;marina.esteves.73@example.com;00900000073;000.000.073-00;Porto Alegre;PAS-137;papelaria;1;19,90;pago;
+10162;1;2026-09-14;Elisa Duarte;elisa.duarte.32@example.org;(00) 90000-0032;000.000.032-00;Fortaleza;MEI-121;moda;5;26.91;pago;
+10162;2;14-09-2026;Elisa Duarte;elisa.duarte.32@example.org;;000.000.032-00;Fortaleza;CAD-133;papelaria;1;29.90;pago;
+10162;3;2026-09-14;Elisa Duarte;elisa.duarte.32@example.org;(00) 90000-0032;000.000.032-00;Fortaleza;TOA-104;casa;1;129,90;pago;
+10163;1;2026-02-18;Gabriela Cardoso;gabriela.cardoso.160@example.org;;000.000.160-00;Recife;MON-116;Eletro  ;1;R$ 799,90;pago;Entregar após as 18h
+10163;2;18/02/2026;Gabriela Cardoso;gabriela.cardoso.160@example.org;(00) 90000-0160;000.000.160-00;Recife;  hal-126;esporte;1;79.90;pago;
+10164;1;2026-05-03;Olívia Junqueira;  olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;BSA-122;moda;5;139.90;PENDENTE  ;
+10164;2;2026-05-03;Olívia Junqueira;olivia.junqueira.134@example.org;NULL;000.000.134-00;Salvador;ALM-103;casa;3;54.90;pendente;
+10164;3;03-05-2026;Olívia Junqueira;olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;LUM-102;  Casa;1;89,90;Pendente ;
+;1;2026-08-03;Tiago Cardoso;tiago.cardoso.42@example.org;(00) 90000-0042;000.000.042-00;Porto Alegre;JAQ-118;moda;3;R$ 249,90;enviado;
+10165;2;2026-08-03;Tiago Cardoso;tiago.cardoso.42@example.org;;000.000.042-00;porto alegre  ;COR-129;esporte;1;24,90;enviado;
+10166;1;2026-06-09;PAULO ESTEVES;paulo.esteves.135@example.com;(00) 90000-0135;000.000.135-00;Salvador;PAN-106;casa;1;159,90;pago;
+10167;1;2026-10-10;Diego Horta;diego.horta.87@example.com;(00) 90000-0087;000.000.087-00;Belo Horizonte;VAS-105;casa;1;69.90;enviado;
+10168;1;19/03/2026;João Barros;joao.barros.141@example.com;(00) 90000-0141;00000014100;Belo Horizonte;PAN-106;casa;1;159.90;Enviado ;Entregar após as 18h
+10168;2;19/03/2026;joão barros;joao.barros.141@example.com;(00) 90000-0141;000.000.141-00;Belo Horizonte;TAN-127;esporte;1;99,90;enviado ;
+10169;1;2026-05-31;Gabriela Esteves;gabriela.esteves.103@example.com;(00) 90000-0103;000.000.103-00;Salvador;TOA-104;casa;3;129.90;  Enviado;"Cliente pediu ""embalagem de presente"""
+10170;1;2026-01-14;Marina Esteves;marina.esteves.73@example.com;(00) 90000-0073;000.000.073-00;Porto Alegre;LUV-131;esporte;2;49.90;pago;
+10170;2;2026-01-14;Marina Esteves;marina.esteves.73@example.com;(00) 90000-0073;000.000.073-00;Porto Alegre;VAS-105;casa;1;R$ 62,91;pago;
+10171;1;26/08/2026;Diego Duarte;diego.duarte.159@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre;CAN-101;casa;1;39.90;pago;
+10171;2;26/08/2026;Diego Duarte;diego.duarte.159@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre;CNE-134;papelaria;1;17,91;pago;
+10172;1;2026-11-01;Fábio Moura;fabio.moura.9@example.com;(00) 90000-0009;000.000.009-00;Belo Horizonte;MOC-124;moda;4;159.90;enviado;
+10173;1;28/04/2026;Hugo Duarte ;HUGO.DUARTE.184@Example.ORG;(00) 90000-0184;00000018400;Fortaleza;tan-127  ;esporte;2;99,90;pago;
+10174;1;11/04/2026;PAULO LACERDA;paulo.lacerda.153@example.com;(00) 90000-0153;000.000.153-00;Salvador;LUV-131;esporte;1;49,90;pago;
+10175;1;31/02/2026;Sofia Almeida;sofia.almeida.123@example.com;(00) 90000-0123;000.000.123-00;Porto Alegre;liq-112  ;eletro;1;189.90;enviado;
+10176;1;17/10/2026;Vitor Cardoso;VITOR.CARDOSO.142@Example.ORG;00900000142;000.000.142-00;Belo Horizonte;MAR-135;papelaria;2;14,90;enviado;
+10176;2;2026-10-17; Vitor Cardoso;vitor.cardoso.142@example.org;(00) 90000-0142;000.000.142-00;Belo Horizonte;pra-139 ;Papelaria  ;1;22,90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10177;1;2026-02-16;Carla Prado;carla.prado.223@example.com;(00) 90000-0223;000.000.223-00;Recife;GAR-128;esporte;1;53,91;pago;
+10178;1;14/08/2026;Diego Horta;diego.horta.87@example.com;(00) 90000-0087;00000008700;Belo Horizonte;CAF-111;eletro;1;219.90;enviado;
+10178;2;2026-08-14;DIEGO HORTA;diego.horta.87@example.com;(00) 90000-0087;000.000.087-00;Belo Horizonte;COR-129;esporte;1;24,90;enviado;
+10178;3;14/08/2026;Diego Horta;diego.horta.87@example.com;(00) 90000-0087;000.000.087-00;BELO HORIZONTE ;REL-107;casa;1;74.90;enviado;
+10179;1;30/05/2026;Rafael Siqueira;rafael.siqueira.57@example.com;(00) 90000-0057;000.000.057-00;Porto Alegre;ALM-103;casa;1;54.90;enviado;
+10179;2;2026-05-30;RAFAEL SIQUEIRA;rafael.siqueira.57@example.com;(00) 90000-0057;000.000.057-00;Porto Alegre;CAR-110;eletro;1;44,10; Enviado;
+10180;1;24-07-2026;Diego Ortega;diego.ortega.217@example.com;(00) 90000-0217;000.000.217-00;Porto Alegre;PRA-139;papelaria;2;22.90;pago;
+10181;1;2026-06-05;Olívia Lacerda;OLIVIA.LACERDA.211@Example.COM;(00) 90000-0211;000.000.211-00;Porto Alegre;PLA-138;papelaria;1;31.41; PAGO;Presente
+10181;2;05/06/2026;Olívia Lacerda;olivia.lacerda.211@example.com;-;000.000.211-00;Porto Alegre;COR-129; ESPORTE;2;22.41;pago;
+10181;3;05/06/2026;Olívia Lacerda;olivia.lacerda.211@example.com;;000.000.211-00;Porto Alegre;CAN-101;casa;3;39.90;pago;
+10181;4;05/06/2026;Olívia Lacerda;olivia.lacerda.211@example.com;(00) 90000-0211;000.000.211-00;Porto Alegre;POS-140;Papelaria  ;2;12,90;Pago ;
+10182;1;24/06/2026;Lucas Ortega;  lucas.ortega.150@example.org;NULL;000.000.150-00;Curitiba  ;GEL-114; eletro;1;3499.90;pago;
+10183;1;31/03/2026;Hugo Moura;hugo.moura.51@example.com;(00) 90000-0051;000.000.051-00;Curitiba;TAP-108;casa;1;299,90;pendente ;
+10183;2;31/03/2026;Hugo Moura;hugo.moura.51@example.com;(00) 90000-0051;000.000.051-00;Curitiba;CIN-123;moda;3;69,90;pendente;
+10184;1;2026-06-30;Paulo Quintela;paulo.quintela.230@example.org;00900000230;000.000.230-00;Fortaleza;REL-107;casa;1;74,90;pago;
+10184;2;2026-06-30;Paulo Quintela;paulo.quintela.230@example.org;(00) 90000-0230;000.000.230-00;Fortaleza;ALM-103;casa;2;54,90;Pago  ;Entregar após as 18h
+10185;1;2026-10-12;Nuno Prado ;;(00) 90000-0100;000.000.100-00;Belo Horizonte;GEL-114;eletro;1;3.499,90;enviado;
+10186;1;2026-03-07;RAFAEL BARROS;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;REL-107;casa;3;74.90;pago;
+10187;1;2026-01-12;Bruno Duarte;bruno.duarte.208@example.org;(00) 90000-0208;000.000.208-00;Fortaleza;VAS-105;casa;1;69.90;enviado;"Cliente pediu ""embalagem de presente"""
+10188;1;2026-06-24;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;BSA-122;moda;1;125.91;pago;
+10188;2;24-06-2026;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;FAI-132;esporte;3;R$ 39,90;pago;
+10188;3;2026-06-24;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;TAP-108;CASA  ;2x;299.90;pago;
+10189;1;23/08/2026;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;TEN-119;moda;3;199,90;pago;"Cliente pediu ""embalagem de presente"""
+10189;2;2026-08-23;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;CAN-101;casa;1;39.90;pago;
+10190;1;2026-11-22;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre;LIQ-112;eletro;2;189,90; PENDENTE;
+10190;2;2026-11-22;Ana Siqueira;ana.siqueira.193@example.com;00900000193;000.000.193-00;Porto Alegre;  gar-128;esporte;2;59.90;pendente;
+10190;3;22-11-2026;Ana Siqueira;ana.siqueira.193@example.com;-;000.000.193-00;Porto Alegre;HAL-126;esporte;1;79.90;pendente;
+10191;1;06/10/2026;Fábio Barros;fabio.barros.95@example.com;(00) 90000-0095;000.000.095-00;Fortaleza;CAD-133; Papelaria;2;29,90;pago;
+10192;1;2026-06-02;Bruno Quintela;bruno.quintela.249@example.com;00900000249;000.000.249-00;Porto Alegre ;PAN-106;casa;2;159,90;pago;
+10193;1;2026-10-27;Gabriela Quintela;gabriela.quintela.241@example.com;NULL;000.000.241-00;Salvador;REL-107;CASA  ;2;74.90;pago;
+10193;2;2026-10-27;Gabriela Quintela;gabriela.quintela.241@example.com;(00) 90000-0241;000.000.241-00;;VAS-105;casa;2;69.90;pago;
+10194;1;18-04-2026; Hugo Moura;HUGO.MOURA.89@Example.COM;(00) 90000-0089;00000008900;;LIQ-112;eletro;2;170,91;Pago ;
+10195;1;03/05/2026;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;CAN-101;casa;1;39.90;pago;
+10195;2;03/05/2026;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;PAN-106;casa;2;143,91; pago;
+10195;3;2026-05-03;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;MAR-135;  papelaria;1;R$ 14,90;pago;
+10195;4;03-05-2026;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;HAL-126;esporte;4;79.90;pago;Presente
+10196;1;2026-01-01;Gabriela Guedes;;(00) 90000-0033;000.000.033-00;Fortaleza;CNE-134;papelaria;1;19.90;enviado;
+10197;1;2027-04-24;Olívia Almeida;olivia.almeida.236@example.org;(00) 90000-0236;000.000.236-00;Fortaleza;TAP-108;casa;3;269.91;pago;
+10197;;21/08/2026;Olívia Almeida;olivia.almeida.236@example.org;(00) 90000-0236;000.000.236-00;Fortaleza;LUM-102;casa;3;89,90;pago;
+10197;3;21/08/2026;Olívia Almeida;olivia.almeida.236@example.org;00900000236;000.000.236-00;Fortaleza;caf-111 ;eletro;1;219.90;pago;
+10198;1;2026-09-09;Sofia Junqueira;sofia.junqueira.175@example.com  ;N/A;000.000.175-00;Curitiba;BON-120;moda;3;40.41;enviado;
+10198;2;09/09/2026;Sofia Junqueira;sofia.junqueira.175@example.com  ;(00) 90000-0175;000.000.175-00;Curitiba;PAS-137;papelaria;1;19.90;enviado;
+10198;3;09/09/2026;Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;00000017500;Curitiba;LUM-102;casa;1;R$ 89,90;enviado  ;
+10199;1;2026-10-05;Sofia Rangel;sofia.rangel.209@example.com;(00) 90000-0209;000.000.209-00;Salvador;GAR-128;esporte;1;R$ 59,90;enviado;
+10200;1;2026-03-31;Sofia Junqueira;sofia.junqueira.175@example.com;00900000175;000.000.175-00;Curitiba;TOA-104;casa;1;129.90;  Pago;
+10201;1;13-09-2026;Marina Nogueira; marina.nogueira.1@example.com;(00) 90000-0001;000.000.001-00;Fortaleza;GEL-114;eletro;5;3499.90;  Pago;
+10201;2;13-09-2026;Marina Nogueira;marina.nogueira.1@example.com;(00) 90000-0001;000.000.001-00;Fortaleza;PAS-137;Papelaria  ;2;19.90;pago;
+10202;1;2026-04-23;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;00000007700;Salvador;NOT-113;eletro;4;2.899,00;pago;
+10203;1;2026-10-25;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00;Recife;MOC-124;moda;1;159,90;enviado;
+10204;1;07-03-2026;Elisa Quintela;elisa.quintela.132@example.org;00900000132;000.000.132-00;Fortaleza;BSA-122;moda;1;139,90;enviado;
+10205;1;2026-07-20;Vitor Barros;vitor.barros.239@example.com;(00) 90000-0239;000.000.239-00;Recife;REL-107;casa;1;67.41;enviado;
+10205;2;20-07-2026;Vitor Barros  ;  vitor.barros.239@example.com;00900000239;000.000.239-00;Recife;alm-103 ; casa;-1;49,41;enviado;
+10206;1;2026-11-28;Fábio Barros;fabio.barros.95@example.com;(00) 90000-0095;000.000.095-00;Fortaleza;FAI-132;esporte;0;35,91;pago;
+10207;1;2026-02-27;GABRIELA CARDOSO;gabriela.cardoso.160@example.org;(00) 90000-0160;000.000.160-00;Recife;CAM-117;moda;3;53.91;pago;"Entregar no portão
+Ligar antes de chegar"
+10207;2;2026-02-27;Gabriela Cardoso;gabriela.cardoso.160@example.org;(00) 90000-0160;000.000.160-00;Recife;BON-120;moda;1;40,41;pago;
+10208;1;2026-08-07;Paulo Duarte;paulo.duarte.64@example.org;(00) 90000-0064;000.000.064-00;Porto Alegre;NOT-113;eletro;1;2899.00;pago;
+10209;1;13-01-2026;Sofia Ibarra;sofia.ibarra.235@example.com;(00) 90000-0235;000.000.235-00;Porto Alegre;BIC-130;esporte;3;1439,91;enviado;
+10210;1;23/11/2026;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;VEN-115;eletro;1;179,90;pago;
+10210;2;23/11/2026;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;XYZ-386;casa;1;129,90;pago;
+10210;3;2026-11-23;Nuno Rangel; nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;MEI-121;moda;1;29.90;pago;
+10210;4;2026-11-23;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;CAF-111;eletro;2;197,91;pago;
+10211;1;21-04-2026; diego guedes;diego.guedes.19@example.com;(00) 90000-0019;000.000.019-00;Porto Alegre;BSA-122;moda;1;139,90;pago;
+10212;1;2026-04-22;Rafael Horta;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba;CIN-123;moda;3;62.91;cancelado;
+10212;2;22-04-2026;Rafael Horta;rafael.horta.39@example.com;00900000039;000.000.039-00;Curitiba;TOA-104;casa;1;129.90;cancelado;
+10212;3;22-04-2026;RAFAEL HORTA;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba;FON-109;eletro;3;129,00;cancelado;
+10212;4;22-04-2026;Rafael Horta;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba;GAR-128;esporte;3;59.90;cancelado;
+10213;1;25/01/2026;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;POS-140;papelaria ;1;12,90;pago;
+10214;1;2026-09-16;Elisa Esteves;elisa.esteves.195@example.com;(00) 90000-0195;000.000.195-00;Porto Alegre;VAS-105;casa  ;2;62,91;pago;"Portão azul; tocar o interfone"
+10214;2;2026-09-16;elisa esteves;elisa.esteves.195@example.com;(00) 90000-0195;000.000.195-00;Porto Alegre;COR-129;esporte;1;24.90;pago;
+10215;1;10/10/2026;lucas rangel;lucas.rangel.25@example.com;(00) 90000-0025;000.000.025-00;Curitiba;BOA-125;esporte;2;89,90;pago ;
+10216;1;2026-07-23;Fábio Moura;;(00) 90000-0009;000.000.009-00;;CNE-134;papelaria;1;19,90;pago;
+10216;2;2026-07-23;fábio moura;fabio.moura.9@example.com;(00) 90000-0009;000.000.009-00;Belo Horizonte;MEI-121;MODA ;2;29.90;Pago ;"Entregar no portão
+Ligar antes de chegar"
+10217;1;21/07/2026;hugo horta;hugo.horta.119@example.com;(00) 90000-0119;000.000.119-00;Porto Alegre;LIQ-112;eletro;3;170,91;pendente;
+10218;1;2026-09-21;Vitor Lacerda;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00; salvador;CAN-101;CASA  ;1;35,91;pendente  ;
+10219;1;07/03/2026;João Almeida;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;Recife;NOT-113;eletro;1;2899,00;enviado;
+10219;2;07-03-2026;João Almeida;ana@;(00) 90000-0069;000.000.069-00;Recife;TAP-108;casa;2;R$ 299,90;enviado;
+10219;3;07-03-2026;João Almeida;joao.almeida.69@example.com;;000.000.069-00;Recife;CAF-111;eletro;1;219.90;enviado;
+10220;1;2026-06-02;Ana Fontes;ana.fontes.183@example.com;00900000183;000.000.183-00;Recife;FON-109;eletro;2;129,00;pago;Presente
+10221;1;12/11/2026;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;PAN-106;casa;1;159,90;pago;
+10221;2;2026-11-12;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;HAL-126;esporte;1;R$ 79,90;pago;
+10222;1;2026-08-17;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife;PAS-137;papelaria;4;17,91;pago;
+10222;2;17-08-2026;Bruno Rangel;bruno.rangel.112@example.org;00900000112;000.000.112-00;Recife;MEI-121;moda;2;29,90;pago;
+10222;3;17-08-2026;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife;CAM-117;moda;1;53,91;pago;
+10222;4;17-08-2026;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife;TEN-119;moda;1;179.91;pago;
+10223;1;06-04-2026;Isabela Prado;isabela.prado.219@example.com;-;000.000.219-00;Recife;FAI-132;ESPORTE  ;1;R$ 39,90;Cancelado  ;
+10223;2;2026-04-06;Isabela Prado;;(00) 90000-0219;000.000.219-00;Recife;PAN-106;casa;3;143.91;cancelado;
+10223;3;2026-04-06;Isabela Prado;isabela.prado.219@example.com;(00) 90000-0219;000.000.219-00;Recife;MAR-135; PAPELARIA;2;14,90; cancelado;
+10224;1;2026-01-05;VITOR ORTEGA;vitor.ortega.170@example.org;(00) 90000-0170;00000017000;Salvador;PLA-138;papelaria;1;R$ 31,41;pago;
+10224;2;2026-01-05;Vitor Ortega;vitor.ortega.170@example.org;(00) 90000-0170;000.000.170-00;;MOC-124;moda;1;159.90;pago;
+10224;3;05/01/2026;Vitor Ortega;vitor.ortega.170@example.org;(00) 90000-0170;000.000.170-00;Salvador;JAQ-118;moda;1;249,90;pago;Presente
+10224;4;2026-01-05;Vitor Ortega ;vitor.ortega.170@example.org;(00) 90000-0170;000.000.170-00;Salvador;BON-120;moda;1;44,90;pago ;
+10225;1;20-05-2026;Nuno Cardoso;;(00) 90000-0052;00000005200;;HAL-126;esporte  ;1;71,91;pago;Presente
+10226;1;2026-03-26;Elisa Junqueira;;(00) 90000-0174;000.000.174-01;Curitiba;MEI-121;moda;2;29.90;CANCELADO ;
+10226;2;26/03/2026; Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;Curitiba;PAS-137;papelaria;2;19.90;cancelado;
+10226;3;2026-03-26;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;Curitiba;NOT-113;eletro;3;2899,00;cancelado;
+10226;4;26-03-2026;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;  CURITIBA;FAI-132;esporte;1;35.91;cancelado;
+10227;1;15/06/2026;Ana Siqueira;ana.siqueira.193@example.com;00900000193;000.000.193-00;Porto Alegre;GAR-128;esporte;3;59.90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10227;2;2026-06-15;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre;  age-136;papelaria;4;R$ 44,90;enviado;
+10228;1;2026-03-03;Elisa Barros;elisa.barros.206@example.org;;000.000.206-00;Belo Horizonte;BSA-122;moda;1;139,90;pendente;
+10003;1;04-09-2026;Vitor Fontes;vitor.fontes.243@example.com;(00) 90000-0243;000.000.243-00;Curitiba;BIC-130;esporte ;2;1.439,91;enviado;
+10228;2;2026-03-03;elisa barros;;(00) 90000-0206;000.000.206-00;Belo Horizonte;tan-127  ;esporte;3;99.90;pendente;"Entregar no portão
+Ligar antes de chegar"
+10229;1;28-06-2026;Hugo Horta;hugo.horta.119@example.com;(00) 90000-0119;000.000.119-00;Porto Alegre;TAP-108;casa;2;269.91;pago;
+10229;2;28-06-2026;Hugo Horta;hugo.horta.119@example.com;(00) 90000-0119;000.000.119-00;Porto Alegre;PRA-139;papelaria;1;22.90;pago;
+10230;1;04/05/2026;Elisa Cardoso;elisa.cardoso.139@example.com;(00) 90000-0139;000.000.139-00;Fortaleza;PAN-106;casa; ;159.90;pago;
+10231;1;2026-06-25;Rafael Prado;rafael.prado.70@example.org;(00) 90000-0070;000.000.070-00; Fortaleza;AGE-136;papelaria;1;44.90;pago;
+10232;1;2026-01-02;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;FAI-132;esporte;1;39,90;enviado;
+10233;1;2026-11-08;Carla Fontes;carla.fontes.93@example.com;(00) 90000-0093;000.000.093-01;Fortaleza;FAI-132;esporte;-1;R$ 39,90;pago;
+10234;1;06/10/2026;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;PLA-138;  PAPELARIA;1;34.90;CANCELADO  ;
+10235;1;2026-02-04;Vitor Horta;vitor.horta.111@example.com;-;000.000.111-00;Belo Horizonte  ;REL-107;CASA ;1;74.90;enviado;
+10236;1;2026-02-06;Vitor Nogueira;VITOR.NOGUEIRA.247@Example.COM;(00) 90000-0247;000.000.247-00;Porto Alegre;LUM-102;casa;1;89.90;pendente;
+10236;2;06/02/2026;Vitor Nogueira;vitor.nogueira.247@example.com;(00) 90000-0247;000.000.247-00;Porto Alegre;MAR-135;papelaria  ;2;14,90;pendente;
+10237;1;01/10/2026;Bruno Duarte;bruno.duarte.81@example.com;(00) 90000-0081;000.000.081-00;  Porto Alegre;VAS-105;casa;1;62,91;pago;
+10237;2;01/10/2026;Bruno Duarte;bruno.duarte.81@example.com;00900000081;000.000.081-00;Porto Alegre;JAQ-118;Moda ;1;249.90;pago;
+10237;3;2026-10-01;Bruno Duarte;;(00) 90000-0081;000.000.081-00; PORTO ALEGRE;CIN-123;moda;2;69.90;pago;
+10237;4;2026-10-01;Bruno Duarte;bruno.duarte.81@example.com;(00) 90000-0081;000.000.081-00;Porto Alegre;VEN-115;eletro;3;161.91;  pago;
+10238;1;2026-09-20;Olívia Almeida;olivia.almeida.78@example.org;(00) 90000-0078;000.000.078-00;Porto Alegre;MAR-135;papelaria;1;14.90;pendente;
+10238;2;2026-09-20;Olívia Almeida;olivia.almeida.78@example.org;NULL;000.000.078-00;Porto Alegre;LIQ-112;eletro;2;189.90;pendente ;
+10238;3;20/09/2026;Olívia Almeida;olivia.almeida.78@example.org;(00) 90000-0078;000.000.078-00;Porto Alegre;JAQ-118;moda;2;249,90;pendente;
+10238;4;2026-09-20;Olívia Almeida;  olivia.almeida.78@example.org;(00) 90000-0078;00000007800;Porto Alegre;PAS-137;papelaria;1;19.90;pendente;
+10239;1;2026-10-23;Hugo Cardoso;hugo.cardoso.146@example.org;(00) 90000-0146;000.000.146-00;Salvador;GAR-128; Esporte;3;R$ 59,90;enviado;
+10239;2;2026-10-23;Hugo Cardoso;hugo.cardoso.146@example.org;(00) 90000-0146;00000014600;Salvador;HAL-126;esporte;3;79,90;enviado;
+10240;1;25-11-2026;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;Fortaleza;MEI-121;moda;1;29.90;enviado;
+10241;1;2026-06-15;Bruno Rangel;bruno.rangel.5@example.com;(00) 90000-0005;000.000.005-00;PORTO ALEGRE ;CNE-134;papelaria;1;17,91;pendente;
+10242;1;2026-10-16;Diego Nogueira;diego.nogueira.149@example.com ;(00) 90000-0149;00000014900;Curitiba;HAL-126;esporte;1;79,90;enviado;
+10242;2;16/10/2026;Diego Nogueira;diego.nogueira.149@example.com;00900000149;000.000.149-00;;BSA-122;moda;1;R$ 139,90;enviado;
+10243;1;2026-05-26;Tiago Rangel;tiago.rangel.47@example.com;(00) 90000-0047;000.000.047-00;Porto Alegre;VAS-105;casa;1;69,90;pago;;??
+10243;2;2026-05-26;Tiago Rangel;tiago.rangel.47@example.com;(00) 90000-0047;000.000.047-00;Porto Alegre;MEI-121;moda;1;26.91;pago;
+10244;1;22-09-2026;Kátia Rangel;katia.rangel.227@example.com;(00) 90000-0227;000.000.227-00;Salvador;MON-116;eletro;1;799.90;pendente;
+10245;1;2026-03-27;Paulo Fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;Curitiba;GEL-114;eletro;2;3499.90;pago;
+10245;2;2026-03-27;Paulo Fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;Curitiba;JAQ-118;moda;1;224,91;pago;
+10245;3;27/03/2026;Paulo Fontes;paulo.fontes.163@example.com;(00) 90000-0163;000.000.163-00;Curitiba;MON-116;eletro;1;799.90;pago;Presente
+10246;1;2026-01-05;Vitor Esteves;vitor.esteves.176@example.org;(00) 90000-0176;00000017600;Fortaleza;LUM-102;casa;5;89,90;pago;
+10247;1;23/01/2026;Carla Horta;carla.horta.88@example.org;(00) 90000-0088;000.000.088-00;Fortaleza;NOT-113;eletro;1;2899.00;pago;
+10248;1;2026-05-22;Bruno Quintela;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador; not-113;eletro;1;2899.00;pago;
+10249;1;2026-02-24;Nuno Prado;nuno.prado.92@example.org;(00) 90000-0092;000.000.092-00;Salvador;FON-109;eletro;1;116,10;pago;
+10249;2;31/02/2026;Nuno Prado;nuno.prado.92@example.org;(00) 90000-0092;000.000.092-00;Salvador;TAN-127;  esporte;1;99,90;pago;
+10250;1;2027-01-03;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;MAR-135;papelaria;4;13.41;pago;
+10251;1;2026-10-29; Paulo Junqueira;paulo.junqueira.26@example.org;(00) 90000-0026;000.000.026-00;Fortaleza;PRA-139;Papelaria ;1;22,90;cancelado;
+10251;2;29/10/2026;Paulo Junqueira;paulo.junqueira.26@example.org;(00) 90000-0026;00000002600;Fortaleza;GEL-114;eletro;1;3499,90;cancelado;
+10251;3;2026-10-29;Paulo Junqueira;paulo.junqueira.26@example.org ;(00) 90000-0026;000.000.026-00;Fortaleza;TAP-108;casa;1;299,90;cancelado;
+10251;4;29/10/2026;Paulo Junqueira;paulo.junqueira.26@example.org;(00) 90000-0026;000.000.026-00;Fortaleza;BON-120;moda;4;40,41;cancelado;
+10252;1;22/11/2026;Hugo Moura;hugo.moura.51@example.com;(00) 90000-0051;000.000.051-00;Curitiba;GAR-128;esporte;1;R$ 59,90;  PAGO;
+10252;2;2026-11-22;HUGO MOURA;hugo.moura.51@example.com;00900000051;000.000.051-00;Curitiba;PAN-106;casa;1;159.90;pago;
+10253;1;09/02/2026; Diego Barros;diego.barros.2@example.org;N/A;000.000.002-00; salvador;PRA-139;papelaria;1;22.90;cancelado;
+10253;2;09-02-2026;Diego Barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;Salvador;AGE-136;papelaria;1;44.90;cancelado;
+10254;1;19-05-2026;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;AGE-136;papelaria;4;R$ 44,90;Pago ;
+10254;2;2026-05-19;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;JAQ-118;moda;2;R$ 249,90;pago;
+10255;1;2026-05-30;Hugo Moura;hugo.moura.51@example.com;-;000.000.051-00;Curitiba;MOC-124;moda;1;159.90;enviado;
+10255;2;30/05/2026;Hugo Moura;hugo.moura.51@example.com;(00) 90000-0051;000.000.051-00;Curitiba;CAM-117;moda;5;59.90;enviado;
+10256;1;2026-03-08;Nuno Prado;nuno.prado.100@example.org;(00) 90000-0100;00000010000;BELO HORIZONTE  ;MON-116;eletro;1;799.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10256;2;2026-03-08;Nuno Prado; nuno.prado.100@example.org;(00) 90000-0100;000.000.100-00;Belo Horizonte;LIQ-112;eletro;3;189,90;pago;
+10256;3;08/03/2026;Nuno Prado;nuno.prado.100@example.org;(00) 90000-0100;000.000.100-00;Belo Horizonte;MAR-135;papelaria;2;14,90;pago;
+10257;1;26/05/2026;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;FAI-132;esporte;3;35.91;enviado;
+10258;1;2026-09-29;Paulo Fontes;paulo.fontes.28@example.org;(00) 90000-0028;00000002800;Porto Alegre;CAN-101;casa;2;35,91;pago;
+10259;1;2026-01-31;Sofia Moura;sofia.moura.131@example.com;;000.000.131-00;Belo Horizonte;BOA-125;esporte;1;89.90;enviado;
+10259;2;2026-01-31;Sofia Moura;sofia.moura.131@example.com;(00) 90000-0131;000.000.131-00;Belo Horizonte;CAM-117;moda;1;53,91;enviado;
+10259;3;2026-01-31;Sofia Moura;sofia.moura.131@example.com;00900000131;000.000.131-00;Belo Horizonte;LUV-131;esporte;1;44,91;enviado;
+10080;2;25/02/2026;Bruno Horta;bruno.horta.11@example.com;00900000011;000.000.011-00;Curitiba;ALM-103;casa;1;R$ 54,90;enviado;
+10259;4;2027-02-21;SOFIA MOURA;sofia.moura.131@example.com;(00) 90000-0131;000.000.131-00;  Belo Horizonte;VEN-115;eletro;4;R$ 179,90;enviado;
+10260;1;02/04/2026;Fábio Prado;fabio.prado.68@example.org;(00) 90000-0068;000.000.068-00;Recife;VEN-115;eletro;1;179.90;pago;Entregar após as 18h
+10261;1;2026-06-19;Kátia Nogueira;katia.nogueira.46@example.org;(00) 90000-0046;00000004600;Recife;MON-116;Eletro ;2;799,90;  ENVIADO;
+10261;2;2026-06-19;Kátia Nogueira;katia.nogueira.46@example.org;(00) 90000-0046;000.000.046-00;Recife;PAN-106;casa;1;159.90;enviado;
+10261;3;2026-06-19;Kátia Nogueira;katia.nogueira.46@example.org;(00) 90000-0046;000.000.046-00;Recife;FAI-132;esporte;3;35.91;enviado;
+10261;4;2026-06-19;Kátia Nogueira;katia.nogueira.46@example.org;(00) 90000-0046;000.000.046-00;Recife;CAF-111;eletro;1;219.90;enviado;
+10262;1;2026-11-29;Vitor Esteves;vitor.esteves.176@example.org;(00) 90000-0176;000.000.176-00;Fortaleza;CAN-101; CASA;1;39,90;enviado;
+10263;1;2026-04-10;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;Porto Alegre;PAN-106;casa;1;143,91;enviado;
+10264;1;17/10/2026;Marina Siqueira;marina.siqueira.214@example.org;;000.000.214-00;Curitiba;TAN-127;esporte;2;99,90;pago;
+10265;1;2026-03-18;Olívia Siqueira;olivia.siqueira.41@example.com;(00) 90000-0041;000.000.041-00;Salvador;REL-107;casa;1;74,90;pago;
+10265;2;2026-03-18;Olívia Siqueira;OLIVIA.SIQUEIRA.41@Example.COM;(00) 90000-0041;000.000.041-00;salvador ; fai-132;esporte;1;39,90;pago;
+10265;3;2026-03-18;Olívia Siqueira;;(00) 90000-0041;000.000.041-00;Salvador;BSA-122;  MODA;1;139,90;pago;
+10265;4;18-03-2026;Olívia Siqueira;olivia.siqueira.41@example.com;NULL;000.000.041-00;Salvador;CIN-123;moda;1;69.90;pago;Presente
+10266;1;24/04/2026;Ana Prado;;(00) 90000-0056;000.000.056-00;Recife;CAN-101;casa;1;39.90;pendente;
+10266;2;24-04-2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;REL-107;casa;1;74.90;pendente;
+10267;1;30/08/2026;Marina Barros;MARINA.BARROS.77@Example.COM;(00) 90000-0077;000.000.077-00;Salvador;MOC-124;MODA  ;4;159.90;Pago  ;Presente
+10267;2;30/08/2026;Marina Barros;marina.barros.77@example.com;00900000077;000.000.077-00;Salvador;FON-109;eletro;2;129,00;pago;
+10267;3;2026-08-30;Marina Barros;  marina.barros.77@example.com;(00) 90000-0077;00000007700;Salvador;CAD-133;papelaria;2;29.90;pago;"Cliente pediu ""embalagem de presente"""
+10268;1;2026-06-22;Paulo Nogueira;paulo.nogueira.192@example.org;;000.000.192-00;Belo Horizonte;BIC-130;esporte;1;1599.90;pago;
+10092;1;31/10/2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;00000005500; salvador;CAM-117; moda;2;59.90;enviado;"Portão azul; tocar o interfone"
+10269;1;30/09/2026;Hugo Horta;hugo.horta.165@example.com;N/A;00000016500;Fortaleza;TEN-119;moda;2;179,91;enviado;
+10269;2;2026-09-30;Hugo Horta;hugo.horta.165@example.com;(00) 90000-0165;000.000.165-00;Fortaleza;NOT-113;eletro;2;2899.00;enviado  ;
+10270;1;2026-03-26;Carla Ibarra;carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;SALVADOR ;TAN-127;esporte;1;99.90;pago;
+10270;2;26/03/2026;Carla Ibarra;carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;Salvador;BON-120;moda;5;44.90;pago;
+10270;3;2026-03-26;Carla Ibarra;carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;Salvador;NOT-113;eletro;2;2.609,10;pago;
+10271;1;28/10/2026;Lucas Junqueira;lucas.junqueira.50@example.org;(00) 90000-0050;000.000.050-00;Salvador;CAF-111;eletro;3;219.90;pendente;
+10272;1;2026-09-21;  Tiago Cardoso;tiago.cardoso.42@example.org;(00) 90000-0042;000.000.042-00;Porto Alegre;CAM-117;moda;1;R$ 59,90;pago;
+10272;2;2026-09-21;Tiago Cardoso;tiago.cardoso.42@example.org;(00) 90000-0042;000.000.042-00;Porto Alegre;POS-140;papelaria;1;11,61;pago;
+10273;1;2026-07-23;Elisa Junqueira;elisa.junqueira.174@example.org;00900000174;000.000.174-01;Curitiba;LIQ-112;eletro;2;189,90;enviado;
+10273;2;23-07-2026;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;;BON-120;moda;3;44,90;enviado;
+10273;3;23/07/2026;Elisa Junqueira  ;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;Curitiba;FAI-132;esporte;2;35.91;enviado;
+10273;4;2026-07-23;Elisa Junqueira;elisa.junqueira.174@example.org  ;(00) 90000-0174;000.000.174-01;Curitiba;JAQ-118;moda;1;249,90;enviado;
+10274;1;2026-09-06;Vitor Almeida;  vitor.almeida.15@example.com;N/A;000.000.015-00;;COR-129;esporte;4;R$ 22,41;pago;Presente
+10274;2;2026-09-06;vitor almeida;vitor.almeida.15@example.com;NULL;000.000.015-00;Salvador;CNE-134;papelaria;1;19.90;pago;
+10275;1;11/04/2026;Rafael Guedes;RAFAEL.GUEDES.164@Example.ORG;(00) 90000-0164;000.000.164-00;Belo Horizonte;LUV-131;esporte;1;44.91;enviado;
+10275;2;29/04/2027;Rafael Guedes;rafael.guedes.164@example.org;(00) 90000-0164;000.000.164-00;Belo Horizonte;JAQ-118;moda;2;249,90;enviado;
+10276;1;2026-10-17;Elisa Esteves;elisa.esteves.195@example.com;(00) 90000-0195;000.000.195-00;Porto Alegre;MAR-135;papelaria;1;14,90;enviado;
+10277;1;22-11-2026;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;00000020200;Fortaleza;BON-120;moda;1;44.90;enviado  ;
+10278;1;2026-09-11;Marina Cardoso;marina.cardoso.250@example.org;(00) 90000-0250;000.000.250-00;Salvador;CAD-133;papelaria;1;29,90;enviado;
+10279;1;17/02/2026;Diego Ortega;diego.ortega.217@example.com;(00) 90000-0217;00000021700;Porto Alegre;BON-120;moda;2;44.90;  ENVIADO;
+10280;1;15/11/2026;Nuno Rangel;nuno.rangel.189@example.com;00900000189;000.000.189-00;Belo Horizonte;MAR-135;Papelaria  ;2;0,00;enviado;
+10280;2;2026-11-15;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;NOT-113;eletro;2;2899.00;enviado;
+10280;3;15-11-2026;Nuno Rangel;ana@@example.com;(00) 90000-0189;00000018900;;REL-107;casa;1;R$ 74,90;  enviado;
+10280;4;15/11/2026;Nuno Rangel ;NUNO.RANGEL.189@Example.COM;(00) 90000-0189;000.000.189-00;Belo Horizonte;PAN-106;casa;5;159,90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10281;1;2026-07-05;Rafael Moura;rafael.moura.74@example.org;(00) 90000-0074;000.000.074-00;Salvador;VAS-105;casa;1;R$ 69,90;pago;
+10281;2;05/07/2026;Rafael Moura; rafael.moura.74@example.org;(00) 90000-0074;000.000.074-00;Salvador;FAI-132;esporte;1;39.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10281;3;2026-07-05;Rafael Moura;RAFAEL.MOURA.74@Example.ORG;(00) 90000-0074;000.000.074-00;SALVADOR  ;NOT-113;eletro;3;2899,00;Pago ;
+10281;4;2026-07-05;Rafael Moura;rafael.moura.74@example.org;(00) 90000-0074;000.000.074-00;Salvador;FON-109;eletro;1;129,00;pago;
+10282;1;2026-01-02;Marina Barros;;(00) 90000-0077;000.000.077-00;Salvador;NOT-113;eletro;3;2.899,00;pago;
+10283;1;10/05/2026;João Cardoso;joao.cardoso.198@example.org;;000.000.198-00;;LUM-102;casa;1;89,90;enviado
+10284;1;28/05/2026;Vitor Barros;vitor.barros.239@example.com;;000.000.239-00;Recife;REL-107;casa;1;74,90;pendente;
+10284;2;2026-05-28;Vitor Barros;VITOR.BARROS.239@Example.COM;(00) 90000-0239;000.000.239-00;Recife;PLA-138;papelaria;1;R$ 34,90;pendente;
+10284;3;2026-05-28;Vitor Barros  ;vitor.barros.239@example.com;(00) 90000-0239;000.000.239-00;Recife;FAI-132;esporte;2;R$ 35,91;pendente;
+10285;1;12/11/2026;Kátia Ibarra;katia.ibarra.144@example.org;00900000144;000.000.144-00;Porto Alegre;ALM-103;casa;1;54,90;pago;
+10285;2;12-11-2026;Kátia Ibarra;katia.ibarra.144@example.org;(00) 90000-0144;000.000.144-00;Porto Alegre;CAR-110;eletro;2;49,00;pago;
+10285;3;2026-11-12;Kátia Ibarra;katia.ibarra.144@example.org;(00) 90000-0144;000.000.144-00;Porto Alegre;MAR-135;papelaria;1;R$ 14,90;pago;
+10285;4;12/11/2026;Kátia Ibarra;katia.ibarra.144@example.org;(00) 90000-0144;000.000.144-00;Porto Alegre;CAF-111;eletro;2;219.90;pago;
+10286;1;29/07/2026;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;00000011500;Belo Horizonte;BOA-125;esporte;2;89.90;pago;
+10286;2;2026-07-29;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;000.000.115-00;Belo Horizonte;TAP-108;casa;1;299.90;pago;
+10286;3;29/07/2026;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;00000011500;Belo Horizonte;FAI-132;esporte;1;39,90;pago;
+10286;4;29/07/2026;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;000.000.115-00;Belo Horizonte;LUV-131;esporte;1;49.90;pago;"Cliente pediu ""embalagem de presente"""
+10287;1;2026-05-18;Elisa Fontes;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;LUV-131;esporte;2;44,91;enviado;
+10287;2;2026-05-18;ELISA FONTES;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;GEL-114;eletro;1;3499.90;enviado;
+10287;3;18/05/2026;Elisa Fontes;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;HAL-126;esporte;1;79.90;enviado;
+10288;1;08/08/2026;OLÍVIA NOGUEIRA;olivia.nogueira.60@example.org;(00) 90000-0060;000.000.060-00;Fortaleza;VAS-105;  casa;2;62,91;pago;
+10288;2;2026-08-08;Olívia Nogueira;olivia.nogueira.60@example.org;(00) 90000-0060;000.000.060-00;Fortaleza;BSA-122;moda;2;139.90;pago;
+10289;1;05/02/2026;Isabela Barros;isabela.barros.221@example.com;(00) 90000-0221;000.000.221-00;  porto alegre;CNE-134;  Papelaria;1;19,90;enviado;
+10289;2;05-02-2026;Isabela Barros;isabela.barros.221@example.com;(00) 90000-0221;000.000.221-00;Porto Alegre;cor-129 ;esporte;2;24,90;enviado;
+10289;3;2026-02-05;Isabela Barros;ana@example;(00) 90000-0221;00000022100;Porto Alegre;cad-133 ;papelaria;1;29.90;enviado  ;
+10289;4;2026-02-05;Isabela Barros;isabela.barros.221@example.com;(00) 90000-0221;000.000.221-00;Porto Alegre;ALM-103;casa;1;54,90;enviado;"Cliente pediu ""embalagem de presente"""
+10253;1;09/02/2026; Diego Barros;diego.barros.2@example.org;N/A;000.000.002-00; salvador;PRA-139;papelaria;1;22.90;cancelado;
+10290;1;19/08/2026;Kátia Quintela;katia.quintela.48@example.org;(00) 90000-0048;000.000.048-00;Porto Alegre;CAD-133;papelaria;1;29,90;enviado;
+10290;2;19/08/2026;Kátia Quintela;katia.quintela.48@example.org;NULL;000.000.048-00;Porto Alegre;NOT-113;eletro;5;2899.00;enviado;
+10290;3;2026-08-19;Kátia Quintela;katia.quintela.48@example.org;(00) 90000-0048;000.000.048-00;Porto Alegre;MOC-124;moda;1;159.90;enviado;
+10291;1;2026-10-05;Tiago Duarte;tiago.duarte.120@example.org;-;000.000.120-00;Recife;CNE-134;papelaria;2;19,90;ENVIADO ;
+10291;2;05-10-2026;Tiago Duarte;tiago.duarte.120@example.org;(00) 90000-0120;000.000.120-00;Recife;HAL-126;esporte;3;79.90;enviado;
+10292;1;2026-01-15;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;MON-116;eletro;1;799,90;pago;Entregar após as 18h
+10293;1;ontem;Fábio Moura;fabio.moura.9@example.com;(00) 90000-0009;000.000.009-00;Belo Horizonte;gel-114  ;eletro;3;3499.90;enviado;
+10294;1;10-09-2026;ana moura;ana.moura.98@example.org;(00) 90000-0098;000.000.098-00;Curitiba;LUM-102;  CASA;4;89.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10294;2;10/09/2026;Ana Moura;ana.moura.98@example.org;(00) 90000-0098;000.000.098-00;Curitiba;BIC-130;  Esporte;2;1599.90;pago;
+10294;3;2026-09-10;Ana Moura;;(00) 90000-0098;000.000.098-00;Curitiba;AGE-136;papelaria;2;40,41;pago;
+10295;1;2026-10-27;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;000.000.037-01;Recife;GEL-114;  eletro;2;3.499,90;pago;"Cliente pediu ""embalagem de presente"""
+10296;1;12/06/2026;Gabriela Guedes;gabriela.guedes.3@example.com;N/A;000.000.003-00;Salvador;MEI-121;moda;1;29.90;pago;
+10296;2;2026-06-12;Gabriela Guedes;gabriela.guedes.3@example.com;(00) 90000-0003;00000000300;Salvador;FON-109;eletro;2;116,10;pago;Presente
+10296;3;2026-06-12;Gabriela Guedes;gabriela.guedes.3@example.com;-;000.000.003-00;Salvador;MOC-124;moda;1;159.90;pago;
+10296;4;2026-06-12;Gabriela Guedes;gabriela.guedes.3@example.com;(00) 90000-0003;000.000.003-00;Salvador;MAR-135;papelaria;2;R$ 14,90;pago;
+10297;1;2026-05-31;Sofia Almeida;SOFIA.ALMEIDA.123@Example.COM;00900000123;000.000.123-00;  Porto Alegre;PLA-138;papelaria ;2;34,90; enviado;
+10297;2;2026-05-31;Sofia Almeida;sofia.almeida.123@example.com;(00) 90000-0123;000.000.123-00;;TAP-108;casa;3;269,91;enviado;
+10297;3;2026-05-31;Sofia Almeida;sofia.almeida.123@example.com;(00) 90000-0123;000.000.123-00;Porto Alegre;CAM-117;moda;1;59,90;enviado;
+10297;4;31-05-2026;Sofia Almeida;sofia.almeida.123@example.com;(00) 90000-0123;000.000.123-00;Porto Alegre;BSA-122;moda;1;139,90;enviado;
+10298;1;2026-05-20;João Ortega;JOAO.ORTEGA.224@Example.ORG;(00) 90000-0224;00000022400;Belo Horizonte;CAR-110;eletro;2;49,00;enviado;
+10299;1;24/08/2026;Ana Ortega;ana.ortega.124@example.org;(00) 90000-0124;000.000.124-00;Belo Horizonte;COR-129;esporte;2;24.90;pago;
+10299;2;2026-08-24;Ana Ortega;ana.ortega.124@example.org;(00) 90000-0124;000.000.124-00;Belo Horizonte;TAP-108;casa;1;299,90;pago;"Entregar no portão
+Ligar antes de chegar"
+10299;3;24/08/2026;Ana Ortega;ana.ortega.124@example.org;00900000124;000.000.124-00;Belo Horizonte;CAR-110;eletro;1;44.10;pago;"Cliente pediu ""embalagem de presente"""
+10299;4;24/08/2026;Ana Ortega;ana.ortega.124@example.org;(00) 90000-0124;000.000.124-00;Belo Horizonte;JAQ-118; moda;2;224,91;pago;
+10300;1;27-03-2026;Hugo Ortega;HUGO.ORTEGA.238@Example.ORG;(00) 90000-0238;000.000.238-00;Porto Alegre;POS-140;papelaria;1;12,90;  PAGO;
+10300;2;2026-03-27;Hugo Ortega;hugo.ortega.238@example.org;00900000238;000.000.238-00; Porto Alegre;VEN-115;eletro;5;179,90;pago ;"Portão azul; tocar o interfone"
+10301;1;13/02/2026;Carla Horta;carla.horta.88@example.org;NULL;00000008800;Fortaleza;BSA-122;moda;1;R$ 125,91;pago;"Entregar no portão
+Ligar antes de chegar"
+10301;2;2026-02-13;Carla Horta;carla.horta.88@example.org;(00) 90000-0088;000.000.088-00;Fortaleza;FAI-132;esporte;1;35.91;pago  ;
+10302;1;11/07/2026;Carla Siqueira;carla.siqueira.151@example.com;00900000151;000.000.151-00;;LIQ-112;eletro;1;170,91;enviado;
+10303;1;2026-10-31;KÁTIA PRADO;katia.prado.128@example.org;NULL;000.000.128-00;Porto Alegre;REL-107;casa;2;74.90;pago;
+10303;2;31/10/2026;Kátia Prado;katia.prado.128@example.org;(00) 90000-0128;000.000.128-00;Porto Alegre;TOA-104;casa;1;129.90;pago;
+10304;1;2026-11-17;Vitor Cardoso;vitor.cardoso.75@example.com;(00) 90000-0075;000.000.075-00;Salvador;TEN-119;moda;5;179,91;pago;
+10305;1;2026-06-26;Bruno Horta;bruno.horta.11@example.com;(00) 90000-0011;000.000.011-00;Curitiba;CAF-111;eletro;1;197.91;pago;"Entregar no portão
+Ligar antes de chegar"
+10305;2;2026-06-26;Bruno Horta;bruno.horta.11@example.com;(00) 90000-0011;000.000.011-00;Curitiba;BOA-125;esporte;2;89.90;pago;
+10306;1;2026-11-16;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife;cam-117  ;moda;1;59.90;pago;
+10306;2;2026-11-16;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;00000011200;Recife;TAN-127;esporte;1;-99,90;pago;
+10306;3;2026-11-16;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;  RECIFE;ZZZ-267;moda;1;26,91;pago;
+10306;4;2026-11-16; Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife ;ALM-103;casa;5;49,41;pago;
+10307;1;10-04-2026;Marina Siqueira;;(00) 90000-0214;000.000.214-00;Curitiba;MON-116;eletro;2;799,90;pago;
+10308;1;2026-03-16;Marina Ortega;marina.ortega.156@example.org;(00) 90000-0156;000.000.156-00;Recife;ALM-103;casa;1;49,41;enviado;
+10309;1;2026-05-02;João Almeida;joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;Fortaleza; caf-111;eletro;1;197,91;pago;
+10310;1;19/10/2026;joão ortega;joao.ortega.126@example.org;00900000126;000.000.126-00;Curitiba;CAF-111;eletro;1;219,90;pago;
+10310;2;2026-10-19;João Ortega;joao.ortega.126@example.org;(00) 90000-0126;000.000.126-00;;BIC-130;esporte;1;R$ 1.599,90;pago;
+10310;3;2026-10-19;João Ortega;joao.ortega.126@example.org;(00) 90000-0126;000.000.126-00;Curitiba;CAD-133;papelaria;1;26,91;pago;"Entregar no portão
+Ligar antes de chegar"
+10311;1;27/03/2026;Nuno Prado;ana@@example.com;(00) 90000-0100;000.000.100-00;Belo Horizonte;AGE-136;papelaria;4;R$ 44,90;  pago;
+10311;2;2026-03-27;Nuno Prado;nuno.prado.100@example.org;(00) 90000-0100;000.000.100-00;Belo Horizonte;BIC-130;esporte;1;1599.90; PAGO;
+10312;1;2026-05-26;Carla Lacerda;carla.lacerda.169@example.com;(00) 90000-0169;000.000.169-00;Belo Horizonte;MOC-124;  MODA;2;143.91;pendente;"Cliente pediu ""embalagem de presente"""
+10313;1;2026-03-05;Gabriela Guedes;gabriela.guedes.33@example.com;(00) 90000-0033;000.000.033-00;Fortaleza;REL-107;casa;1;74.90;pago;
+10313;2;05/03/2026;Gabriela Guedes;gabriela.guedes.33@example.com;(00) 90000-0033;000.000.033-00;Fortaleza;BSA-122;moda;1;139.90;  pago;
+10314;1;21/11/2026;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;MAR-135;  papelaria;4;14,90;enviado ;
+10314;2;2026-11-21;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;MON-116;eletro;3;799.90;enviado;
+10314;3;2026-11-21;Bruno Rangel;BRUNO.RANGEL.45@Example.COM;(00) 90000-0045;000.000.045-00;Recife;PAS-137;papelaria  ;1;19.90;enviado;
+10314;4;2026-11-21;BRUNO RANGEL;BRUNO.RANGEL.45@Example.COM;-;000.000.045-00;;ALM-103;casa;3;54,90;enviado;"Cliente pediu ""embalagem de presente"""
+10315;1;2026-05-24;Kátia Ortega;;(00) 90000-0053;000.000.053-00;Fortaleza;CAF-111;Eletro  ;4;197.91;enviado;
+10315;2;24-05-2026;Kátia Ortega;KATIA.ORTEGA.53@Example.COM;(00) 90000-0053;00000005300;Fortaleza;TAN-127;esporte;1;99.90;enviado;
+10316;1;2026-05-31;João Moura;joao.moura.83@example.com;(00) 90000-0083;00000008300;fortaleza  ;JAQ-118;moda;1;224,91;pago;"Cliente pediu ""embalagem de presente"""
+10316;2;2026-05-31;João Moura;;(00) 90000-0083;000.000.083-00;Fortaleza;MEI-121;Moda ;1;29.90;pago;
+10317;1;2026-06-03;Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;AGE-136;papelaria;2;40,41;  Pendente;
+10317;2;2026-06-03;Carla Horta;  carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;TOA-104;casa;2;129,90;pendente;
+10317;3;2026-06-03;  Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;MEI-121;moda;1;29.90;pendente;
+10318;1;2026-04-29;Paulo Esteves;;(00) 90000-0135;000.000.135-00;Salvador;TOA-104;casa;4;129,90;pago ;
+10319;1;2026-09-10;Bruno Quintela;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador;CNE-134;  PAPELARIA;1;17,91;enviado;
+10060;3;14-11-2026;Tiago Moura  ;TIAGO.MOURA.245@Example.COM;(00) 90000-0245;000.000.245-00;Salvador;HAL-126;esporte;4;79.90;enviado;
+10320;1;2026-04-14;Bruno Quintela;bruno.quintela.6@example.org;00900000006;000.000.006-00;Salvador;TAP-108;casa;1;299.90;enviado;
+10321;1;21/04/2026;Olívia Lacerda;olivia.lacerda.211@example.com;(00) 90000-0211;000.000.211-00;Porto Alegre;NOT-113;eletro;1;2609.10;enviado;
+10322;1;2026-08-20;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;CAN-101;casa;1;39.90; Enviado;"Portão azul; tocar o interfone"
+10322;2;20/08/2026;Marina Esteves;marina.esteves.200@example.org;-;000.000.200-00;Recife;BOA-125;esporte;3;89,90;enviado;
+10322;3;2026-08-20;Marina Esteves;marina.esteves.200@example.org;NULL;00000020000;Recife;CAD-133;papelaria;2;26.91;enviado;
+10323;1;09-04-2026;Nuno Prado;nuno.prado.100@example.org;(00) 90000-0100;000.000.100-00;Belo Horizonte;HAL-126;esporte;1;79,90;enviado;
+10324;1;2026-07-02;Carla Siqueira;carla.siqueira.151@example.com;(00) 90000-0151;00000015100;Belo Horizonte; fon-109;eletro;1;129.00;enviado;
+10325;1;12-02-2026;Hugo Guedes;hugo.guedes.61@example.com;(00) 90000-0061;000.000.061-00;Fortaleza;CAD-133; papelaria;1;29,90;enviado;
+10326;1;2026-07-19;Olívia Junqueira;olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;JAQ-118;moda;2;249.90;pago;
+10326;2;2026-07-19;Olívia Junqueira;olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;VAS-105;casa;3;69,90;pago;
+10327;1;19/05/2026;Marina Siqueira;marina.siqueira.65@example.com;-;000.000.065-00;Curitiba;PLA-138;papelaria;2;34.90;pago;
+10327;2;2026-05-19;Marina Siqueira;marina.siqueira.65@example.com;(00) 90000-0065;000.000.065-00;Curitiba;MEI-121;moda;1;26,91;pago;
+10327;3;2026-05-19;Marina Siqueira;marina.siqueira.65@example.com;(00) 90000-0065;000.000.065-00;CURITIBA  ;CNE-134;papelaria;1;19,90;pago;
+10328;1;2026-02-22;Vitor Barros;vitor.barros.239@example.com;(00) 90000-0239;000.000.239-00;;GEL-114;eletro;1;3499,90;pago;
+10329;1;14-11-2026;Kátia Lacerda; katia.lacerda.102@example.org;(00) 90000-0102;000.000.102-00;Curitiba;JAQ-118;moda;2;249.90;enviado;
+10329;2;14/11/2026;Kátia Lacerda;katia.lacerda.102@example.org;(00) 90000-0102;000.000.102-00;Curitiba;VEN-115;eletro;1;179,90;enviado;
+10330;1;2026-04-12;Diego Ibarra;DIEGO.IBARRA.85@Example.COM;(00) 90000-0085;000.000.085-00;Fortaleza;TAN-127;esporte;1;89,91;pago;
+10331;1;08/02/2026;isabela ortega;isabela.ortega.212@example.org ;(00) 90000-0212;000.000.212-00;Salvador;TAP-108;casa;1;299.90;pendente;
+10332;1;21/03/2026;Kátia Horta;katia.horta.210@example.org;(00) 90000-0210;000.000.210-00;Recife;tap-108  ;casa;1;269.91;enviado;
+10333;1;17/03/2026;João Barros;joao.barros.21@example.com;(00) 90000-0021;000.000.021-00;belo horizonte  ;CAM-117;moda;2;-59,90;pago;
+10334;1;13/10/2026;Marina Cardoso;marina.cardoso.250@example.org;(00) 90000-0250;000.000.250-00;Salvador;LUV-131; Esporte;1;49,90;pago;
+10335;1;2026-03-05;Hugo Moura;hugo.moura.51@example.com  ;;000.000.051-00;Curitiba;PAS-137;papelaria  ;1;19.90;pago;
+10336;1;2026-02-03;Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;CAF-111;eletro  ;2;219.90;enviado;
+10336;2;03-02-2026;Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;MON-116;ELETRO ;1;799,90;enviado;
+10337;1;2026-07-26; Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;BIC-130;esporte;4;1599.90;pago;
+10337;2;2026-07-26;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;NOT-113; eletro;1;2899.00;pago;
+10338;1;13-10-2026;Marina Siqueira;marina.siqueira.214@example.org;;000.000.214-00;Curitiba;LUM-102;casa  ;1;80,91;pago;
+10212;4;2026-04-22;RAFAEL HORTA;rafael.horta.39@example.com;(00) 90000-0039;000.000.039-00;Curitiba; gar-128;esporte;3;59,90;cancelado;
+10338;2;2026-10-13;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;CAR-110;eletro ;4;49,00;Pago  ;
+10339;1;01/03/2026;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00;PORTO ALEGRE  ;MAR-135;papelaria;4;R$ 13,41;pago;
+10339;2;2026-03-01;Rafael Cardoso;rafael.cardoso.109@example.com;(00) 90000-0109;000.000.109-00;Porto Alegre;  boa-125;esporte;1;89,90;pago;
+10340;1;2026-06-17;Elisa Horta;  elisa.horta.207@example.com;N/A;000.000.207-00;Salvador;MOC-124;moda;3;R$ 159,90;cancelado;
+10341;1;2026-08-11;Bruno Prado;bruno.prado.140@example.org;(00) 90000-0140;000.000.140-00;Salvador;CAD-133;papelaria;3;29.90;pago;
+10341;2;11/08/2026;bruno prado;bruno.prado.140@example.org;(00) 90000-0140;000.000.140-00;Salvador ;LIQ-112;eletro;4;189.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10342;1;14-03-2026;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;POS-140;papelaria;2;12.90;  enviado;
+10342;2;2026-03-14;Isabela Horta;isabela.horta.105@example.com;00900000105;000.000.105-00;Salvador;CAD-133;papelaria;2;26.91;enviado;
+10342;3;14/03/2026;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;BON-120;moda;1;R$ 44,90;enviado;
+10343;1;22-09-2026;Bruno Horta;bruno.horta.11@example.com;(00) 90000-0011;000.000.011-00;Curitiba;TAP-108;casa;2;299,90;enviado;
+10344;1;2026-07-04;Fábio Moura;FABIO.MOURA.9@Example.COM;(00) 90000-0009;000.000.009-00;belo horizonte  ;MOC-124;moda;1;159,90;pago;Presente
+10344;2;2026-07-04;Fábio Moura;fabio.moura.9@example.com;(00) 90000-0009;000.000.009-00;Belo Horizonte;CAR-110;eletro;1;44.10;pago;
+10344;3;04/07/2026;Fábio Moura;fabio.moura.9@example.com;(00) 90000-0009;000.000.009-00;Belo Horizonte;BOA-125;esporte ;3;89.90;pago;
+10344;4;04/07/2026;Fábio Moura;fabio.moura.9@example.com;(00) 90000-0009;00000000900;BELO HORIZONTE ;MEI-121;moda;1;29,90;pago;
+10345;1;14/11/2026;Kátia Rangel;katia.rangel.227@example.com;(00) 90000-0227;000.000.227-00;Salvador;PAS-137;papelaria;2;R$ 17,91;pago;
+10346;1;14/05/2026;Paulo Lacerda;paulo.lacerda.136@example.org;(00) 90000-0136;000.000.136-00;Fortaleza;PAS-137;papelaria;3;17,91;enviado;
+10346;2;2026-05-14;Paulo Lacerda;paulo.lacerda.136@example.org;;000.000.136-00;Fortaleza;BIC-130;esporte;1;R$ 1.599,90;enviado;
+10347;1;12/10/2026;Isabela Esteves;isabela.esteves.168@example.org;(00) 90000-0168;000.000.168-00;fortaleza  ;CIN-123;moda;2;69,90;pago;
+10347;2;2026-10-12;Isabela Esteves;isabela.esteves.168@example.org;(00) 90000-0168;000.000.168-00;Fortaleza;FON-109;eletro;1;116.10;pago;
+10348;1;2026-09-03;Sofia Rangel;sofia.rangel.209@example.com;(00) 90000-0209;000.000.209-00;Salvador;MAR-135;papelaria;1;14.90;  pago;
+10349;1;2026-11-17;Rafael Cardoso;rafael.cardoso.179@example.com;(00) 90000-0179;000.000.179-00;Recife;MAR-135;papelaria;1;14,90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10349;2;2026-11-17;Rafael Cardoso;rafael.cardoso.179@example.com;00900000179;000.000.179-00;Recife;POS-140;papelaria;1;12.90;enviado;
+10349;3;2026-11-17;Rafael Cardoso;rafael.cardoso.179@example.com;;000.000.179-00;;PLA-138;  PAPELARIA;1;31,41;enviado;
+10349;4;17/11/2026;Rafael Cardoso;rafael.cardoso.179@example.com;(00) 90000-0179;000.000.179-00;Recife;NOT-113;eletro;-3;2899.00;ENVIADO ;
+10270;2;26/03/2026;Carla Ibarra;carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;Salvador;BON-120;moda;5;44.90;pago;
+10350;1;2026-09-19;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;JAQ-118;moda;1;249,90;pago;
+10350;2;19/09/2026;Nuno Cardoso;nuno.cardoso.52@example.org;00900000052;000.000.052-00;;TAN-127;esporte;1;99,90;pago;
+10350;3;2026-09-19;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;TAP-108;casa;3;299,90;pago;
+10350;4;19-09-2026;NUNO CARDOSO;nuno.cardoso.52@example.org;(00) 90000-0052;00000005200;Belo Horizonte;PLA-138;papelaria;3;34,90;pago;Entregar após as 18h
+10351;1;06-07-2026;Vitor Nogueira; vitor.nogueira.247@example.com;(00) 90000-0247;000.000.247-00;  Porto Alegre;BON-120;  moda;2;R$ 44,90;  pago;
+10352;1;2026-10-30;Gabriela Horta;gabriela.horta.17@example.com ;(00) 90000-0017;000.000.017-00;Salvador;GEL-114;eletro;1;3499.90;enviado;
+10353;1;18/05/2026;Sofia Duarte;sofia.duarte.110@example.org;(00) 90000-0110;000.000.110-00;Salvador;PLA-138;papelaria;3;31,41;pago;
+10354;1;22-05-2026;Tiago Prado;tiago.prado.172@example.org;(00) 90000-0172;00000017200;Fortaleza;TAN-127;esporte;2;99.90;Pago ;
+10354;2;2026-05-22;tiago prado;tiago.prado.172@example.org;(00) 90000-0172;000.000.172-00;fortaleza ;bon-120 ;moda; ;44.90;pago;
+10354;3;2026-05-22;Tiago Prado;tiago.prado.172@example.org;NULL;000.000.172-00;Fortaleza;CAF-111;eletro;4;197.91;pago;
+10354;4;31/02/2026;Tiago Prado;tiago.prado.172@example.org;(00) 90000-0172;000.000.172-00;Fortaleza;VEN-115;eletro;1;179,90;pago;
+10355;1;2026-10-06;Vitor Cardoso;vitor.cardoso.142@example.org;(00) 90000-0142;000.000.142-00;Belo Horizonte;AGE-136;papelaria;2;44,90;pago;
+10355;2;2026-10-06;VITOR CARDOSO;vitor.cardoso.142@example.org;(00) 90000-0142;000.000.142-00;Belo Horizonte;LIQ-112;eletro;3;189,90;pago;
+10356;1;2026-04-17;Tiago Prado;tiago.prado.63@example.com;(00) 90000-0063;000.000.063-00;Curitiba;NOT-113;eletro;2;2899,00;pago;
+10357;1;04/07/2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;CAM-117;moda;1;59,90;pago;"Portão azul; tocar o interfone"
+10357;2;2026-07-04;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;LIQ-112;eletro  ;4;189.90;  pago;
+10357;3;04-07-2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;PRA-139;papelaria;1;20,61;pago;
+10357;4;04/07/2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;TOA-104;casa;3;129.90;pago;
+10358;1;08/07/2026;Olívia Siqueira;olivia.siqueira.41@example.com;(00) 90000-0041;000.000.041-00;Salvador;FAI-132;esporte;2;35,91;enviado;
+10359;1;18/10/2026;Gabriela Cardoso;gabriela.cardoso.44@example.org;(00) 90000-0044;000.000.044-00;belo horizonte ;PAS-137;papelaria;2;0,00;pago;
+10359;2;18-10-2026;Gabriela Cardoso;gabriela.cardoso.44@example.org;(00) 90000-0044;000.000.044-00;Belo Horizonte;CAN-101;casa;1;35.91;pago;
+10360;1;2026-07-21;Gabriela Siqueira;gabriela.siqueira.34@example.org;(00) 90000-0034;000.000.034-00;Curitiba;HAL-126;esporte; ;79.90;  ENVIADO;
+10360;2;2026-07-21;Gabriela Siqueira;gabriela.siqueira.34@example.org;;00000003400;Curitiba;PAS-137;papelaria;3;19,90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10361;1;2026-10-29;Kátia Nogueira;katia.nogueira.46@example.org;(00) 90000-0046;000.000.046-00;Recife;PAS-137;papelaria;1;17.91;pendente;
+10361;2;2026-10-29;Kátia Nogueira;katia.nogueira.46@example.org;NULL;000.000.046-00;Recife;FAI-132;esporte;2;39.90;pendente;
+10362;1;10/03/2026;Bruno Duarte;bruno.duarte.81@example.com;(00) 90000-0081;000.000.081-00; Porto Alegre;LUM-102; casa;2;89.90;Pago  ;
+10362;2;10/03/2026;Bruno Duarte;bruno.duarte.81@example.com;(00) 90000-0081;000.000.081-00;Porto Alegre;TEN-119;moda;1;199,90;pago;
+10362;3;10/03/2026;Bruno Duarte;bruno.duarte.81@example.com;00900000081;000.000.081-00;Porto Alegre;MAR-135;papelaria;1;a combinar;pago;
+10362;4;10-03-2026;bruno duarte;bruno.duarte.81@example.com;(00) 90000-0081;000.000.081-00;Porto Alegre;JAQ-118;moda ;2;249,90;pago;
+10180;1;24-07-2026;Diego Ortega;diego.ortega.217@example.com;(00) 90000-0217;000.000.217-00;Porto Alegre;PRA-139;papelaria;2;22.90;pago;
+10363;1;2026-10-08;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;Porto Alegre;CAN-101;casa;1;39,90;enviado;
+10364;1;2026-11-18;Ana Fontes ;ana.fontes.183@example.com;(00) 90000-0183;000.000.183-00;Recife;BSA-122;  MODA;1;139.90;enviado;
+10364;2;18/11/2026;Ana Fontes;ana.fontes.183@example.com;00900000183;000.000.183-00;Recife;LUM-102;casa;1;89,90;enviado;
+10364;3;2026-11-18;Ana Fontes;ana.fontes.183@example.com;(00) 90000-0183;000.000.183-00;Recife;MAR-135;papelaria;1;14,90;enviado;
+10364;4;2026-11-18;Ana Fontes;ANA.FONTES.183@Example.COM;(00) 90000-0183;000.000.183-00;Recife;gar-128 ;esporte;1;59.90;enviado;
+10365;1;2026-08-28;Elisa Duarte;elisa.duarte.32@example.org;(00) 90000-0032;000.000.032-00;Fortaleza;PAN-106;casa;4;159.90;enviado;
+10365;2;2026-08-28;Elisa Duarte;elisa.duarte.32@example.org;(00) 90000-0032;000.000.032-00;Fortaleza;FON-109;eletro;1;129.00;enviado;
+10365;3;2026-08-28;Elisa Duarte;elisa.duarte.32@example.org;-;000.000.032-00;Fortaleza;CAM-117;moda;1;59,90;enviado;"Cliente pediu ""embalagem de presente"""
+10365;4;2026-08-28;Elisa Duarte;elisa.duarte.32@example.org;(00) 90000-0032;000.000.032-00;Fortaleza;VAS-105;casa;4;69,90;enviado;"Portão azul; tocar o interfone"
+10366;1;19/01/2026;Marina Esteves;marina.esteves.73@example.com;(00) 90000-0073;000.000.073-00;Porto Alegre;POS-140;papelaria;1;-12,90;pago;
+10367;1;2026-01-15;Vitor Nogueira;vitor.nogueira.247@example.com;(00) 90000-0247;000.000.247-00;Porto Alegre;pas-137  ;papelaria;3;R$ 19,90;pago;
+10368;1;2026-11-05;Tiago Cardoso;tiago.cardoso.181@example.com;(00) 90000-0181;000.000.181-00;Belo Horizonte;LIQ-112;eletro;1;189.90;cancelado;
+10368;2;2026-11-05;Tiago Cardoso;tiago.cardoso.181@example.com;(00) 90000-0181;000.000.181-00;Belo Horizonte;FON-109;eletro;1;129.00;cancelado;
+10368;3;2026-11-05;Tiago Cardoso;tiago.cardoso.181@example.com;(00) 90000-0181;000.000.181-00;Belo Horizonte;CAM-117;moda;1;53,91;cancelado;
+10369;1;12/11/2026;Hugo Moura;hugo.moura.51@example.com;(00) 90000-0051;000.000.051-00;Curitiba;VAS-105;casa;1;69,90;enviado;
+10370;1;2026-10-06;Hugo Cardoso;hugo.cardoso.146@example.org;(00) 90000-0146;000.000.146-00;Salvador;TAN-127;esporte;1;99,90;pendente;
+10370;2;2026-10-06;Hugo Cardoso;hugo.cardoso.146@example.org;00900000146;000.000.146-00;Salvador;CAD-133;papelaria;5;29,90;pendente;
+10371;1;2026-06-02;Marina Nogueira;MARINA.NOGUEIRA.1@Example.COM;(00) 90000-0001;000.000.001-00;Fortaleza;PAS-137;papelaria;3;19.90;enviado;
+10372;1;05-07-2026;Paulo Quintela;paulo.quintela.230@example.org;(00) 90000-0230;00000023000;Fortaleza;CNE-134;papelaria;1;R$ 17,91;Enviado ;
+10372;2;2026-07-05;Paulo Quintela;paulo.quintela.230@example.org;(00) 90000-0230;000.000.230-00;Fortaleza;CAN-101;casa;2;39,90; Enviado;
+10373;1;2026-11-20;Diego Duarte;diego.duarte.159@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre;CAN-101;casa  ;3;39,90;enviado;
+10373;2;20/11/2026;Diego Duarte;diego.duarte.159@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre;CIN-123;moda;1;69.90;enviado;
+10075;2;2026-04-04;Sofia Ibarra;sofia.ibarra.235@example.com;(00) 90000-0235;000.000.235-00;Porto Alegre;CAD-133;papelaria;2;29.90;enviado;
+10373;3;2026-11-20;Diego Duarte;diego.duarte.159@example.com;-;000.000.159-00; Porto Alegre;CAM-117;moda;2;59.90;enviado;
+10373;4;2026-11-20;Diego Duarte;DIEGO.DUARTE.159@Example.COM;(00) 90000-0159;000.000.159-00;Porto Alegre;BIC-130;esporte;2;1599.90;enviado;
+10374;1;10/09/2026;Elisa Prado;elisa.prado.40@example.org;(00) 90000-0040;000.000.040-00;Recife;PAN-106;casa ;1;159.90;enviado;
+10375;1;2026-11-28;Kátia Duarte;katia.duarte.20@example.org;(00) 90000-0020;000.000.020-00;Salvador;BIC-130;esporte;1;1.599,90;pago;
+10375;2;2026-11-28;Kátia Duarte;katia.duarte.20@example.org;(00) 90000-0020;00000002000;Salvador;PAS-137;  papelaria;1;R$ 19,90;pago;
+10375;3;2026-11-28;Kátia Duarte;katia.duarte.20@example.org;00900000020;00000002000;Salvador;MON-116;eletro;1;799,90;pago;
+10375;4;2026-11-28;Kátia Duarte;katia.duarte.20@example.org;(00) 90000-0020;000.000.020-00;Salvador;CAM-117;moda;1;59.90;pago;Presente
+10376;1;2026-10-21;João Barros;joao.barros.141@example.com;(00) 90000-0141;000.000.141-00;Belo Horizonte;JAQ-118;moda;1;249.90;  Pendente;
+10376;2;2026-10-21;João Barros;joao.barros.141@example.com;(00) 90000-0141;000.000.141-00;Belo Horizonte;MOC-124;moda;1;R$ 143,91;pendente;
+10377;1;10/08/2026;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;FON-109;eletro;2;129,00;pago;
+10377;2;2026-08-10;Marina Siqueira;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba;PLA-138;Papelaria ;2;34,90;pago;
+10378;1;02/10/2026;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;REL-107;casa;1;74,90;pendente;
+10378;2;2026-10-02;Nuno Cardoso;NUNO.CARDOSO.52@Example.ORG;(00) 90000-0052;000.000.052-00;Belo Horizonte;CAF-111;eletro;5;R$ 219,90;pendente;
+10378;3;2026-10-02;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;FON-109;eletro;2;129,00;pendente;
+10378;4;02/10/2026;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;CAD-133;papelaria;2;29.90;pendente;
+10379;1;2026-08-03;Isabela Prado;isabela.prado.203@example.com;(00) 90000-0203;000.000.203-00;Belo Horizonte;REL-107;casa;1;R$ 67,41;enviado;
+10380;1;2026-04-23;Nuno Nogueira  ;NUNO.NOGUEIRA.129@Example.COM;(00) 90000-0129;000.000.129-00;Belo Horizonte;VAS-105;casa;1;69,90;enviado;
+10381;1;2026-04-10;Vitor Cardoso;vitor.cardoso.142@example.org;(00) 90000-0142;000.000.142-00;Belo Horizonte;PRA-139;papelaria;5;22.90;pago;
+10382;1;2026-03-14;Hugo Guedes;hugo.guedes.61@example.com;NULL;000.000.061-00;Fortaleza;TOA-104;casa;4;116.91;enviado ;
+10382;2;2026-03-14;Hugo Guedes;hugo.guedes.61@example.com;(00) 90000-0061;000.000.061-00;Fortaleza;FON-109;eletro;1;116,10;enviado
+10382;3;2026-03-14;Hugo Guedes;hugo.guedes.61@example.com;;000.000.061-00;Fortaleza;ALM-103;casa;1;54.90;enviado;
+10383;1;2026-09-10;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre;CAN-101;casa;1;35,91;PAGO ;
+10383;2;10-09-2026;Ana Siqueira;ana.siqueira.193@example.com;;000.000.193-00;;CAD-133;papelaria;4;29.90;pago  ;
+10383;3;10-09-2026;Ana Siqueira;ANA.SIQUEIRA.193@Example.COM;(00) 90000-0193;000.000.193-00;Porto Alegre;LUM-102;casa;2;89,90;pago;
+10384;1;08-02-2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;VEN-115;eletro;1;179,90;pago;
+10385;1;04-09-2026;Kátia Cardoso;katia.cardoso.178@example.org;(00) 90000-0178;000.000.178-00;Porto Alegre;AGE-136;papelaria;1;44.90;pago;
+10385;2;04-09-2026;Kátia Cardoso;katia.cardoso.178@example.org;(00) 90000-0178;000.000.178-00;Porto Alegre;TAN-127;esporte;1;99,90;pago;
+10385;3;2026-09-04;Kátia Cardoso;katia.cardoso.178@example.org;(00) 90000-0178;000.000.178-00;Porto Alegre;PRA-139;papelaria;1;22,90;pago;
+10386;1;2026-07-12;Hugo Lacerda;hugo.lacerda.84@example.org;(00) 90000-0084;00000008400;Belo Horizonte;CNE-134;papelaria;1;19,90;enviado;
+10386;2;2026-07-12; Hugo Lacerda;hugo.lacerda.84@example.org;(00) 90000-0084;000.000.084-00;Belo Horizonte;COR-129;esporte;1;24.90;enviado;
+10317;3;2026-06-03;  Carla Horta;carla.horta.180@example.org;(00) 90000-0180;000.000.180-00;Salvador;MEI-121;moda;1;29.90;pendente;
+10386;3;12/07/2026;Hugo Lacerda;hugo.lacerda.84@example.org;(00) 90000-0084;000.000.084-00;Belo Horizonte;PRA-139;papelaria;1;22,90;enviado;
+10387;1;20/07/2026;Rafael Guedes;rafael.guedes.164@example.org;(00) 90000-0164;000.000.164-00;Belo Horizonte;BIC-130;esporte;1;1599.90;pago;
+10388;1;24-11-2026;Kátia Cardoso;katia.cardoso.205@example.com;(00) 90000-0205;000.000.205-00;Belo Horizonte;AGE-136;papelaria;1;44.90;pago;
+10388;2;2026-11-24;Kátia Cardoso;katia.cardoso.205@example.com;00900000205;000.000.205-00;Belo Horizonte;CIN-123;moda;3;69,90;pago;
+10388;3;24/11/2026;Kátia Cardoso;katia.cardoso.205@example.com;(00) 90000-0205;000.000.205-00;Belo Horizonte;TAP-108;casa;2;299.90;pago;
+10389;1;13-11-2026;Ana Siqueira;ana.siqueira.193@example.com;00900000193;000.000.193-00;Porto Alegre;HAL-126;esporte;4;79,90;pago;"Entregar no portão
+Ligar antes de chegar"
+10390;1;2026-02-09;Diego Ortega;diego.ortega.217@example.com;00900000217;000.000.217-00;Porto Alegre;CAN-101;casa;1;39.90;pago;
+10390;2;09/02/2026;Diego Ortega;diego.ortega.217@example.com;(00) 90000-0217;000.000.217-00;Porto Alegre;FAI-132;esporte;1;39,90;pago;
+10390;3;2026-02-09;Diego Ortega;diego.ortega.217@example.com;(00) 90000-0217;000.000.217-00;Porto Alegre;TOA-104;casa;1;129,90;pago;
+10391;1;2026-09-07;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;MOC-124;moda;4;159.90;pago;
+10392;1;14/04/2026;João Ortega;joao.ortega.79@example.com;(00) 90000-0079;000.000.079-00;Belo Horizonte;JAQ-118;moda;2;249.90;enviado;
+10392;2;2026-04-14;João Ortega;joao.ortega.79@example.com;00900000079;000.000.079-00;Belo Horizonte;NOT-113;eletro;2;2899,00;enviado;
+10393;1;2026-04-08;João Almeida;joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;Fortaleza;TAN-127;esporte;1;99.90;pago;
+10394;1;2026-04-15;Ana Ortega;ana.ortega.124@example.org;(00) 90000-0124;000.000.124-00;Belo Horizonte;BON-120;moda;1;44.90;pago;
+10395;1;08-09-2026;Hugo Horta;hugo.horta.119@example.com;(00) 90000-0119;00000011900;Porto Alegre;LIQ-112;eletro;1;189.90;pago;
+10396;1;2026-11-06;Elisa Cardoso;ELISA.CARDOSO.139@Example.COM;(00) 90000-0139;000.000.139-00; FORTALEZA;HAL-126;esporte;1;79.90;pago;
+10397;1;12/02/2026;Sofia Moura;sofia.moura.131@example.com;(00) 90000-0131;000.000.131-00;Belo Horizonte;CIN-123;moda;5;69.90;  Enviado;
+10398;1;2026-11-24;Bruno Guedes;bruno.guedes.22@example.org;-;000.000.022-00;Recife;MON-116;eletro;5;799.90;pago;
+10398;2;24/11/2026;Bruno Guedes;bruno.guedes.22@example.org;(00) 90000-0022;000.000.022-00;Recife;TAP-108;casa;2;269,91;pago;
+10399;1;2026-01-26;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;TAN-127;esporte;2;99,90;pago;
+10399;2;26-02-2027;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;MON-116;eletro;1;799.90;pago;
+10399;3;26-01-2026;Vitor Almeida; vitor.almeida.228@example.org;;000.000.228-00;Fortaleza;CNE-134;  papelaria;1;R$ 19,90;pago;
+10400;1;2026-11-09;Vitor Lacerda;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00;Salvador;PRA-139;papelaria;2;22.90;pago;
+10400;2;09/11/2026;Vitor Lacerda;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00;Salvador;PAN-106;casa;2;143,91;pago;
+10401;1;11/06/2026;Rafael Junqueira;rafael.junqueira.173@example.com;(00) 90000-0173;000.000.173-00;Fortaleza;PLA-138;PAPELARIA  ;1;31,41;pago;
+10401;2;11/06/2026;Rafael Junqueira;rafael.junqueira.173@example.com;(00) 90000-0173;000.000.173-00;Fortaleza;LUV-131;esporte;1;49,90;pago;
+10306;1;16/11/2026;BRUNO RANGEL;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife; cam-117;moda;1;59,90;pago;
+10402;1;2026-09-12;Ana Siqueira;ana.siqueira.193@example.com;NULL;000.000.193-00;Porto Alegre;POS-140;papelaria;1;12,90;cancelado;
+10403;1;2026-01-27;Paulo Esteves;paulo.esteves.143@example.com;(00) 90000-0143;000.000.143-00;Belo Horizonte;CAN-101;casa;5;39,90;enviado;
+10403;2;2026-01-27;Paulo Esteves;paulo.esteves.143@example.com;(00) 90000-0143;000.000.143-00;Belo Horizonte;CAD-133;papelaria;1;29.90;enviado;
+10403;3;27-01-2026;Paulo Esteves;paulo.esteves.143@example.com;(00) 90000-0143;000.000.143-00;Belo Horizonte;HAL-126;esporte;2;79.90;enviado;
+10403;4;27/01/2026;Paulo Esteves;ana@example;(00) 90000-0143;000.000.143-00;Belo Horizonte;MEI-121;moda;1;29.90;enviado;
+10404;1;19/09/2026;Vitor Siqueira;vitor.siqueira.107@example.com;(00) 90000-0107;000.000.107-00;Fortaleza;cor-129  ;esporte;1;22,41;pago;
+10405;1;2026-10-20;NUNO NOGUEIRA;nuno.nogueira.10@example.org;(00) 90000-0010;00000001000;Porto Alegre;VEN-115;eletro;3;179.90;pago;
+10406;1;2026-05-17;Diego Moura;diego.moura.196@example.org;(00) 90000-0196;000.000.196-00;Curitiba;ALM-103;casa;1;54.90;enviado;Entregar após as 18h
+10406;2;2026-05-17;Diego Moura;diego.moura.196@example.org;(00) 90000-0196;000.000.196-00;Curitiba;PLA-138;papelaria;3;34,90;enviado;
+10406;3;23-03-2027;Diego Moura;diego.moura.196@example.org;00900000196;000.000.196-00;Curitiba;TOA-104;casa;1;129,90;enviado;Presente
+10406;4;17/05/2026;Diego Moura;diego.moura.196@example.org;;000.000.196-00;Curitiba;BON-120;moda;2;R$ 40,41;enviado;Entregar após as 18h
+10407;1;2026-09-26;Vitor Horta;vitor.horta.111@example.com;NULL;000.000.111-00;Belo Horizonte ;TAP-108;casa ;2;299,90;pago;
+10407;2;2026-09-26;Vitor Horta;vitor.horta.111@example.com;-;000.000.111-00;Belo Horizonte;FON-109;eletro;3;129.00;pago;
+10407;3;2026-09-26;Vitor Horta;vitor.horta.111@example.com;(00) 90000-0111;000.000.111-00;Belo Horizonte;MAR-135;papelaria;1;14.90;pago;
+10408;1;2026-04-06;Isabela Ibarra;isabela.ibarra.115@example.com;NULL;000.000.115-00;Belo Horizonte;CAM-117;moda;2;59.90;pago;
+10408;2;06/04/2026;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;00000011500;Belo Horizonte;TEN-119; MODA;1;179,91;pago;
+10409;1;2026-10-06;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife;TEN-119;moda;1;179,91;pago;Presente
+10409;2;2026-10-06;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife;OLD-297;moda;2;29.90;pago;
+10409;3;2026-10-06;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife;MAR-135;papelaria;1;14.90;pago;
+10410;1;13/06/2026;Rafael Nogueira;rafael.nogueira.248@example.org;00900000248;000.000.248-00;Fortaleza;HAL-126;esporte;1;71,91;cancelado;
+10411;1;2026-07-20; Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre;BSA-122;moda;1;139.90;pago;
+10411;2;20-07-2026;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre;PLA-138;papelaria;2;34,90;pago;
+10412;1;2026-05-05;Lucas Ortega;lucas.ortega.150@example.org;(00) 90000-0150;000.000.150-00;Curitiba;PAN-106;casa;3;159,90;pago;
+10413;1;2026-07-29;Paulo Nogueira;paulo.nogueira.192@example.org;(00) 90000-0192;000.000.192-00;Belo Horizonte;NOT-113;eletro;2;2899,00;pago;
+10414;1;32-01-2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;000.000.055-00;Salvador;CIN-123;moda;2;62,91;cancelado;
+10414;2;27/01/2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;000.000.055-00;  SALVADOR;VEN-115;eletro;1;179,90;cancelado;
+10414;3;27/01/2026;Lucas Lacerda;lucas.lacerda.55@example.com;(00) 90000-0055;000.000.055-00;Salvador;MEI-121;moda;2;26.91;cancelado;
+10415;1;05-05-2026;isabela horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;HAL-126;esporte;-2;79,90;pago;
+10416;1;2026-06-14;Marina Ortega;;(00) 90000-0156;000.000.156-00;Recife;MEI-121;moda;4;29,90;cancelado;
+10417;1;2026-09-30;Tiago Lacerda;tiago.lacerda.97@example.com;(00) 90000-0097;000.000.097-00;Fortaleza;TAN-127;esporte;1;R$ 99,90;enviado;
+10417;2;30/09/2026;Tiago Lacerda;tiago.lacerda.97@example.com;(00) 90000-0097;000.000.097-00;Fortaleza;BIC-130;esporte;2;1439.91;enviado;
+10418;1;2026-04-12;rafael cardoso;rafael.cardoso.240@example.org;NULL;000.000.240-00;Salvador;CNE-134;  papelaria;3;19,90;Pago  ;
+10418;2;2026-04-12;Rafael Cardoso;ana@;(00) 90000-0240;000.000.240-00;Salvador;TAN-127;esporte;4;99,90;pago;
+10418;3;2026-04-12;Rafael Cardoso;rafael.cardoso.240@example.org;(00) 90000-0240;000.000.240-00; SALVADOR;BIC-130;esporte;3;1599.90;PAGO  ;
+10418;4;2026-04-12;Rafael Cardoso;rafael.cardoso.240@example.org;00900000240;000.000.240-00;Salvador;ALM-103;casa;1;54,90;pago;"Cliente pediu ""embalagem de presente"""
+10419;1;2026-03-26;Bruno Rangel;bruno.rangel.112@example.org;00900000112;000.000.112-00;Recife;MOC-124;moda;3;159,90;pago;
+10420;1;04/01/2026;Sofia Rangel;;(00) 90000-0209;000.000.209-00;Salvador;VAS-105;casa;4;62,91;enviado;
+10421;1;04/02/2026;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;VEN-115;ELETRO ;5;179,90;cancelado;
+10421;2;04/02/2026;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;00000022800;Fortaleza;MEI-121;moda;2;26.91;cancelado;
+10422;1;2026-11-30;Kátia Lacerda;katia.lacerda.102@example.org;NULL;000.000.102-00;Curitiba;FON-109;eletro;2;R$ 129,00;enviado;
+10423;1;12-08-2026;VITOR ALMEIDA;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;LUV-131;esporte;2;49.90;pago;
+10423;2;12/08/2026;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;CAF-111;eletro;3;219,90;pago;
+10424;1;2026-11-12;bruno quintela  ;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador;CAN-101;casa;1;39.90;pendente;
+10425;1;2026-08-30;Hugo Moura;hugo.moura.89@example.com;-;000.000.089-00;Fortaleza;TAN-127;esporte;1;99.90;pago  ;
+10425;2;2026-08-30;Hugo Moura;hugo.moura.89@example.com;(00) 90000-0089;000.000.089-00;Fortaleza;HAL-126;esporte;2;79.90;pago;
+10425;3;2026-08-30;Hugo Moura;hugo.moura.89@example.com;(00) 90000-0089;000.000.089-00;Fortaleza;CNE-134;papelaria;1;19,90;pago;
+10425;4;30/08/2026;Hugo Moura;hugo.moura.89@example.com ;(00) 90000-0089;000.000.089-00;Fortaleza;AGE-136;papelaria;2;44,90;pago;
+10426;1;23-10-2026;Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;000.000.175-00;Curitiba;GEL-114;eletro;3;3.149,91;pago;
+10426;2;2026-10-23;Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;000.000.175-00; curitiba;FAI-132;esporte;1;39,90;pago;"Portão azul; tocar o interfone"
+10426;3;23-10-2026;Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;000.000.175-00;Curitiba;PAS-137;papelaria;1;19,90;pago;
+10426;4;23-10-2026; Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;00000017500;Curitiba;PLA-138;papelaria;2;34.90;pago;
+10427;1;2026-03-28;Marina Barros;marina.barros.43@example.com;N/A;000.000.043-00;Belo Horizonte;FAI-132;esporte;2;39,90;pago;
+10427;2;2026-03-28;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;JAQ-118;moda;1;R$ 249,90; PAGO;
+10039;2;2026-08-28;Paulo Fontes ;paulo.fontes.163@example.com;(00) 90000-0163;00000016300;Curitiba;CAR-110;eletro;2;49.00;pendente;
+10428;1;06-08-2026;João Moura;joao.moura.83@example.com;(00) 90000-0083;000.000.083-00;Fortaleza;MEI-121;moda;1;26,91;pago;Presente
+10429;1;2026-02-15;Rafael Cardoso;rafael.cardoso.179@example.com;(00) 90000-0179;000.000.179-00;Recife;CAF-111;eletro;1;197,91;enviado;
+10429;2;2026-02-15;Rafael Cardoso;rafael.cardoso.179@example.com;(00) 90000-0179;000.000.179-00;;GAR-128;esporte;1;59,90;enviado;
+10430;1;2026-07-24;João Siqueira;joao.siqueira.216@example.org;(00) 90000-0216;000.000.216-00;Belo Horizonte;LUM-102;casa;5;89.90;pago;
+10334;1;13/10/2026;Marina Cardoso;marina.cardoso.250@example.org;(00) 90000-0250;000.000.250-00;Salvador;LUV-131; Esporte;1;49,90;pago;
+10430;2;2026-07-24;João Siqueira;joao.siqueira.216@example.org;(00) 90000-0216;000.000.216-00;Belo Horizonte;boa-125 ;esporte;1;89,90;pago;
+10431;1;2026-02-17;Rafael Moura;rafael.moura.74@example.org;(00) 90000-0074;000.000.074-00;Salvador;GEL-114;  ELETRO;3;3499.90; Pago;
+10431;2;2026-02-17;Rafael Moura;rafael.moura.74@example.org;00900000074;000.000.074-00;Salvador;FON-109;eletro;1;129.00;pago;
+10431;3;17/02/2026;Rafael Moura;rafael.moura.74@example.org;(00) 90000-0074;000.000.074-00;Salvador;  mar-135;papelaria;1;14,90;pago;
+10431;4;17-02-2026;Rafael Moura;rafael.moura.74@example.org ;(00) 90000-0074;000.000.074-00;Salvador;BIC-130;esporte;1;1599.90;pago;
+10432;1;26-03-2026;Hugo Moura;hugo.moura.89@example.com;N/A;000.000.089-00;Fortaleza;CAF-111;eletro;2;219,90;enviado;
+10433;1;2026-10-16;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;00000017401;Curitiba;LUV-131;esporte;1;44,91;cancelado;
+10433;2;16/10/2026;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;Curitiba;MON-116;eletro;4;799,90;cancelado;"Portão azul; tocar o interfone"
+10433;3;2026-10-16;Elisa Junqueira;elisa.junqueira.174@example.org;(00) 90000-0174;000.000.174-01;Curitiba;CAD-133;papelaria;1;R$ 29,90;cancelado;
+10434;1;07/04/2026;Diego Rangel;diego.rangel.185@example.com;;000.000.185-00;Curitiba;FON-109;eletro;3;116.10;pago;
+10435;1;21/01/2026;Fábio Siqueira;fabio.siqueira.14@example.org;(00) 90000-0014;00000001400;Curitiba;JAQ-118;Moda ;5;R$ 249,90;enviado;
+10436;1;2026-03-30;  Carla Ibarra;carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;Salvador;CAR-110;eletro;1;49,00; enviado;
+10436;2;2026-03-30;Carla Ibarra;  carla.ibarra.101@example.com;(00) 90000-0101;000.000.101-00;Salvador;CAF-111;eletro;1;197,91;Enviado ;
+10437;1;02/05/2026;Isabela Prado;isabela.prado.219@example.com;(00) 90000-0219;000.000.219-00;Recife;GEL-114;eletro;2;3499.90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10438;1;14/02/2026;Isabela Moura;isabela.moura.58@example.org;00900000058;000.000.058-00;Recife;GEL-114;eletro;2;3499.90;enviado;
+10438;2;2026-02-14;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;;VEN-115;eletro;3;179,90;enviado;
+10438;3;2026-02-14;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;Recife;HAL-126;esporte;3;79.90;enviado;
+10439;;2026-04-03;Diego Rangel  ;diego.rangel.4@example.org;(00) 90000-0004;000.000.004-00;Belo Horizonte;GAR-128; Esporte;5;59.90;pago  ;"Cliente pediu ""embalagem de presente"""
+10439;2;2026-04-03;Diego Rangel;diego.rangel.4@example.org;(00) 90000-0004;000.000.004-00;Belo Horizonte;LIQ-112;eletro;1;189,90;  Pago;
+10440;1;08-03-2026;Vitor Nogueira;vitor.nogueira.247@example.com;(00) 90000-0247;000.000.247-00;Porto Alegre;HAL-126;esporte;2;79.90;pago;
+10440;2;08/03/2026;Vitor Nogueira;VITOR.NOGUEIRA.247@Example.COM;(00) 90000-0247;00000024700;Porto Alegre;  cor-129;esporte;1;24.90;pago;
+10440;3;2026-03-08;Vitor Nogueira;vitor.nogueira.247@example.com;NULL;000.000.247-00;  PORTO ALEGRE;CAM-117;moda;1;59.90;pago;Entregar após as 18h
+10441;1;2026-13-05;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;LIQ-112;eletro;4;189,90;enviado;
+10441;2;2026-09-18;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;RECIFE ;PAN-106;casa;3;159,90;enviado;
+10441;3;18/09/2026;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;PLA-138;papelaria;1;31.41;enviado;
+10441;4;18/09/2026;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;FAI-132;esporte;2;R$ 35,91;enviado;
+10442;1;12/07/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;GAR-128;esporte;5;53.91;pago;
+10442;2;12-07-2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;BOA-125;esporte;3;89.90;pago;
+10443;1;2026-02-13;Bruno Rangel;bruno.rangel.45@example.com;;000.000.045-00;Recife;JAQ-118;moda;3;249.90;pago;
+10443;2;13/02/2026;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;MOC-124; MODA;1;159.90;pago;"Portão azul; tocar o interfone"
+10443;3;13-02-2026;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;HAL-126;esporte;3;R$ 79,90; pago;
+10426;3;23-10-2026;Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;000.000.175-00;Curitiba;PAS-137;papelaria;1;19,90;pago;
+10444;1;03-02-2026;Marina Ortega;;(00) 90000-0156;000.000.156-00;  recife;TAN-127;esporte;2;99,90;enviado;
+10444;2;03/02/2026;Marina Ortega;marina.ortega.156@example.org;(00) 90000-0156;000.000.156-00;Recife;BIC-130;esporte;3;1439.91;enviado;
+10445;1;2026-04-22;Isabela Barros;isabela.barros.221@example.com;(00) 90000-0221;000.000.221-00;Porto Alegre;POS-140;papelaria;5;12,90;enviado;
+10446;1;2026-05-26;Marina Junqueira;MARINA.JUNQUEIRA.213@Example.COM;(00) 90000-0213;00000021300;Belo Horizonte;COR-129;esporte;4;24,90;pago;"Portão azul; tocar o interfone"
+10446;2;26/05/2026;Marina Junqueira;MARINA.JUNQUEIRA.213@Example.COM;(00) 90000-0213;00000021300;Belo Horizonte;LIQ-112;eletro;1;189.90;pago;
+10447;1;27/10/2026;João Fontes;joao.fontes.220@example.org;NULL;000.000.220-00;Salvador;JAQ-118;moda;2;224,91;pago;
+10447;2;2026-10-27;João Fontes ;joao.fontes.220@example.org;(00) 90000-0220;000.000.220-00;Salvador;BOA-125;esporte;2;89,90; pago;
+10448;1;2026-07-09;diego ibarra;DIEGO.IBARRA.85@Example.COM;(00) 90000-0085;000.000.085-00;Fortaleza;LIQ-112;eletro;2;R$ 170,91;pago;
+10448;2;2026-07-09;Diego Ibarra;diego.ibarra.85@example.com;(00) 90000-0085;00000008500;Fortaleza;TAP-108;casa;-1;269,91;pago;
+10448;3;2026-07-09;Diego Ibarra;diego.ibarra.85@example.com  ;N/A;000.000.085-00;Fortaleza;MOC-124;moda;2;R$ 143,91;pago;
+10449;1;16-07-2026;Vitor Junqueira;vitor.junqueira.76@example.org;00900000076;000.000.076-00;Belo Horizonte;LUV-131;esporte;2;44.91;enviado;
+10449;2;16-07-2026;Vitor Junqueira;vitor.junqueira.76@example.org;(00) 90000-0076;000.000.076-00;Belo Horizonte;CAR-110;ELETRO  ;2;49.00;enviado;
+10449;3;2026-07-16;Vitor Junqueira;VITOR.JUNQUEIRA.76@Example.ORG;00900000076;000.000.076-00;Belo Horizonte;LUM-102;  casa;1;89.90; Enviado;
+10450;1;04/06/2026;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;Fortaleza;PAN-106;casa;2;143.91;pago;
+10450;2;2026-06-04;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;00000020200;Fortaleza;AGE-136;papelaria;1;44.90;pago;
+10450;3;04/06/2026;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;Fortaleza;NOT-113; eletro;1;R$ 2.899,00;pago;
+10451;1;2026-07-01;João Almeida;joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;  Fortaleza;NOT-113;eletro;2;2899.00;pago;
+10451;2;2027-02-18;joão almeida;joao.almeida.30@example.org;N/A;000.000.030-00;Fortaleza; alm-103;casa;1;54,90;pago;
+10451;3;01/07/2026;João Almeida;joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;Fortaleza;CAN-101;casa;2;35.91;pago;
+10451;4;2026-07-01;João Almeida;joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;Fortaleza; hal-126;esporte;2;R$ 71,91;pago;
+10452;1;20/07/2026;Gabriela Quintela;gabriela.quintela.241@example.com;(00) 90000-0241;000.000.241-00;Salvador;MAR-135;papelaria;1;14.90;pago  ;
+10452;2;2026-07-20;Gabriela Quintela;gabriela.quintela.241@example.com;(00) 90000-0241;000.000.241-00;Salvador;VAS-105;casa;1;62.91;pago;Presente
+10453;1;2026-01-30;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00;Recife;COR-129;esporte;2;24.90;enviado;
+10453;2;30/01/2026;Rafael Ortega;ana@example;(00) 90000-0201;000.000.201-00;Recife;NOT-113;eletro;3;2899.00;enviado;
+10454;1;2026-09-28;Nuno Almeida;nuno.almeida.27@example.com;N/A;000.000.027-00;Recife;TAP-108;casa;5;299.90;Pago  ;
+10455;1;11/08/2026;Ana Moura;  ana.moura.98@example.org;(00) 90000-0098;000.000.098-00;Curitiba;CAR-110;eletro;2;49,00;pago;
+10456;1;2026-05-12;Isabela Ortega;isabela.ortega.212@example.org;00900000212;000.000.212-00;Salvador;HAL-126;esporte;3;79.90; PAGO;
+10012;2;2026-11-29;Rafael Siqueira;rafael.siqueira.57@example.com;(00) 90000-0057;000.000.057-00;Porto Alegre;CNE-134;papelaria;1;19,90;pago;
+10457;1;22-10-2026;Hugo Moura;hugo.moura.89@example.com;N/A;000.000.089-00;Fortaleza;gel-114 ;eletro;4;3149.91;pago;
+10458;1;16-02-2026;Vitor Horta;;(00) 90000-0111;000.000.111-00;Belo Horizonte;JAQ-118;moda  ;3;249.90;enviado;
+10458;2;2026-02-16;Vitor Horta;vitor.horta.111@example.com;(00) 90000-0111;000.000.111-00;Belo Horizonte;PRA-139;papelaria;1;22.90;enviado;
+10458;;2026-02-16;Vitor Horta; vitor.horta.111@example.com;(00) 90000-0111;000.000.111-00;Belo Horizonte;BON-120;moda;1;44.90;enviado;
+10458;4;16/02/2026;Vitor Horta;vitor.horta.111@example.com;(00) 90000-0111;000.000.111-00;Belo Horizonte;BIC-130;esporte;1;R$ 1.599,90;enviado;
+10459;1;17/11/2026;Tiago Prado  ;tiago.prado.172@example.org;;000.000.172-00;Fortaleza;CAN-101;casa;1;39.90;cancelado;
+10460;1;16/01/2026;Diego Rangel;diego.rangel.185@example.com;(00) 90000-0185;000.000.185-00;Curitiba;TAN-127;esporte;1;R$ 99,90;pago;
+10461;1;21/01/2026;nuno nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;00000001000; porto alegre;JAQ-118;moda;3;249.90;enviado;
+10461;2;21/01/2026;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;COR-129;esporte;1;24,90;enviado;
+10462;1;11/04/2026;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;000.000.077-00;Salvador;CAF-111;eletro;1;219.90;pago;
+10463;1;01-02-2026;Gabriela Lacerda;gabriela.lacerda.16@example.org;00900000016;000.000.016-00;Belo Horizonte;BIC-130;esporte;2;1599,90;enviado;
+10463;2;2026-02-01;Gabriela Lacerda ;gabriela.lacerda.16@example.org;(00) 90000-0016;000.000.016-00;;ALM-103;casa;1;R$ 49,41;enviado;
+10464;1;30/11/2026;Diego Lacerda;diego.lacerda.127@example.com;(00) 90000-0127;000.000.127-00;Belo Horizonte;BOA-125;esporte;1;89,90;pago;
+10465;1;31-08-2026;Sofia Junqueira;sofia.junqueira.161@example.com;00900000161;000.000.161-00;Curitiba;BSA-122;moda;1;125.91;pago;
+10465;2;2026-08-31;sofia junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;GEL-114;eletro;2;3149.91;  PAGO;
+10466;1;2026-06-06;Marina Siqueira;;(00) 90000-0166;000.000.166-00;Belo Horizonte;OLD-434;  eletro;4;49.00;enviado;
+10461;1;21/01/2026;nuno nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;00000001000; porto alegre;JAQ-118;moda;3;249.90;enviado;
+10466;2;2026-06-06;Marina Siqueira;marina.siqueira.166@example.org;(00) 90000-0166;000.000.166-00;Belo Horizonte;FAI-132;  Esporte;2;35,91;enviado;
+10466;3;06-06-2026;Marina Siqueira;marina.siqueira.166@example.org;(00) 90000-0166;000.000.166-00;Belo Horizonte;TAN-127;esporte;1;R$ 99,90;enviado;
+10467;1;2026-09-15;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;00000020100;Recife;MAR-135;papelaria;2;14.90;pago;
+10467;2;15/09/2026;Rafael Ortega;rafael.ortega.201@example.com ;(00) 90000-0201;000.000.201-00;Recife;car-110 ;eletro;2;49,00;pago;
+10468;1;2026-09-06;João Almeida;joao.almeida.69@example.com;00900000069;000.000.069-00;Recife;PRA-139;papelaria;1;22.90;pago;
+10275;1;11/04/2026;Rafael Guedes;RAFAEL.GUEDES.164@Example.ORG;(00) 90000-0164;000.000.164-00;Belo Horizonte;LUV-131;esporte;1;44.91;enviado;
+10468;2;06-09-2026;João Almeida  ;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;Recife;BSA-122;moda;2;125.91;pago;
+10469;1;2026-06-11;João Moura;joao.moura.83@example.com;-;000.000.083-00;Fortaleza;NOT-113;eletro;4;2899.00;pendente;
+10469;2;2026-06-11;João Moura;joao.moura.83@example.com;(00) 90000-0083;000.000.083-00;Fortaleza;POS-140;papelaria;1;12,90;pendente;
+10470;1;14-01-2026;Diego Lacerda;diego.lacerda.194@example.org;(00) 90000-0194;000.000.194-00;Curitiba;REL-107;casa;2;74.90;enviado;
+10470;2;14-01-2026;Diego Lacerda;diego.lacerda.194@example.org;(00) 90000-0194;000.000.194-00;Curitiba;CAR-110;eletro;1;49,00;enviado;
+10471;1;2026-06-01;Carla Barros;carla.barros.242@example.org;(00) 90000-0242;000.000.242-00;Recife;CAR-110;eletro;2;R$ 44,10;pago;
+10471;2;2026-06-01;Carla Barros;carla.barros.242@example.org;(00) 90000-0242;000.000.242-00;Recife;JAQ-118;Moda  ;1;249.90;pago;
+10472;1;16-06-2027;Bruno Duarte;bruno.duarte.158@example.org;(00) 90000-0158;000.000.158-00;Porto Alegre;GEL-114;Eletro  ;3;3149,91;pago;
+10472;2;2026-05-05;Bruno Duarte;bruno.duarte.158@example.org;(00) 90000-0158;000.000.158-00;Porto Alegre;COR-129;esporte;1;24.90;pago ;
+10473;1;2026-09-19;Paulo Quintela;paulo.quintela.155@example.com;(00) 90000-0155;000.000.155-00;Porto Alegre;REL-107;casa;3;74,90;CANCELADO  ;
+10473;2;19/09/2026;Paulo Quintela;paulo.quintela.155@example.com;(00) 90000-0155;000.000.155-00;;MOC-124;Moda  ;2;159.90;cancelado;
+10474;1;22-05-2026;João Almeida;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;Recife;POS-140;papelaria;1;12,90;enviado;
+10474;2;2026-05-22;JOÃO ALMEIDA;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;  Recife;MAR-135;papelaria;2;14.90;enviado;"Cliente pediu ""embalagem de presente"""
+10474;3;22-05-2026;João Almeida;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;Recife;NOT-113;eletro;2;2899.00;enviado;
+10475;1;2026-01-02;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;Recife;PAN-106;casa;1;159,90;  pago;
+10475;2;2026-01-02;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00; RECIFE;BIC-130;Esporte ;1;1599.90;pago;Presente
+10475;3;2026-01-02;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;Recife;TAP-108; CASA;2;299,90;pago;
+10475;4;2026-01-02;ISABELA MOURA;isabela.moura.58@example.org  ;(00) 90000-0058;000.000.058-00;Recife;CIN-123;moda;2;69.90;pago;
+10476;1;2026-08-31;Gabriela Esteves;gabriela.esteves.103@example.com;(00) 90000-0103;000.000.103-00;Salvador;CAF-111;eletro;2;219,90;pago;
+10477;1;2026-07-03;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;MEI-121;moda;1;29,90;pago;
+10477;2;2026-07-03;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;TOA-104;casa;1;R$ 129,90;pago;
+10477;3;03/07/2026;Bruno Rangel;bruno.rangel.45@example.com;(00) 90000-0045;000.000.045-00;Recife;MON-116;eletro;2;719,91;pago;
+10478;1;15/09/2026;Sofia Fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;TEN-119;moda;2;179,91;pago;
+10479;1;2026-09-23;Marina Esteves;marina.esteves.73@example.com;(00) 90000-0073;000.000.073-00;Porto Alegre;CAN-101;casa;1;R$ 35,91;enviado;
+10480;1;31-08-2026;Sofia Junqueira;sofia.junqueira.161@example.com ;(00) 90000-0161;000.000.161-00;Curitiba;BSA-122;moda;2x;R$ 139,90;pago;
+10481;1;28-07-2026;Ana Siqueira;ana.siqueira.8@example.org;(00) 90000-0008;000.000.008-00;Porto Alegre;LIQ-112;eletro;1;189,90;pago;
+10481;2;28-07-2026;ana siqueira  ;ana.siqueira.8@example.org;(00) 90000-0008;000.000.008-00;Porto Alegre;MOC-124;moda;2;143,91;pago;
+10481;3;28/07/2026;Ana Siqueira;ana.siqueira.8@example.org;(00) 90000-0008;000.000.008-00;Porto Alegre;MON-116;eletro;3;799.90;pago;
+10481;4;2026-07-28;Ana Siqueira;ana.siqueira.8@example.org;-;000.000.008-00;Porto Alegre;BSA-122;moda;1;125.91;pago;
+10482;1;2026-08-25;Rafael Cardoso;rafael.cardoso.240@example.org;(00) 90000-0240;000.000.240-00;Salvador;COR-129;esporte;1;24,90;enviado;
+10482;2;2026-08-25;  Rafael Cardoso;rafael.cardoso.240@example.org;(00) 90000-0240;000.000.240-00;Salvador;ALM-103;casa;5;54.90;enviado;
+10483;1;05-04-2026;Elisa Ortega;elisa.ortega.229@example.com;(00) 90000-0229;000.000.229-00;Recife;REL-107;casa;2;74.90;pago;
+10483;2;05/04/2026;Elisa Ortega;;(00) 90000-0229;000.000.229-00;Recife;BIC-130;ESPORTE  ;3;1599,90;pago;
+10484;1;2026-06-17; Olívia Horta;olivia.horta.94@example.org;(00) 90000-0094;000.000.094-00;Salvador;PAN-106;casa;2;159,90;pago;
+10485;1;2026-05-11;Paulo Quintela;paulo.quintela.155@example.com;(00) 90000-0155;00000015500;Porto Alegre;VEN-115;eletro;1;179,90;enviado;
+10486;1;2026-03-26;Vitor Siqueira;vitor.siqueira.107@example.com;(00) 90000-0107;000.000.107-00;Fortaleza;CAF-111;eletro;3;219.90;pago;
+10487;1;2026-10-18;Rafael Ortega ;rafael.ortega.31@example.com;(00) 90000-0031;00000003100;Porto Alegre;VEN-115;eletro;1;179,90;pago;
+10488;1;2026-06-26;Ana Lacerda;ana.lacerda.108@example.org;(00) 90000-0108;000.000.108-00;Curitiba;BIC-130;Esporte  ;1;1439.91;enviado;
+10488;2;26/06/2026;Ana Lacerda;ana.lacerda.108@example.org;(00) 90000-0108;000.000.108-00;  CURITIBA;REL-107; casa;1;74.90;enviado;
+10488;3;2026-06-26;Ana Lacerda;ana.lacerda.108@example.org;(00) 90000-0108;000.000.108-00;Curitiba;MOC-124;moda;1;143,91;enviado;"Entregar no portão
+Ligar antes de chegar"
+10488;4;26/06/2026;Ana Lacerda;ANA.LACERDA.108@Example.ORG;(00) 90000-0108;000.000.108-00;Curitiba;MEI-121;moda;1;29,90;enviado ;
+10489;1;2026-01-22;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;CAM-117;moda;1;59.90;pendente;
+10489;2;2026-01-22;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;POS-140;papelaria;1;12.90; pendente;
+10377;2;10/08/2026;MARINA SIQUEIRA;marina.siqueira.214@example.org;(00) 90000-0214;000.000.214-00;Curitiba; pla-138;Papelaria ;2;34.90;pago;
+10296;2;2026-06-12;Gabriela Guedes;gabriela.guedes.3@example.com;(00) 90000-0003;00000000300;Salvador;FON-109;eletro;2;116,10;pago;Presente
+10490;1;15/08/2026;Rafael Barros;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;BSA-122;moda;4;139.90;pago  ;
+10491;1;ontem;Paulo Esteves;paulo.esteves.135@example.com;(00) 90000-0135;00000013500;Salvador;TEN-119; Moda;1;199,90;cancelado;
+10492;1;2026-09-19;Gabriela Fontes;gabriela.fontes.66@example.org;(00) 90000-0066;000.000.066-00;Curitiba;LIQ-112;eletro;0;189.90;pago;"Cliente pediu ""embalagem de presente"""
+10493;1;2026-11-30;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;000.000.037-01;Recife;MEI-121;moda;1;29.90;cancelado;"Entregar no portão
+Ligar antes de chegar"
+10494;1;2026-07-08;Elisa Cardoso;elisa.cardoso.139@example.com;(00) 90000-0139;000.000.139-00;fortaleza  ;CIN-123;moda;3;69.90;pago;
+10494;2;2026-07-08;Elisa Cardoso;elisa.cardoso.139@example.com;(00) 90000-0139;00000013900;Fortaleza;PAN-106;casa;2;159,90;pago;
+10494;3;2026-07-08;Elisa Cardoso;elisa.cardoso.139@example.com;(00) 90000-0139;000.000.139-00;  fortaleza;MEI-121;moda;2;29.90;pago;
+10495;1;2026-05-20;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;Fortaleza;CAD-133;papelaria;1;29,90;pendente;
+10495;2;20-05-2026;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;Fortaleza;HAL-126;esporte;1;71,91;pendente;
+10496;1;10-01-2026;  Paulo Fontes;PAULO.FONTES.28@Example.ORG;;000.000.028-00;Porto Alegre;BSA-122;moda;1;125,91;enviado;
+10496;2;2026-01-10;Paulo Fontes;paulo.fontes.28@example.org;(00) 90000-0028;000.000.028-00;Porto Alegre;COR-129;esporte;1;24,90;enviado;
+10496;3;2026-01-10;Paulo Fontes;paulo.fontes.28@example.org;(00) 90000-0028;000.000.028-00;Porto Alegre;HAL-126;esporte;1;79,90;Enviado  ;
+10497;1;2026-03-05;Kátia Ortega;katia.ortega.53@example.com;(00) 90000-0053;000.000.053-00;Fortaleza;VAS-105;casa;3;62.91;cancelado;
+10497;2;05/03/2026;Kátia Ortega;KATIA.ORTEGA.53@Example.COM;(00) 90000-0053;000.000.053-00;Fortaleza;CAM-117;Moda  ;1;59,90; Cancelado;
+10497;3;00/00/0000;Kátia Ortega;katia.ortega.53@example.com;(00) 90000-0053;000.000.053-00;Fortaleza;NOT-113;eletro;2;2899,00;cancelado;
+10497;4;05-03-2026;Kátia Ortega;ana@;-;000.000.053-00;  Fortaleza;PRA-139;papelaria;1;20.61;cancelado;
+10257;1;26/05/2026;Nuno Siqueira;nuno.siqueira.116@example.org;(00) 90000-0116;000.000.116-00;Recife;FAI-132;esporte;3;35.91;enviado;
+10498;1;06-06-2026;Rafael Barros;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;CAM-117;moda;2;59.90;pago;
+10498;2;06/06/2026;Rafael Barros;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;PAN-106;  casa;1;R$ 159,90;pago;"Cliente pediu ""embalagem de presente"""
+10499;1;2026-07-19;LUCAS RANGEL;LUCAS.RANGEL.25@Example.COM;(00) 90000-0025;000.000.025-00;Curitiba;MON-116;eletro;2;799,90;pago;
+10499;2;2026-07-19;Lucas Rangel;lucas.rangel.25@example.com;(00) 90000-0025;000.000.025-00;Curitiba;CIN-123;moda;1;69,90;pago;
+10500;1;03-03-2026;Diego Barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;Salvador;VEN-115;eletro;1;161,91;Enviado ;
+10501;1;2026-07-27;Sofia Almeida;sofia.almeida.123@example.com;00900000123;000.000.123-00;;AGE-136;papelaria;3;40.41;enviado;
+10501;2;2026-07-27;Sofia Almeida;sofia.almeida.123@example.com;00900000123;000.000.123-00;Porto Alegre;JAQ-118;moda;3;249,90;enviado;
+10501;3;2026-07-27;Sofia Almeida;sofia.almeida.123@example.com;(00) 90000-0123;000.000.123-00;Porto Alegre;COR-129;esporte;4;R$ 24,90;enviado;
+10502;1;2026-01-22;ANA ESTEVES;ana.esteves.237@example.com;(00) 90000-0237;000.000.237-00;Salvador;TEN-119;moda;1;179,91;pago;
+10502;2;2026-01-22;Ana Esteves  ;ana.esteves.237@example.com;(00) 90000-0237;000.000.237-00;Salvador;  age-136;papelaria;3;44.90;pago;
+10503;1;2026-03-03;Hugo Moura;hugo.moura.51@example.com;(00) 90000-0051;000.000.051-00;Curitiba;CAN-101;casa;1;39.90;pago;
+10110;3;2026-11-16;GABRIELA SIQUEIRA;gabriela.siqueira.34@example.org;;000.000.034-00;Curitiba; fai-132;esporte;3;35,91;cancelado;
+10504;1;30-05-2026;Elisa Fontes;ELISA.FONTES.162@Example.ORG;-;000.000.162-00;Fortaleza;LUM-102;casa;1;89.90;Enviado  ;"Portão azul; tocar o interfone"
+10504;2;30-05-2026;Elisa Fontes;elisa.fontes.162@example.org;;000.000.162-00; fortaleza;MOC-124;moda;4;159.90;enviado;
+10504;3;30-05-2026;elisa fontes;  elisa.fontes.162@example.org;(00) 90000-0162;000.000.162-00;Fortaleza;REL-107;casa;4;74.90;enviado;
+10505;1;23/08/2026;Sofia Ibarra;sofia.ibarra.235@example.com;00900000235;000.000.235-00;Porto Alegre;BSA-122;moda;2;139.90;pago;
+10506;1;2026-10-16;Lucas Junqueira;LUCAS.JUNQUEIRA.50@Example.ORG;(00) 90000-0050;000.000.050-00;Salvador; ten-119;moda;2;199.90;enviado ;
+10506;2;16/10/2026;LUCAS JUNQUEIRA;lucas.junqueira.50@example.org;N/A;000.000.050-00;Salvador;CIN-123;moda;2;69.90;Enviado ;
+10507;1;01/01/2026;Ana Fontes;ana.fontes.183@example.com;(00) 90000-0183;000.000.183-00;Recife;TEN-119;moda;2x;199.90;pago;
+10508;1;2026-10-03;Diego Lacerda;diego.lacerda.127@example.com;(00) 90000-0127;00000012700;Belo Horizonte;NOT-113;  Eletro;1;2899,00;pago;
+10508;2;2026-10-03;  Diego Lacerda;diego.lacerda.127@example.com;(00) 90000-0127;000.000.127-00;Belo Horizonte;FON-109;eletro;1;129,00;pago;
+10509;1;2026-04-06;Carla Fontes;carla.fontes.93@example.com;(00) 90000-0093;000.000.093-01;Fortaleza;MOC-124;moda;1;159.90;pendente;
+10509;2;2026-04-06;Carla Fontes;carla.fontes.93@example.com;-;000.000.093-01;Fortaleza;CNE-134;papelaria;3;19,90;pendente;
+10510;1;2026-06-19;Olívia Almeida;ana @example.com;(00) 90000-0236;000.000.236-00;Fortaleza;BOA-125;esporte;2;89.90;Pendente ;
+10510;2;19/06/2026; Olívia Almeida;olivia.almeida.236@example.org;(00) 90000-0236;000.000.236-00;Fortaleza;LUM-102;casa;2;80,91;pendente;
+10510;3;19/06/2026;olívia almeida;olivia.almeida.236@example.org;(00) 90000-0236;000.000.236-00;Fortaleza;HAL-126;esporte;1;R$ 71,91;pendente;
+10510;4;2026-06-19;Olívia Almeida;olivia.almeida.236@example.org;(00) 90000-0236;000.000.236-00;Fortaleza;ALM-103;casa;3;49.41;pendente;
+10511;1;04-10-2026;NUNO RANGEL;nuno.rangel.218@example.org;N/A;000.000.218-00;Belo Horizonte;CAF-111;eletro;3;219,90;enviado;Entregar após as 18h
+10512;1;2026-10-09;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;000.000.077-00;Salvador;BON-120;moda;0;44,90;pago;
+10512;2;2026-10-09;Marina Barros;marina.barros.77@example.com;00900000077;000.000.077-00;Salvador;COR-129; Esporte;1;24.90;pago;
+10512;3;2026-10-09;Marina Barros;marina.barros.77@example.com;(00) 90000-0077;000.000.077-00;Salvador;rel-107 ;casa;;74,90;pago  ;
+10513;1;2026-11-29;Carla Prado;carla.prado.223@example.com;NULL;000.000.223-00;Recife;GAR-128;esporte;5;59.90;enviado;
+10513;2;2026-11-29;Carla Prado;carla.prado.223@example.com;(00) 90000-0223;000.000.223-00;recife  ;CAD-133;papelaria;3;29.90;enviado;
+10514;1;06-05-2026;João Ortega;JOAO.ORTEGA.126@Example.ORG;(00) 90000-0126;000.000.126-00;Curitiba;BIC-130;esporte;3;1599,90;pago;
+10515;1;2026-09-12;Diego Prado;DIEGO.PRADO.191@Example.COM;(00) 90000-0191;000.000.191-01;Porto Alegre;CAM-117;moda;3;59,90;enviado;
+10515;2;12-09-2026;Diego Prado;diego.prado.191@example.com;(00) 90000-0191;000.000.191-01;Porto Alegre;CAN-101; CASA;3;39.90;enviado;
+10515;3;2026-09-12;Diego Prado;diego.prado.191@example.com;(00) 90000-0191;000.000.191-01;Porto Alegre;CAF-111;eletro;5;219.90;enviado;
+10515;4;12/09/2026;Diego Prado;diego.prado.191@example.com;(00) 90000-0191;000.000.191-01;Porto Alegre;AGE-136;papelaria;4;44,90;enviado;
+10516;1;2026-03-02;Rafael Siqueira;rafael.siqueira.57@example.com;;000.000.057-00;Porto Alegre;TAP-108;casa;1;299.90;pago;
+10517;1;2026-05-14;Lucas Quintela;lucas.quintela.37@example.com;N/A;000.000.037-01;;HAL-126;esporte;2;71,91;pago;
+10518;1;08/06/2026;Paulo Junqueira;paulo.junqueira.233@example.com;(00) 90000-0233;000.000.233-00;Belo Horizonte;COR-129;esporte;2;24,90;pago;"Cliente pediu ""embalagem de presente"""
+10518;2;08/06/2026;Paulo Junqueira;PAULO.JUNQUEIRA.233@Example.COM;-;000.000.233-00;Belo Horizonte;TAP-108;casa;2;R$ 269,91;pago;
+10519;1;02-09-2026;Lucas Junqueira;lucas.junqueira.50@example.org;00900000050;000.000.050-00;Salvador; ven-115;eletro;4;R$ 179,90;pago;
+10519;2;2026-09-02;Lucas Junqueira;lucas.junqueira.50@example.org;(00) 90000-0050;000.000.050-00;Salvador;VAS-105;casa;1;69,90;pago;
+10520;1;19-09-2026;Rafael Cardoso;rafael.cardoso.179@example.com;(00) 90000-0179;000.000.179-00;Recife;PLA-138;papelaria;2;34,90;enviado;
+10521;1;2026-09-26;Bruno Duarte;bruno.duarte.208@example.org;(00) 90000-0208;000.000.208-00;Fortaleza;TEN-119;moda;1;199,90;pago;Presente
+10522;1;2026-02-11;Isabela Lacerda;isabela.lacerda.133@example.com;(00) 90000-0133;000.000.133-00;Porto Alegre;HAL-126;esporte ;1;79,90;enviado;
+10522;2;11/02/2026;Isabela Lacerda;isabela.lacerda.133@example.com;(00) 90000-0133;000.000.133-00;;AGE-136;papelaria;2;44,90;enviado;
+10522;3;11-02-2026;Isabela Lacerda;isabela.lacerda.133@example.com;(00) 90000-0133;000.000.133-00; Porto Alegre;PRA-139;papelaria;3;22,90; Enviado;
+10522;4;2026-02-11;Isabela Lacerda;isabela.lacerda.133@example.com;(00) 90000-0133;000.000.133-00;Porto Alegre;CAN-101;casa;1;R$ 39,90;enviado;
+10523;1;03/08/2026;Paulo Nogueira;paulo.nogueira.130@example.org;NULL;000.000.130-00;Porto Alegre;LUM-102;casa;1;89,90;pago;
+10523;2;2026-08-03;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;Porto Alegre;MON-116;eletro;1;799.90;pago;
+10523;3;03-08-2026;Paulo Nogueira;paulo.nogueira.130@example.org;(00) 90000-0130;000.000.130-00;Porto Alegre;FAI-132;esporte;2;35.91;Pago ;
+10524;1;2026-01-10;sofia fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;CAF-111;eletro;3;219,90;pendente;
+10524;2;2026-01-10;Sofia Fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;JAQ-118;moda;2;224.91;pendente;"Portão azul; tocar o interfone"
+10525;1;01/04/2026;Kátia Duarte;katia.duarte.13@example.com;NULL;000.000.013-00;Salvador;GAR-128;esporte;1;59,90;pago;
+10525;2;2026-04-01;Kátia Duarte;;(00) 90000-0013;000.000.013-00;Salvador; age-136;papelaria;1;44.90;pago;
+10526;1;21-01-2026;Olívia Almeida;olivia.almeida.78@example.org;(00) 90000-0078;000.000.078-00;Porto Alegre;PAS-137;papelaria;2;19.90;enviado;
+10526;2;31/02/2026;olívia almeida ;olivia.almeida.78@example.org;(00) 90000-0078;000.000.078-00;Porto Alegre;MAR-135;papelaria;1;14,90;enviado;
+10527;1;22/08/2026;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;VAS-105;casa;1;69.90;  Enviado;
+10527;2;2026-08-22; Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;GEL-114;eletro;5;3499,90;enviado;
+10527;3;22/08/2026;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;BSA-122;moda;2;139,90;enviado;
+10527;4;2026-08-22;Isabela Horta;ISABELA.HORTA.105@Example.COM;(00) 90000-0105;000.000.105-00;  Salvador;CAF-111;eletro;1;R$ 197,91;enviado;"Entregar no portão
+Ligar antes de chegar"
+10528;1;2026-06-11;Bruno Prado;bruno.prado.197@example.com;(00) 90000-0197;000.000.197-00;Recife;LUV-131;Esporte  ;2;44,91;pago;
+10528;2;2026-06-11;Bruno Prado;BRUNO.PRADO.197@Example.COM;(00) 90000-0197;000.000.197-00;Recife;MAR-135;papelaria;1;13,41;pago;
+10528;3;2026-06-11;Bruno Prado;bruno.prado.197@example.com;00900000197;000.000.197-00;Recife;CNE-134;papelaria;2;19,90;pago;
+10528;4;2026-06-11;Bruno Prado;bruno.prado.197@example.com;(00) 90000-0197;00000019700;Recife;BON-120;moda;2;44.90;pago;Entregar após as 18h
+10529;1;2026-02-16;Bruno Rangel;bruno.rangel.5@example.com;(00) 90000-0005;000.000.005-00;Porto Alegre;LIQ-112;eletro ;1;189.90;pendente;
+10529;2;2026-02-16;Bruno Rangel;;(00) 90000-0005;000.000.005-00;PORTO ALEGRE ;ALM-103;CASA ;3;54,90;pendente;
+10530;1;10-04-2026;Isabela Barros;isabela.barros.221@example.com;(00) 90000-0221;000.000.221-00;Porto Alegre;ALM-103;casa;2;54.90;pago;
+10530;2;2026-04-10;Isabela Barros;isabela.barros.221@example.com;NULL;000.000.221-00;Porto Alegre;FON-109;eletro;3;R$ 129,00;pago  ;
+10531;1;20/05/2026;Rafael Cardoso;rafael.cardoso.240@example.org;(00) 90000-0240;000.000.240-00;Salvador;TAN-127;esporte;1;99.90;  PAGO;
+10532;1;19-06-2026; Vitor Rangel;vitor.rangel.114@example.org;(00) 90000-0114;000.000.114-00;Porto Alegre;FAI-132;esporte;1;39.90;  pendente;
+10532;2;2026-06-19;Vitor Rangel  ;vitor.rangel.114@example.org;(00) 90000-0114;000.000.114-00;Porto Alegre;AGE-136;papelaria;1;40,41;pendente;"Portão azul; tocar o interfone"
+10533;1;22/01/2026;Marina Barros  ;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;BSA-122;moda;2;139.90;pago;
+10534;1;07-09-2026;DIEGO ORTEGA;DIEGO.ORTEGA.217@Example.COM;(00) 90000-0217;000.000.217-00;Porto Alegre;ZZZ-895;moda;1;44,90;enviado;
+10535;1;2026-05-13;Diego Horta;diego.horta.87@example.com;(00) 90000-0087;000.000.087-00;Belo Horizonte;COR-129;esporte;1;R$ 24,90;pago;
+10535;2;13/05/2026;Diego Horta;diego.horta.87@example.com;00900000087;000.000.087-00;Belo Horizonte;MOC-124;moda;1;159.90;pago;
+10536;1;2026-01-12;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;HAL-126;esporte;4;79,90;pago;
+10536;2;12/01/2026;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;;GEL-114;eletro;1;3499,90;pago;
+10537;1;16/10/2026;Diego Duarte;diego.duarte.159@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre;CAN-101;casa;3;R$ 39,90;enviado;
+10537;2;16-10-2026;Diego Duarte;DIEGO.DUARTE.159@Example.COM;(00) 90000-0159;000.000.159-00;Porto Alegre;CAD-133;papelaria;3;29,90;enviado;
+10537;3;16/10/2026;Diego Duarte;ana@@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre;moc-124  ;moda;2;159,90;enviado;
+10538;1;2026-05-24;Marina Nogueira;marina.nogueira.188@example.org;00900000188;000.000.188-00;Fortaleza;MAR-135;papelaria;2;14,90;enviado;
+10287;2;2026-05-18;ELISA FONTES;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;GEL-114;eletro;1;3499.90;enviado;
+10539;1;08-08-2026;Rafael Ortega  ;rafael.ortega.201@example.com;NULL;000.000.201-00;Recife;MOC-124;moda;2;159.90;pago;
+10539;2;08-08-2026;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00;Recife;LUM-102; CASA;1;80.91;pago;
+10380;1;2026-04-23;Nuno Nogueira  ;NUNO.NOGUEIRA.129@Example.COM;(00) 90000-0129;000.000.129-00;Belo Horizonte;VAS-105;casa;1;69,90;enviado;
+10540;1;08/09/2026;Vitor Cardoso;VITOR.CARDOSO.75@Example.COM;(00) 90000-0075;000.000.075-00;Salvador;HAL-126;esporte;2;79.90;enviado;
+10541;1;18/02/2026;Kátia Cardoso;katia.cardoso.205@example.com;(00) 90000-0205;000.000.205-00;Belo Horizonte;FON-109;eletro;2;129.00;pago;
+10286;4;29/07/2026;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;000.000.115-00;Belo Horizonte;LUV-131;esporte;2;49.90;pago;"Cliente pediu ""embalagem de presente"""
+10541;2;2026-02-18;  Kátia Cardoso;ana@@example.com;(00) 90000-0205;000.000.205-00;Belo Horizonte;MOC-124;moda;2;159.90;pago;
+10541;3;2026-02-18;Kátia Cardoso;katia.cardoso.205@example.com;NULL;000.000.205-00;Belo Horizonte;MEI-121;moda;1;R$ 29,90;pago;
+10541;4;18/02/2026;Kátia Cardoso;katia.cardoso.205@example.com;N/A;000.000.205-00;Belo Horizonte;POS-140;papelaria;3;12.90;pago;
+10542;1;2026-02-12;Nuno Lacerda;NUNO.LACERDA.232@Example.ORG;(00) 90000-0232;000.000.232-00;Curitiba; mar-135;Papelaria ;2;14,90;pendente;
+10543;1;05-08-2026;João Almeida;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;;MEI-121;moda;2;29,90;pago;
+10544;1;2026-01-26;Olívia Rangel;OLIVIA.RANGEL.12@Example.ORG;(00) 90000-0012;000.000.012-00;Salvador;CAD-133;papelaria;1;29,90;pendente;
+10544;2;26-01-2026;Olívia Rangel;olivia.rangel.12@example.org;(00) 90000-0012;000.000.012-00;Salvador;FON-109;eletro;1;129.00;pendente;
+10544;3;2026-01-26;Olívia Rangel;olivia.rangel.12@example.org;(00) 90000-0012;000.000.012-00;Salvador;MOC-124;  moda;2;R$ 143,91;pendente;
+10544;4;26/01/2026;Olívia Rangel;olivia.rangel.12@example.org;(00) 90000-0012;000.000.012-00;Salvador;LUV-131; esporte;5;49.90;  Pendente;
+10545;1;30/10/2026;Paulo Junqueira;paulo.junqueira.233@example.com;00900000233;000.000.233-00;Belo Horizonte;HAL-126;esporte;2;79.90;pago;
+10546;1;2026-10-18;LUCAS QUINTELA;lucas.quintela.37@example.com;00900000037;000.000.037-01;Recife;VEN-115;eletro;1;179.90;enviado;
+10546;2;18/10/2026;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;000.000.037-01;Recife;BON-120;moda;1;44,90;enviado;
+10050;2;08/03/2026;NUNO RANGEL;nuno.rangel.218@example.org;(00) 90000-0218;00000021800;Belo Horizonte; boa-125;esporte;1;80.91;Pago ;
+10546;3;18-10-2026;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;000.000.037-01;Recife;BIC-130;esporte;4;1439,91;enviado  ;
+10546;4;18-10-2026;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;000.000.037-01;Recife;LIQ-112;eletro;3;189,90;enviado;
+10547;1;12/11/2026;Vitor Junqueira;vitor.junqueira.76@example.org;(00) 90000-0076;000.000.076-00;Belo Horizonte;LUM-102;casa;2;89,90;pago;
+10548;1;2026-04-03;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;CIN-123;moda;2;69,90;pago  ;
+10548;2;2026-04-03;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;CAF-111;eletro;2;219.90;pago;Presente
+10548;3;03/04/2026;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;VEN-115;eletro;5;161.91;pago;
+10549;1;09-02-2026;Gabriela Fontes;gabriela.fontes.66@example.org;00900000066;00000006600;Curitiba;can-101  ;casa;1;39,90;cancelado;
+10549;2;2026-02-09;Gabriela Fontes;gabriela.fontes.66@example.org;-;00000006600;Curitiba;PRA-139;  Papelaria;2;20,61;cancelado;
+10550;1;06/06/2026;KÁTIA DUARTE;katia.duarte.13@example.com;(00) 90000-0013;000.000.013-00;Salvador;JAQ-118;moda;5;249.90;enviado;
+10551;1;2026-01-17;Bruno Horta;BRUNO.HORTA.11@Example.COM;(00) 90000-0011;000.000.011-00;Curitiba;REL-107;casa;1;74.90;pago;
+10551;2;17-01-2026;Bruno Horta;bruno.horta.11@example.com;00900000011;000.000.011-00;Curitiba;CAR-110;eletro;1;49,00;pago;
+10552;1;25-01-2026;Sofia Rangel;sofia.rangel.209@example.com;(00) 90000-0209;000.000.209-00;Salvador;CAN-101;casa;2;R$ 39,90;enviado;
+10553;1;2026-11-24;Gabriela Lacerda;gabriela.lacerda.16@example.org;(00) 90000-0016;000.000.016-00;Belo Horizonte;  ven-115;eletro;1;179.90;pago;
+10553;2;24/11/2026;Gabriela Lacerda;gabriela.lacerda.16@example.org;(00) 90000-0016;000.000.016-00;Belo Horizonte  ;MOC-124;moda;1;143,91;pago;
+10554;1;2026-11-03;Sofia Junqueira; sofia.junqueira.199@example.com;(00) 90000-0199;00000019900;Fortaleza; liq-112;eletro;1;170.91;enviado;
+10555;1;26-02-2026;paulo lacerda;paulo.lacerda.153@example.com;(00) 90000-0153;000.000.153-00;;LIQ-112;eletro;3;189.90;pago;
+10556;1;18/05/2026;Sofia Cardoso;sofia.cardoso.231@example.com;(00) 90000-0231;000.000.231-00;Salvador;PLA-138;papelaria;1;34,90;pendente;
+10556;2;2026-05-18;Sofia Cardoso;sofia.cardoso.231@example.com;(00) 90000-0231;000.000.231-00;Salvador;POS-140;papelaria;1;12,90;pendente;
+10556;3;18/05/2026;Sofia Cardoso;  sofia.cardoso.231@example.com;(00) 90000-0231;000.000.231-00;Salvador;LUM-102;casa;1;89,90;pendente;
+10557;1;24/10/2026;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;CAM-117;moda;1;59.90;enviado;
+10557;2;2026-10-24;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;PAN-106;Casa  ;3;159,90;Enviado ;
+10557;3;2026-10-24;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00; CURITIBA;PLA-138;papelaria;2;R$ 34,90;enviado;
+10522;4;2026-02-11;Isabela Lacerda;isabela.lacerda.133@example.com;(00) 90000-0133;000.000.133-00;Porto Alegre;CAN-101;casa;2;R$ 39,90;enviado;
+10557;4;2026-10-24;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;BSA-122;moda;2;139.90;enviado;
+10558;1;2026-11-15;Bruno Duarte;BRUNO.DUARTE.158@Example.ORG;(00) 90000-0158;000.000.158-00;Porto Alegre ;CAM-117;moda;5;59,90;pago;
+10558;2;2026-11-15;Bruno Duarte;bruno.duarte.158@example.org;(00) 90000-0158;000.000.158-00;Porto Alegre;GAR-128;esporte;2x;59.90;Pago  ;
+10558;3;15-11-2026;bruno duarte;bruno.duarte.158@example.org;-;000.000.158-00;;ALM-103;casa;1;54.90;pago;
+10558;4;2026-11-15;Bruno Duarte;bruno.duarte.158@example.org;(00) 90000-0158;000.000.158-00;Porto Alegre;CNE-134;papelaria;3;19.90;pago;
+10559;1;2026-03-17;Sofia Moura;sofia.moura.131@example.com;NULL;000.000.131-00;Belo Horizonte;LUM-102;casa;1;89,90; PAGO;
+10560;1;2026-09-25;Diego Barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;Salvador;CAM-117;moda;1;59.90;enviado;
+10561;1;2026-06-15;Rafael Cardoso;rafael.cardoso.240@example.org;(00) 90000-0240;000.000.240-00;Salvador;mon-116 ;eletro;-1;799.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10562;1;20/09/2026;Bruno Quintela;BRUNO.QUINTELA.249@Example.COM;(00) 90000-0249;000.000.249-00;Porto Alegre;POS-140;papelaria;1;12.90;CANCELADO ;
+10563;1;2026-07-31;Hugo Cardoso;hugo.cardoso.146@example.org;(00) 90000-0146;000.000.146-00;Salvador;CIN-123;  moda;1;69.90;enviado;
+10564;1;2026-08-29;Isabela Horta;isabela.horta.105@example.com;(00) 90000-0105;000.000.105-00;Salvador;MON-116;  eletro;2;719,91;pago;
+10565;1;2026-03-17;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;LUV-131;esporte;1;49,90;pago;
+10566;1;12-06-2026;Gabriela Quintela;gabriela.quintela.215@example.com;(00) 90000-0215;000.000.215-00;Curitiba;LUV-131;esporte;3;49.90;pago  ;
+10566;2;2026-06-12;Gabriela Quintela;gabriela.quintela.215@example.com;(00) 90000-0215;000.000.215-00;Curitiba;BIC-130;esporte;1;1599.90;pago;
+10566;3;2026-06-12;Gabriela Quintela;gabriela.quintela.215@example.com;00900000215;000.000.215-00;Curitiba;LIQ-112;eletro;1;189,90;pago;
+10566;4;12-06-2026;Gabriela Quintela;gabriela.quintela.215@example.com;(00) 90000-0215;000.000.215-00;Curitiba;MEI-121;moda;3;26,91;pago;
+10567;1;25-08-2026;Marina Ibarra;marina.ibarra.190@example.org;(00) 90000-0190;000.000.190-00;Porto Alegre;CAF-111;eletro;1;197.91;pago;
+10568;1;2026-07-02;Nuno Cardoso;NUNO.CARDOSO.52@Example.ORG;00900000052;000.000.052-00;Belo Horizonte;CAM-117;moda;5;59,90;enviado;
+10568;2;2026-07-02;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;;TOA-104;casa;1;129.90;enviado;
+10481;4;28/07/2026;ANA SIQUEIRA;ana.siqueira.8@example.org;-;000.000.008-00;Porto Alegre; bsa-122;moda;1;125,91;pago;
+10569;1;15-05-2026;João Barros;JOAO.BARROS.141@Example.COM;(00) 90000-0141;000.000.141-00;Belo Horizonte;PRA-139;papelaria;1;22.90;pago ;
+10569;2;2026-05-15;João Barros  ;joao.barros.141@example.com;N/A;000.000.141-00;Belo Horizonte;PAN-106;casa ;3;159,90;pago;
+10570;1;14-09-2026;  kátia horta;katia.horta.210@example.org;(00) 90000-0210;000.000.210-00;Recife;MAR-135;papelaria  ;1;14,90;pago;
+10571;1;24/06/2026;Rafael Barros;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;LUV-131;esporte;1;44.91;pago;
+10571;2;2026-06-24;RAFAEL BARROS;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;TAP-108;casa;1;299.90;pago;
+10571;3;24-06-2026;Rafael Barros;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte;TAN-127;esporte;3;89.91;pago;Entregar após as 18h
+10572;1;2026-01-07;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;VAS-105;casa;1;69,90;enviado;"Portão azul; tocar o interfone"
+10573;1;13-09-2026;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;Fortaleza;MON-116;eletro;1;799,90;pago;
+10170;2;2026-01-14;Marina Esteves;marina.esteves.73@example.com;(00) 90000-0073;000.000.073-00;Porto Alegre;VAS-105;casa;1;R$ 62,91;pago;
+10573;2;2026-09-13;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;FORTALEZA  ;TAN-127;esporte;1;R$ 99,90;pago;
+10574;1;2026-03-28;Vitor Fontes;vitor.fontes.243@example.com;(00) 90000-0243;000.000.243-00;;JAQ-118;moda  ;1;249,90;pendente;
+10575;1;04/05/2026;Bruno Rangel;bruno.rangel.5@example.com;(00) 90000-0005;000.000.005-00;  Porto Alegre;REL-107;casa;3;74.90;pago;Entregar após as 18h
+10575;2;04/05/2026;Bruno Rangel;;(00) 90000-0005;000.000.005-00;Porto Alegre;VEN-115;eletro;2;179.90;pago;"Portão azul; tocar o interfone"
+10576;1;22-11-2026;Hugo Guedes;hugo.guedes.18@example.org;(00) 90000-0018;000.000.018-00;Salvador;TAP-108;casa;1;299.90;enviado;
+10577;1;2026-09-03;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;00000005200;Belo Horizonte;TAP-108;  casa;1;299.90;pago;
+10577;2;03/09/2026;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;TEN-119;MODA  ;2;199.90; pago;
+10513;2;29/11/2026;CARLA PRADO;carla.prado.223@example.com;(00) 90000-0223;000.000.223-00;recife  ; cad-133;papelaria;3;29,90;enviado;
+10578;1;17/08/2026;João Siqueira;;(00) 90000-0216;000.000.216-00;Belo Horizonte;JAQ-118;moda;3;249.90;pago;
+10579;1;24/06/2026;Marina Junqueira;marina.junqueira.213@example.com;(00) 90000-0213;000.000.213-00;BELO HORIZONTE ;TEN-119;moda;dois;199.90;PAGO  ;
+10579;2;2026-06-24;Marina Junqueira;marina.junqueira.213@example.com;-;000.000.213-00;Belo Horizonte;CNE-134;  Papelaria;3;17,91;pago;
+10580;1;01-08-2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;PAS-137;PAPELARIA  ;2;19,90;pago;
+10581;1;11/09/2026;TIAGO RANGEL;tiago.rangel.47@example.com;(00) 90000-0047;000.000.047-00;Porto Alegre;BOA-125;esporte;1;80.91;pago;
+10373;1;20/11/2026;DIEGO DUARTE;diego.duarte.159@example.com;(00) 90000-0159;000.000.159-00;Porto Alegre; can-101;casa  ;3;39.90;enviado;
+10582;1;05/06/2026;Bruno Guedes;bruno.guedes.171@example.com;(00) 90000-0171;000.000.171-00;Salvador;BON-120;moda;4;44.90;pago;
+10582;2;2026-06-05;Bruno Guedes;bruno.guedes.171@example.com;(00) 90000-0171;000.000.171-00;Salvador;  alm-103;casa;3;49,41;pago;
+10582;3;2026-06-05;Bruno Guedes;ana.example.com;00900000171;000.000.171-00;Salvador;PAN-106;  Casa;1;159,90;pago;
+10583;1;2026-08-16;Elisa Quintela;elisa.quintela.132@example.org;00900000132;000.000.132-00;Fortaleza;FAI-132;esporte;1;39.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10583;2;16/08/2026;Elisa Quintela;;(00) 90000-0132;000.000.132-00;Fortaleza;POS-140;papelaria;2;12,90;pago;
+10584;1;01-11-2026;ISABELA LACERDA;isabela.lacerda.133@example.com;(00) 90000-0133;000.000.133-00;Porto Alegre;CAD-133;papelaria  ;2;29.90;enviado;
+10585;1;03/02/2026;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;VEN-115;eletro;2;179.90;enviado;
+10586;1;14/06/2026;  Marina Siqueira;marina.siqueira.166@example.org;00900000166;000.000.166-00;Belo Horizonte;PRA-139;papelaria;1;R$ 22,90;cancelado;
+10587;1;05/08/2026;Bruno Duarte;BRUNO.DUARTE.158@Example.ORG;(00) 90000-0158;000.000.158-00;Porto Alegre;GAR-128;ESPORTE ;3;R$ 59,90;PENDENTE ;Presente
+10588;1;2026-07-20;Paulo Duarte;;(00) 90000-0064;000.000.064-00;Porto Alegre;LUM-102;casa;2;89,90;pago;
+10588;2;2026-07-20;Paulo Duarte;paulo.duarte.64@example.org;(00) 90000-0064;000.000.064-00;Porto Alegre;FAI-132;Esporte ;2;39,90;pago;"Portão azul; tocar o interfone"
+10589;1;26/07/2026;Vitor Junqueira;vitor.junqueira.76@example.org;(00) 90000-0076;000.000.076-00;Belo Horizonte;CIN-123;moda;3;R$ 69,90; enviado;
+10589;2;2026-07-26;Vitor Junqueira;vitor.junqueira.76@example.org;(00) 90000-0076;000.000.076-00;Belo Horizonte;LUV-131;esporte;3;49.90;enviado;
+10590;1;02/08/2026;Fábio Lacerda;fabio.lacerda.23@example.com;N/A;000.000.023-00;Salvador;PAS-137;papelaria;1;19.90;pago;
+10591;1;07/09/2026;Gabriela Siqueira;gabriela.siqueira.34@example.org;(00) 90000-0034;000.000.034-00;Curitiba;HAL-126;esporte;1;R$ 79,90;pendente;
+10513;1;2026-11-29;Carla Prado;carla.prado.223@example.com;NULL;000.000.223-00;Recife;GAR-128;esporte;5;59.90;enviado;
+10592;1;2026-02-14;Gabriela Nogueira;gabriela.nogueira.121@example.com;(00) 90000-0121;000.000.121-00;Porto Alegre;CAD-133;papelaria;1;29.90;enviado;
+10593;1;2026-11-11;Sofia Junqueira;sofia.junqueira.175@example.com;(00) 90000-0175;000.000.175-00;  CURITIBA;CAD-133;papelaria;1;26.91;pago;
+10594;1;05/08/2026;Fábio Barros;fabio.barros.95@example.com;00900000095;000.000.095-00;Fortaleza;JAQ-118;  moda;3;224.91;pago;
+10595;1;29-07-2026;  Bruno Guedes;bruno.guedes.62@example.org;(00) 90000-0062;000.000.062-00;Salvador;FAI-132;esporte;1;39.90;pago;
+10595;2;2026-07-29;Bruno Guedes; bruno.guedes.62@example.org;;000.000.062-00;Salvador;HAL-126;esporte;1;R$ 79,90;pago;
+10595;3;2026-07-29;Bruno Guedes;bruno.guedes.62@example.org;(00) 90000-0062;000.000.062-00;Salvador;PAS-137;papelaria;4;R$ 19,90;pago;
+10596;1;2026-11-19;Diego Horta;diego.horta.67@example.com;00900000067;000.000.067-00;Curitiba;REL-107;casa;2;67,41;pendente;Presente
+10596;2;19/11/2026; Diego Horta;diego.horta.67@example.com;00900000067;000.000.067-00;Curitiba;TEN-119;moda;2;199,90;pendente;"Portão azul; tocar o interfone"
+10596;3;19/11/2026;Diego Horta ;diego.horta.67@example.com;(00) 90000-0067;000.000.067-00;Curitiba;LIQ-112;eletro;1;170.91;pendente;
+10596;4;2026-11-19;Diego Horta;diego.horta.67@example.com;NULL;000.000.067-00;Curitiba;CAR-110;eletro;1;49,00;pendente;
+10597;1;2026-01-14;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;MON-116;eletro;1;799,90;cancelado;
+10598;1;26/02/2026;Sofia Fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;PLA-138;papelaria;2;34,90;PENDENTE  ;
+10598;2;26/02/2026;sofia fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;ZZZ-111;papelaria;4;29,90;  Pendente;
+10598;3;26-02-2026;Sofia Fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;POS-140;papelaria;1;12,90;pendente;
+10598;4;2026-02-26;Sofia Fontes;sofia.fontes.35@example.com;(00) 90000-0035;000.000.035-00;Recife;CAR-110;eletro;1;49,00;pendente;
+10599;1;;Fábio Barros;fabio.barros.95@example.com;-;00000009500;Fortaleza;TOA-104;casa;1;R$ 129,90;enviado;
+10599;2;13/08/2026;Fábio Barros;fabio.barros.95@example.com;(00) 90000-0095;00000009500;Fortaleza;LUM-102;casa  ;2;89.90;enviado;
+10599;3;2026-08-13;Fábio Barros;fabio.barros.95@example.com;(00) 90000-0095;000.000.095-00;Fortaleza;COR-129; esporte;1;24,90;enviado;"Entregar no portão
+Ligar antes de chegar"
+10599;4;2026-08-13;Fábio Barros;fabio.barros.95@example.com;N/A;000.000.095-00;Fortaleza;PLA-138;papelaria;1;34.90;enviado;
+10600;1;2026-07-31;Hugo Lacerda;ana@@example.com;(00) 90000-0084;000.000.084-00;;tan-127 ;esporte;5;99,90;pago;
+10600;2;2026-07-31;Hugo Lacerda;hugo.lacerda.84@example.org;(00) 90000-0084;000.000.084-00;Belo Horizonte;TOA-104;casa;3;129.90; pago;"Cliente pediu ""embalagem de presente"""
+10601;1;2026-03-22;Tiago Cardoso;tiago.cardoso.42@example.org;(00) 90000-0042;000.000.042-00;Porto Alegre;FAI-132;esporte;2;39,90;pago;
+10601;2;22/03/2026;Tiago Cardoso;tiago.cardoso.42@example.org;(00) 90000-0042;000.000.042-00;Porto Alegre;TAP-108;casa;1;299.90;  PAGO;
+10601;3;2026-03-22;Tiago Cardoso;tiago.cardoso.42@example.org;(00) 90000-0042;000.000.042-00;Porto Alegre;LUM-102; Casa;2;89,90;pago;
+10602;1;2026-10-08;João Almeida;  joao.almeida.30@example.org;(00) 90000-0030;000.000.030-00;Fortaleza;NOT-113;ELETRO  ;4;2899,00;pendente;
+10603;1;17/09/2026;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife;HAL-126;esporte;1;79.90;pendente;
+10603;2;17/09/2026;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;00000002700;Recife;MOC-124;moda;2;143,91;pendente;
+10603;3;17/09/2026;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife; gar-128;esporte;3;59,90;pendente;
+10603;4;2026-09-17;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife; car-110;ELETRO ;3;R$ 49,00;pendente;
+10604;1;2026-03-30;  Olívia Nogueira;olivia.nogueira.113@example.com;(00) 90000-0113;000.000.113-00;;BSA-122;moda;1;139.90;pago;
+10604;2;2026-03-30;Olívia Nogueira;olivia.nogueira.113@example.com;(00) 90000-0113;00000011300;Curitiba;TAN-127;esporte;4;99,90;pago;
+10604;3;30/03/2026;Olívia Nogueira;olivia.nogueira.113@example.com;00900000113;000.000.113-00; Curitiba;MEI-121;moda ;1;29,90;pago;
+10604;4;2026-03-30;Olívia Nogueira;olivia.nogueira.113@example.com;(00) 90000-0113;000.000.113-00;  CURITIBA;CAD-133;papelaria;2;29,90;pago;
+10605;1;2026-09-18;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre;CIN-123;moda;3;69,90;pago;
+10605;2;2026-09-18;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;Porto Alegre ;BSA-122;moda;1;139.90;pago;
+10605;3;18/09/2026;Ana Siqueira;ana.siqueira.193@example.com;(00) 90000-0193;000.000.193-00;;CAM-117;moda;1;59.90;pago;
+10606;1;2026-05-07;Isabela Ibarra;isabela.ibarra.115@example.com;(00) 90000-0115;000.000.115-00;Belo Horizonte;PLA-138;papelaria;1;31,41;  Cancelado;
+10606;2;07-05-2026;Isabela Ibarra;ISABELA.IBARRA.115@Example.COM;-;000.000.115-00;Belo Horizonte;CAR-110;eletro;3;49,00;cancelado;"Portão azul; tocar o interfone"
+10607;1;2026-08-29;Olívia Rangel;olivia.rangel.12@example.org;(00) 90000-0012;000.000.012-00;Salvador;BSA-122;MODA ;5;139,90;enviado;
+10607;2;2026-08-29;Olívia Rangel;olivia.rangel.12@example.org;(00) 90000-0012;000.000.012-00;Salvador;COR-129;esporte;5;24,90;enviado;
+10607;3;2026-08-29;Olívia Rangel;olivia.rangel.12@example.org;00900000012;000.000.012-00;Salvador;FON-109;eletro;2;R$ 129,00;enviado;
+10608;1;2026-08-11;Kátia Lacerda;katia.lacerda.102@example.org;00900000102;000.000.102-00;Curitiba;TST-647; papelaria;1;12,90;enviado;
+10609;1;2026-10-07;Kátia Prado;katia.prado.128@example.org;(00) 90000-0128;000.000.128-00;Porto Alegre;CAM-117;moda;1;59.90;pago;
+10610;1;2026-06-07;Fábio Moura;fabio.moura.9@example.com;(00) 90000-0009;00000000900;belo horizonte  ;  vas-105;casa;1;R$ 69,90;cancelado;
+10573;2;2026-09-13;Tiago Nogueira;tiago.nogueira.202@example.org;(00) 90000-0202;000.000.202-00;FORTALEZA  ;TAN-127;esporte;1;R$ 99,90;pago;
+10611;1;13-02-2026;Elisa Ibarra;elisa.ibarra.234@example.org;(00) 90000-0234;000.000.234-00;Recife;CNE-134;papelaria;2;17.91;pago;
+10612;1;2026-11-07;Kátia Barros;katia.barros.106@example.org;(00) 90000-0106;000.000.106-00;Salvador;GEL-114;eletro;2;R$ 3.499,90;pago;
+10613;1;11/04/2026;Isabela Barros;isabela.barros.221@example.com;(00) 90000-0221;000.000.221-00;Porto Alegre;MOC-124;moda;2;159.90;pago;Entregar após as 18h
+10614;1;2026-01-03;Sofia Fontes;SOFIA.FONTES.35@Example.COM;(00) 90000-0035;000.000.035-00;Recife;JAQ-118;moda;5;224.91;enviado;
+10614;2;03/01/2026;Sofia Fontes;sofia.fontes.35@example.com;;000.000.035-00;Recife;NOT-113;eletro;1;2899.00;enviado;
+10615;1;09/02/2026;Diego Rangel;diego.rangel.4@example.org;;000.000.004-00;Belo Horizonte;CAM-117;moda;-3;53,91;pago;
+10616;1;02-10-2026;Gabriela Guedes;gabriela.guedes.33@example.com;(00) 90000-0033;000.000.033-00;Fortaleza;TAP-108;casa;1;299.90;pago;
+10617;1;16-09-2026;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;BON-120;moda;1;44.90;pago;
+10617;2;16/09/2026;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;VAS-105;casa;2;69.90;pago;
+10617;3;16/09/2026;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;  pas-137;papelaria;1;19,90;pago;
+10618;1;07/03/2026;Sofia Junqueira;sofia.junqueira.199@example.com;(00) 90000-0199;000.000.199-00;Fortaleza;NOT-113;eletro;1;N/D; Enviado;
+10619;1;21-07-2026;Nuno Almeida ;nuno.almeida.27@example.com;;000.000.027-00;Recife;BOA-125;esporte ;1;89,90;enviado;
+10619;2;2026-07-21;Nuno Almeida;nuno.almeida.27@example.com;(00) 90000-0027;00000002700;Recife;TOA-104;casa;2;129,90;enviado;
+10620;1;26/06/2026;Vitor Cardoso;vitor.cardoso.142@example.org;(00) 90000-0142;000.000.142-00;Belo Horizonte;MAR-135;papelaria;1;13.41;enviado;
+10620;2;31/02/2026;Vitor Cardoso;vitor.cardoso.142@example.org;00900000142;000.000.142-00;Belo Horizonte;CAR-110;eletro;1;49.00;enviado;
+10621;1;2026-09-18;Olívia Junqueira;olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;GEL-114;eletro;1;3499.90;cancelado;
+10442;2;12-07-2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;BOA-125;esporte;3;89.90;pago;
+10621;2;18/09/2026;Olívia Junqueira;olivia.junqueira.134@example.org;N/A;000.000.134-00;Salvador;ALM-103;casa;1;49,41;cancelado;
+10621;3;18/09/2026;Olívia Junqueira;olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;TAP-108;casa;1;299,90; Cancelado;
+10621;4;2026-09-18;Olívia Junqueira;olivia.junqueira.134@example.org;(00) 90000-0134;000.000.134-00;Salvador;CAF-111;eletro;1;R$ 219,90;cancelado;Presente
+10622;1;08-07-2026;Ana Lacerda;ana.lacerda.104@example.org;(00) 90000-0104;000.000.104-00;Porto Alegre;TAP-108; Casa;1;299,90;pago;"Entregar no portão
+Ligar antes de chegar"
+10622;2;08/07/2026;Ana Lacerda;ana.lacerda.104@example.org;;000.000.104-00;Porto Alegre;GEL-114;eletro;1;3499.90;pago;
+10622;3;2026-07-08;Ana Lacerda;ana.lacerda.104@example.org;(00) 90000-0104;000.000.104-00;Porto Alegre;pan-106 ;casa;4;159.90;pago;
+10622;4;08/07/2026;ana lacerda;ana.lacerda.104@example.org;(00) 90000-0104;000.000.104-00;Porto Alegre; jaq-118;moda;1;249,90;pago;
+10501;3;2026-07-27;Sofia Almeida;sofia.almeida.123@example.com;(00) 90000-0123;000.000.123-00;Porto Alegre;COR-129;esporte;4;R$ 24,90;enviado;
+10623;1;22/07/2026;Kátia Quintela;katia.quintela.182@example.org;(00) 90000-0182;000.000.182-00;Recife;COR-129;esporte;5;24,90;enviado;
+10553;2;24/11/2026;Gabriela Lacerda;gabriela.lacerda.16@example.org;(00) 90000-0016;000.000.016-00;Belo Horizonte  ;MOC-124;moda;1;143,91;pago;
+10623;2;2026-07-22;Kátia Quintela;katia.quintela.182@example.org;(00) 90000-0182;000.000.182-00;Recife;CIN-123;moda;1;62,91;enviado;
+10624;1;2026-10-20;Bruno Guedes;bruno.guedes.22@example.org;(00) 90000-0022;000.000.022-00;Recife;CAF-111;eletro;2;219,90;  pago;
+10625;1;14-01-2026;Bruno Duarte;bruno.duarte.208@example.org;00900000208;000.000.208-00;Fortaleza;CAR-110;eletro;1;49.00;cancelado;
+10548;1;2026-04-03;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;CIN-123;moda;2;69,90;pago  ;
+10625;2;2026-01-14;Bruno Duarte;bruno.duarte.208@example.org;(00) 90000-0208;000.000.208-00;fortaleza ;CAN-101;casa;1;39,90;cancelado;
+10625;3;14/01/2026;Bruno Duarte;bruno.duarte.208@example.org;(00) 90000-0208;000.000.208-00;Fortaleza;PAN-106;casa;1;143,91;cancelado;
+10626;1;2026-01-26;Carla Fontes;carla.fontes.93@example.com;;000.000.093-01;Fortaleza;TAP-108;casa;2;299.90;enviado;"Portão azul; tocar o interfone"
+10627;1;2026-05-03;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00; BELO HORIZONTE;ALM-103;casa;2;49,41;pago;
+10627;2;03/05/2026;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;BON-120;MODA  ;2;44,90;pago;
+10627;3;2026-05-03;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;00000002900;Belo Horizonte;CAN-101;casa;2;39,90;pago;
+10440;2;08-03-2026;VITOR NOGUEIRA;VITOR.NOGUEIRA.247@Example.COM;(00) 90000-0247;00000024700;Porto Alegre; cor-129;esporte;1;24,90;pago;
+10131;1;2026-09-15;João Moura;joao.moura.83@example.com;(00) 90000-0083;000.000.083-00;Fortaleza;MON-116;eletro;1;799.90;pago;
+10627;4;2026-05-03;Bruno Lacerda  ;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;FAI-132;  ESPORTE;2;39,90;pago;
+10628;1;2026-08-11;Diego Ibarra;diego.ibarra.85@example.com ;(00) 90000-0085;000.000.085-00;Fortaleza;fai-132  ;esporte;1;R$ 39,90;pago;
+10628;2;2026-08-11;Diego Ibarra;diego.ibarra.85@example.com;(00) 90000-0085;000.000.085-00;Fortaleza;GAR-128;esporte;3;53,91;  Pago;
+10629;1;23-04-2026;Sofia Ibarra;sofia.ibarra.96@example.org;(00) 90000-0096;000.000.096-00;Belo Horizonte;VAS-105;casa;2;62,91;pago;
+10630;1;01/02/2026;Marina Ortega;marina.ortega.156@example.org;NULL;000.000.156-00;Recife;BSA-122;moda;1;139.90;pago;
+10630;2;2026-02-01;Marina Ortega;marina.ortega.156@example.org;(00) 90000-0156;000.000.156-00;Recife;CIN-123;moda;5;69.90; pago;
+10630;3;2026-02-01;Marina Ortega;marina.ortega.156@example.org;00900000156;000.000.156-00;Recife;CAD-133;papelaria;1;29.90;pago;
+10631;1;2026-05-17;Kátia Ortega;katia.ortega.53@example.com;(00) 90000-0053;000.000.053-00;Fortaleza;NOT-113;eletro;1;2.899,00;pago;
+10632;1;30/04/2026;Carla Ortega;carla.ortega.71@example.com ;(00) 90000-0071;000.000.071-00;Curitiba;ALM-103;casa;3;54.90;pago;
+10632;2;30/04/2026;Carla Ortega;carla.ortega.71@example.com;(00) 90000-0071;000.000.071-00;Curitiba;COR-129;esporte;3;22,41;pago;
+10633;1;23-10-2026;Sofia Cardoso;sofia.cardoso.231@example.com;(00) 90000-0231;000.000.231-00;Salvador;PAS-137;papelaria;2;17.91;pago;
+10634;1;05-06-2026;João Almeida;joao.almeida.69@example.com;00900000069;000.000.069-00;Recife; mar-135;papelaria;1;14.90;enviado;
+10376;2;2026-10-21;João Barros;joao.barros.141@example.com;(00) 90000-0141;000.000.141-00;Belo Horizonte;MOC-124;moda;1;R$ 143,91;pendente;
+10634;2;2026-06-05;João Almeida;joao.almeida.69@example.com;(00) 90000-0069;000.000.069-00;Recife;CNE-134;papelaria;1;19.90;enviado;
+10125;1;2026-01-09;Rafael Guedes;rafael.guedes.164@example.org;(00) 90000-0164;000.000.164-00;;LUM-102;casa ;1;89.90;enviado;
+10635;1;2026-06-25;Rafael Cardoso;rafael.cardoso.179@example.com;00900000179;000.000.179-00;Recife;NOT-113;eletro;2;2899,00;  ENVIADO;
+10635;2;2026-06-25;Rafael Cardoso  ;RAFAEL.CARDOSO.179@Example.COM;(00) 90000-0179;000.000.179-00;Recife;LUV-131;esporte;2;44,91;  Enviado;
+10636;1;2026-05-03;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;ALM-103;casa;1;54,90;enviado;
+10636;2;03/05/2026;Marina Barros;marina.barros.43@example.com;(00) 90000-0043;000.000.043-00;Belo Horizonte;BIC-130;esporte;1;1599.90;enviado;"Cliente pediu ""embalagem de presente"""
+10636;3;03/05/2026;Marina Barros;marina.barros.43@example.com;-;000.000.043-00;Belo Horizonte;GEL-114;eletro;2;3499,90;enviado;
+10636;4;03-05-2026;Marina Barros;MARINA.BARROS.43@Example.COM;00900000043;000.000.043-00;;vas-105 ;casa;1;62,91;enviado;"Portão azul; tocar o interfone"
+10637;1;25/03/2026;Gabriela Fontes;gabriela.fontes.66@example.org;(00) 90000-0066;000.000.066-00;Curitiba;PAN-106;casa;1;159,90;pago;
+10637;2;25/03/2026;Gabriela Fontes;gabriela.fontes.66@example.org;(00) 90000-0066;000.000.066-00;Curitiba;VAS-105;casa;2;69.90;Pago  ;
+10637;3;25/03/2026;Gabriela Fontes;gabriela.fontes.66@example.org;(00) 90000-0066;00000006600;Curitiba;CAR-110;eletro;1;49,00;pago;
+10638;1;2026-09-21;Bruno Lacerda;bruno.lacerda.29@example.com;(00) 90000-0029;000.000.029-00;Belo Horizonte;GAR-128;esporte;2;59.90; ENVIADO;
+10638;2;21-09-2026;Bruno Lacerda;bruno.lacerda.29@example.com;;000.000.029-00;Belo Horizonte;VEN-115;eletro  ;2;R$ 179,90;enviado;
+10639;1;2026-02-18;Bruno Quintela;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador;MAR-135;papelaria;1;13.41;pago;
+10639;2;18/02/2026;Bruno Quintela;bruno.quintela.6@example.org;(00) 90000-0006;000.000.006-00;Salvador;FON-109;eletro;1;129.00;pago;
+10243;2;2026-05-26;Tiago Rangel;tiago.rangel.47@example.com;(00) 90000-0047;000.000.047-00;Porto Alegre;MEI-121;moda;1;26.91;pago;
+10640;1;23/09/2026;Elisa Fontes;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;PRA-139;papelaria;;22.90;pago;
+10641;1;04/09/2026;Hugo Moura;hugo.moura.89@example.com;(00) 90000-0089;000.000.089-00;Fortaleza;MON-116;eletro;1;799,90;enviado;
+10642;1;2026-11-05;Paulo Duarte;paulo.duarte.64@example.org;(00) 90000-0064;000.000.064-00;Porto Alegre;not-113  ;eletro;2;R$ 2.609,10;pago;"Entregar no portão
+Ligar antes de chegar"
+10643;1;2026-10-07;Marina Esteves;marina.esteves.200@example.org;(00) 90000-0200;000.000.200-00;Recife;BON-120;moda;4;R$ 44,90;pago;
+10607;3;2026-08-29;Olívia Rangel;olivia.rangel.12@example.org;00900000012;000.000.012-00;Salvador;FON-109;eletro;3;R$ 129,00;enviado;
+10643;2;2026-10-07;Marina Esteves ;;(00) 90000-0200;000.000.200-00;Recife;BOA-125;esporte;1;R$ 89,90;pago;
+10644;1;2026-02-26;Isabela Ortega;isabela.ortega.212@example.org;(00) 90000-0212;000.000.212-00;Salvador;ALM-103;casa;1;54.90;cancelado;
+10645;1;27/05/2026;Isabela Prado ;ISABELA.PRADO.203@Example.COM;(00) 90000-0203;000.000.203-00;Belo Horizonte;PAN-106;casa;1;159,90;pago;"Portão azul; tocar o interfone"
+10645;2;2026-05-27;Isabela Prado;isabela.prado.203@example.com;(00) 90000-0203;000.000.203-00;Belo Horizonte;PLA-138;papelaria;3;34.90;pago;"Entregar no portão
+Ligar antes de chegar"
+10645;3;2026-05-27;Isabela Prado;isabela.prado.203@example.com;(00) 90000-0203;000.000.203-00;Belo Horizonte;MAR-135;papelaria;1;13,41;pago;
+10646;1;20/11/2026;Vitor Almeida;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza;HAL-126;  Esporte;1;79,90;cancelado;
+10647;1;08/05/2026;Gabriela Nogueira;gabriela.nogueira.121@example.com;(00) 90000-0121;000.000.121-00;porto alegre  ;XYZ-848;moda;4;29,90;pago;
+10646;1;20-11-2026;VITOR ALMEIDA;vitor.almeida.228@example.org;(00) 90000-0228;000.000.228-00;Fortaleza; hal-126;  Esporte;1;79.90;cancelado;
+10648;1;15/01/2026;João Moura;joao.moura.83@example.com;(00) 90000-0083;000.000.083-00;Fortaleza;CAN-101;casa;2;39.90;pago;"Cliente pediu ""embalagem de presente"""
+10649;1;2026-02-10;João Fontes;joao.fontes.220@example.org;(00) 90000-0220;000.000.220-00;Salvador;MAR-135;papelaria;4;14.90;enviado;
+10649;2;2026-02-10;João Fontes;joao.fontes.220@example.org;(00) 90000-0220;000.000.220-00;Salvador;PRA-139;papelaria;1;22.90;enviado;
+10649;3;2026-02-10;João Fontes;joao.fontes.220@example.org;NULL;000.000.220-00;Salvador;CAD-133;papelaria;1;29,90;enviado;
+10650;1;2027-06-22;Fábio Junqueira;FABIO.JUNQUEIRA.117@Example.COM;(00) 90000-0117;000.000.117-00;Porto Alegre;LIQ-112;eletro;2;189.90;pago;
+10650;2;2026-11-13;Fábio Junqueira;fabio.junqueira.117@example.com;(00) 90000-0117;000.000.117-00;  PORTO ALEGRE;FAI-132;esporte;2;39,90;pago;
+10650;3;2026-11-13;Fábio Junqueira;fabio.junqueira.117@example.com;(00) 90000-0117;000.000.117-00;Porto Alegre;MON-116;eletro;1;799,90;pago;
+10651;1;2026-04-09;Marina Junqueira;marina.junqueira.204@example.org;;000.000.204-00;Porto Alegre;CAF-111;eletro;1;219.90;enviado;
+10651;2;2026-04-09;Marina Junqueira;marina.junqueira.204@example.org;00900000204;000.000.204-00;Porto Alegre;POS-140;papelaria;1;12.90;enviado;
+10651;3;09-04-2026;Marina Junqueira;marina.junqueira.204@example.org;(00) 90000-0204;000.000.204-00;Porto Alegre;GEL-114;eletro;4;3.499,90;enviado;
+10652;1;17/11/2026;Kátia Cardoso;katia.cardoso.205@example.com;(00) 90000-0205;000.000.205-00;Belo Horizonte;VEN-115;eletro;3;179,90;Pago ;"Portão azul; tocar o interfone"
+10652;2;17/11/2026;Kátia Cardoso;katia.cardoso.205@example.com;(00) 90000-0205;000.000.205-00;Belo Horizonte;MON-116;eletro;1;R$ 799,90;pago;
+10652;3;2026-11-17;Kátia Cardoso;katia.cardoso.205@example.com;00900000205;000.000.205-00;Belo Horizonte;AGE-136;  Papelaria;5;R$ 44,90;pago;
+10652;4;17-11-2026;Kátia Cardoso;katia.cardoso.205@example.com;(00) 90000-0205;000.000.205-00;BELO HORIZONTE  ;pla-138  ;papelaria;3;31.41;pago;
+10653;1;27-02-2026; JOÃO SIQUEIRA;joao.siqueira.216@example.org;(00) 90000-0216;000.000.216-00;Belo Horizonte;CAF-111;eletro; ;219.90;pago;
+10653;2;27/02/2026;João Siqueira;joao.siqueira.216@example.org;(00) 90000-0216;000.000.216-00;Belo Horizonte;MAR-135;papelaria;4;14,90;pago;
+10654;1;2026-07-29;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;00000011801;Fortaleza;GAR-128;esporte;4;59.90;pago;
+10486;1;2026-03-26;Vitor Siqueira;vitor.siqueira.107@example.com;(00) 90000-0107;000.000.107-00;Fortaleza;CAF-111;eletro;4;219.90;pago;
+10655;1;2026-03-24;Nuno Cardoso;nuno.cardoso.52@example.org;(00) 90000-0052;000.000.052-00;Belo Horizonte;CNE-134;papelaria;3;19.90;pago;
+10656;1;13/02/2026;Diego Barros;diego.barros.2@example.org;(00) 90000-0002;000.000.002-00;;CAF-111;eletro;4;219.90;pago;
+10657;1;07-07-2026;Lucas Junqueira;lucas.junqueira.50@example.org;(00) 90000-0050;000.000.050-00;Salvador;REL-107;casa;1;74,90;PAGO  
+10657;2;07/07/2026;LUCAS JUNQUEIRA;lucas.junqueira.50@example.org;00900000050;000.000.050-00;Salvador;FAI-132; Esporte;2;-35,91;pago;
+10515;1;2026-09-12;Diego Prado;DIEGO.PRADO.191@Example.COM;(00) 90000-0191;000.000.191-01;Porto Alegre;CAM-117;moda;4;59,90;enviado;
+10657;3;07/07/2026;LUCAS JUNQUEIRA;lucas.junqueira.50@example.org;(00) 90000-0050;000.000.050-00;Salvador;BOA-125;esporte;2;89,90;Pago 
+10657;4;2026-07-07;Lucas Junqueira;lucas.junqueira.50@example.org;(00) 90000-0050;000.000.050-00;Salvador;TOA-104;casa;1;129,90;  PAGO;
+10658;1;2026-10-20;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00;Recife;PLA-138;papelaria;1;34.90;enviado;
+10658;2;20-10-2026;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00;Recife;CIN-123;moda;1;69.90;enviado;
+10659;1;2026-07-11;Vitor Lacerda;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00;Salvador;PAN-106;casa;1;159.90;pendente ;
+10603;3;17-09-2026;NUNO ALMEIDA;nuno.almeida.27@example.com;(00) 90000-0027;000.000.027-00;Recife; gar-128;esporte;3;59.90;pendente;
+10659;2;11-07-2026;Vitor Lacerda;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00;Salvador;TEN-119;moda;1;R$ 199,90;pendente;
+10660;1;23/01/2026;Ana Prado;ana.prado.56@example.org;(00) 90000-0056;000.000.056-00;Recife;CNE-134;PAPELARIA ;1;17.91;pendente ;
+10660;2;23/01/2026;Ana Prado;ANA.PRADO.56@Example.ORG;(00) 90000-0056;000.000.056-00;Recife;ZZZ-518;papelaria;1;29.90;pendente;
+10661;1;09/04/2026;Vitor Cardoso;vitor.cardoso.75@example.com;(00) 90000-0075;000.000.075-00;;PLA-138;papelaria;3;34.90;pago;
+10661;2;2026-04-09;Vitor Cardoso;vitor.cardoso.75@example.com;(00) 90000-0075;00000007500;Salvador;VAS-105;casa;1;69.90;pago;
+10661;3;09/04/2026;Vitor Cardoso;;(00) 90000-0075;000.000.075-00;Salvador;PAS-137;papelaria;5;19.90;pago;
+10662;1;2026-01-14;Vitor Nogueira  ;vitor.nogueira.247@example.com;(00) 90000-0247;000.000.247-00;Porto Alegre;MON-116;eletro;1;799,90;pago;
+10662;2;14-01-2026;Vitor Nogueira;vitor.nogueira.247@example.com;(00) 90000-0247;00000024700;;HAL-126;esporte;1;79.90;pago;
+10433;1;16/10/2026;ELISA JUNQUEIRA;elisa.junqueira.174@example.org;(00) 90000-0174;00000017401;Curitiba; luv-131;esporte;1;44.91;cancelado;
+10663;1;2026-05-22;bruno rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife;NOT-113;eletro;3;2899,00;pago;
+10664;1;2026-11-17;Elisa Fontes;elisa.fontes.162@example.org;(00) 90000-0162;000.000.162-00; Fortaleza;GAR-128;esporte;5;59.90;pago;
+10664;2;2026-11-17;Elisa Fontes;elisa.fontes.162@example.org;(00) 90000-0162;000.000.162-00;Fortaleza;CAD-133;papelaria;-3;26.91;pago;
+10664;3;17-11-2026;Elisa Fontes;elisa.fontes.162@example.org;;000.000.162-00;Fortaleza;FAI-132;esporte;1;39.90;pago;
+10665;1;2026-08-24;Sofia Duarte;;(00) 90000-0082;000.000.082-00;Porto Alegre;CAN-101;casa;4;39,90;Enviado  ;
+10666;1;31/02/2026;Vitor Almeida;;(00) 90000-0145;000.000.145-00;Salvador;NOT-113;eletro;1;2899.00;pago;
+10667;1;2026-06-24;Gabriela Nogueira;gabriela.nogueira.121@example.com;00900000121;000.000.121-00;;TOA-104;casa;1;116,91;  ENVIADO;
+10668;1;2026-10-27;  Marina Nogueira;marina.nogueira.188@example.org;(00) 90000-0188;000.000.188-00;Fortaleza;  pla-138;papelaria;2;R$ 34,90;pago;
+10444;1;03-02-2026;Marina Ortega;;(00) 90000-0156;000.000.156-00;  recife;TAN-127;esporte;2;99,90;enviado;
+10669;1;2026-10-02;Isabela Ibarra;isabela.ibarra.122@example.org;(00) 90000-0122;000.000.122-00;Salvador;gar-128  ;esporte  ;4;59.90;pendente;
+10670;1;27/05/2026;Marina Ibarra;marina.ibarra.190@example.org;(00) 90000-0190;000.000.190-00;;AGE-136;papelaria;1;40,41;enviado;
+10347;2;12/10/2026;ISABELA ESTEVES;isabela.esteves.168@example.org;(00) 90000-0168;000.000.168-00;Fortaleza; fon-109;eletro;1;116,10;pago;
+10671;1;25-08-2026;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00;Recife;CAD-133;papelaria;3;26,91;pago;
+10671;2;25/08/2026;Rafael Ortega;rafael.ortega.201@example.com;(00) 90000-0201;000.000.201-00; recife;COR-129;esporte;-1;24,90;pago;
+10672;1;2026-09-04;Nuno Rangel;nuno.rangel.189@example.com;-;000.000.189-00;Belo Horizonte;PLA-138;papelaria;2;34,90;pago;
+10672;2;04-09-2026;Nuno Rangel;nuno.rangel.189@example.com;00900000189;000.000.189-00;Belo Horizonte;LUM-102;casa;3;89,90;pago;
+10672;3;2026-09-04;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;CAD-133;papelaria;2;29,90;pago;"Entregar no portão
+Ligar antes de chegar"
+10673;1;23-08-2026;Marina Ortega;;(00) 90000-0156;000.000.156-00;Recife;TAP-108;casa;3;R$ 299,90;pago;
+10674;1;09/05/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;GEL-114;ELETRO  ;1;3.499,90;pago;
+10675;1;2026-04-01;Lucas Quintela ;lucas.quintela.177@example.com;(00) 90000-0177;00000017700;;LUM-102; CASA;1;89,90;pago;
+10675;2;2026-04-01;Lucas Quintela;lucas.quintela.177@example.com;(00) 90000-0177;00000017700;Fortaleza;HAL-126;esporte;5;79.90;pago;
+10557;2;2026-10-24;Elisa Rangel;elisa.rangel.49@example.com;(00) 90000-0049;000.000.049-00;Curitiba;PAN-106;Casa  ;3;159,90;Enviado ;
+10676;1;26/01/2026;Paulo Quintela;paulo.quintela.155@example.com;(00) 90000-0155;000.000.155-00;Porto Alegre;CAN-101;casa;2;39.90;pago;
+10676;2;26/01/2026;  Paulo Quintela;paulo.quintela.155@example.com;00900000155;000.000.155-00;Porto Alegre;MON-116;eletro;1;799,90;pago;
+10677;1;2026-04-19;Rafael Prado;rafael.prado.70@example.org;00900000070;00000007000;  FORTALEZA;BSA-122;moda;1;139,90;pago;
+10678;1;18/04/2026;Nuno Rangel;nuno.rangel.189@example.com;(00) 90000-0189;000.000.189-00;Belo Horizonte;HAL-126;esporte;3;R$ 79,90;pago;
+10679;1;2026-06-10;tiago moura;tiago.moura.245@example.com;(00) 90000-0245;000.000.245-00;Salvador;ALM-103;casa;1;54,90;pago;
+10680;1;2026-05-13;Bruno Rangel;bruno.rangel.112@example.org;(00) 90000-0112;000.000.112-00;Recife;AGE-136;papelaria;2;40.41;pago;
+10680;2;13/05/2026;Bruno Rangel;bruno.rangel.112@example.org;;000.000.112-00;Recife;BON-120; Moda;1;44.90;pago;
+10681;1;2026-07-27;João Fontes;joao.fontes.38@example.org;-;000.000.038-00;Belo Horizonte;CAF-111;eletro;1;219,90;enviado;
+10682;1;03/09/2026;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;000.000.125-00;Salvador;POS-140;papelaria;1;12,90;enviado;
+10683;1;14/10/2026;Bruno Rangel;;(00) 90000-0005;000.000.005-00;Porto Alegre;BOA-125;esporte;1;89,90;pago;
+10571;1;24-06-2026;RAFAEL BARROS;rafael.barros.246@example.org;(00) 90000-0246;000.000.246-00;Belo Horizonte; luv-131;esporte;1;44,91;pago;
+10683;2;14-10-2026;Bruno Rangel;bruno.rangel.5@example.com;(00) 90000-0005;000.000.005-00;Porto Alegre;REL-107;casa;2;67,41;pago;
+10684;1;2026-03-02; sofia duarte;sofia.duarte.110@example.org;00900000110;000.000.110-00;Salvador;CAF-111;eletro;1;219.90;pago;
+10685;1;2026-05-31;PAULO NOGUEIRA;paulo.nogueira.192@example.org;(00) 90000-0192;000.000.192-00;Belo Horizonte;PAS-137;papelaria;1;19.90;enviado;
+10686;1;2026-04-10;Carla Horta;carla.horta.88@example.org;(00) 90000-0088;000.000.088-00;Fortaleza;TAN-127;esporte;1;99,90;pago;
+10687;1;2026-06-24;Carla Fontes;carla.fontes.186@example.org;-;000.000.186-00;Fortaleza;VEN-115;eletro;1;179.90;pago;
+10687;2;2026-06-24;Carla Fontes;carla.fontes.186@example.org;-;00000018600;Fortaleza;ALM-103;casa;3;R$ 54,90;pago;
+10687;3;2026-06-24;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;NOT-113;eletro;3;2609.10;pago;
+10687;4;24/06/2026;Carla Fontes;carla.fontes.186@example.org;NULL;000.000.186-00;Fortaleza;pra-139  ;papelaria;3;22.90;pago;
+10688;1;2026-08-28;ELISA FONTES;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;REL-107;casa;1;74.90;pago;
+10688;2;2026-08-28;ELISA FONTES;elisa.fontes.244@example.org;(00) 90000-0244;000.000.244-00;Salvador;CIN-123;moda;1;69,90;pago;"Portão azul; tocar o interfone"
+10689;1;20/03/2026;Sofia Junqueira;sofia.junqueira.161@example.com;(00) 90000-0161;000.000.161-00;Curitiba;TOA-104;casa;4;129.90;enviado;
+10690;1;2026-02-26;Gabriela Quintela;gabriela.quintela.241@example.com;(00) 90000-0241;000.000.241-00;Salvador;CAM-117;moda;3;59,90;pago;Presente
+10691;1;2026-03-17;Sofia Junqueira;sofia.junqueira.199@example.com;(00) 90000-0199;000.000.199-00;Fortaleza;TAN-127;Esporte  ;2;99.90;pago;
+10692;1;2026-08-25;Ana Moura;ANA.MOURA.98@Example.ORG;-;000.000.098-00;Curitiba;CNE-134;papelaria;1;19.90;enviado;
+10681;1;27/07/2026;JOÃO FONTES;joao.fontes.38@example.org;-;000.000.038-00;Belo Horizonte; caf-111;eletro;1;219.90;enviado;
+10692;2;25/08/2026;Ana Moura;ana.moura.98@example.org;NULL;000.000.098-00; CURITIBA;TAN-127;esporte;1;99,90;enviado;
+10692;3;25-08-2026;Ana Moura;ana.moura.98@example.org;(00) 90000-0098;000.000.098-00;Curitiba;PRA-139;papelaria;1;22.90;enviado;
+10692;4;2026-08-25;ana moura;ana.moura.98@example.org;(00) 90000-0098;000.000.098-00;Curitiba;PLA-138;papelaria;1;34,90;enviado;Entregar após as 18h
+10693;1;2026-09-21;Carla Fontes;carla.fontes.93@example.com;(00) 90000-0093;000.000.093-01;Fortaleza;BSA-122;moda;2;139.90;enviado;
+10458;2;2026-02-16;Vitor Horta;vitor.horta.111@example.com;(00) 90000-0111;000.000.111-00;Belo Horizonte;PRA-139;papelaria;1;22.90;enviado;
+10694;1;2026-10-02;Diego Ibarra;;(00) 90000-0085;000.000.085-00;Fortaleza;LIQ-112;eletro;2;189,90;PAGO ;
+10694;2;2026-10-02;Diego Ibarra;diego.ibarra.85@example.com;(00) 90000-0085;000.000.085-00;Fortaleza;FAI-132;  Esporte;1;39,90;pago;
+10695;1;2026-01-19;Kátia Ortega ;katia.ortega.53@example.com;N/A;000.000.053-00;Fortaleza;PAS-137;papelaria;3;19,90;pago;
+10696;1;13/03/2026;Bruno Rangel;bruno.rangel.5@example.com;(00) 90000-0005;000.000.005-00;Porto Alegre;HAL-126;Esporte ;1;71,91;enviado;
+10659;1;11/07/2026;VITOR LACERDA;vitor.lacerda.187@example.com;(00) 90000-0187;000.000.187-00;Salvador; pan-106;casa;1;159,90;pendente ;
+10697;1;2026-07-22;Nuno Prado;nuno.prado.100@example.org;(00) 90000-0100;000.000.100-00;Belo Horizonte;PAN-106;casa;3;159.90;  Enviado;
+10698;1;2026-05-01;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;00000011801; Fortaleza;PAN-106;casa;3;143.91;PAGO  ;
+10698;2;2026-05-01;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;000.000.118-01;Fortaleza;CNE-134;papelaria;2;19,90;pago;
+10698;3;2026-05-01;Nuno Rangel;nuno.rangel.118@example.org;(00) 90000-0118;000.000.118-01;Fortaleza;MOC-124;moda;1;159,90;pago;
+10672;1;04/09/2026;NUNO RANGEL;nuno.rangel.189@example.com;-;000.000.189-00;Belo Horizonte; pla-138;papelaria;2;34.90;pago;
+10699;1;2026-07-07;Ana Prado;ana.prado.225@example.com;(00) 90000-0225;000.000.225-00;;FON-109;eletro;1;R$ 116,10;enviado;
+10700;1;2026-09-11;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;  not-113;eletro;3;2.899,00;pago;
+10700;2;11/09/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;FAI-132;esporte;2;39,90;pago;
+10375;3;2026-11-28;Kátia Duarte;katia.duarte.20@example.org;00900000020;00000002000;Salvador;MON-116;eletro;2;799,90;pago;
+10442;1;12/07/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;GAR-128;esporte;6;53.91;pago;
+10700;3;2026-09-11;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;TOA-104;casa;1;129,90;pago;"Cliente pediu ""embalagem de presente"""
+10701;1;2026-01-24;Fábio Prado;FABIO.PRADO.68@Example.ORG;(00) 90000-0068;000.000.068-00;Recife;CAD-133;papelaria;4;29,90;pendente;
+10701;2;24/01/2026;Fábio Prado;;(00) 90000-0068;000.000.068-00;Recife;VAS-105;casa;5;69.90;pendente;
+10702;1;2026-04-16;Lucas Quintela;lucas.quintela.177@example.com;(00) 90000-0177;000.000.177-00;Fortaleza;PRA-139;papelaria;4;R$ 22,90;enviado  ;
+10702;2;16/04/2026;Lucas Quintela;lucas.quintela.177@example.com;(00) 90000-0177;00000017700;Fortaleza;COR-129;esporte;2;24,90;enviado;
+10702;3;2026-04-16;Lucas Quintela;lucas.quintela.177@example.com;00900000177;000.000.177-00;Fortaleza;CIN-123;moda;2;69.90;enviado;
+10703;1;2026-02-28; João Prado;JOAO.PRADO.36@Example.ORG;(00) 90000-0036;000.000.036-00;Recife;CAM-117;moda;1;R$ 53,91;pendente;"Portão azul; tocar o interfone"
+10703;2;2026-02-28;João Prado;joao.prado.36@example.org;N/A;000.000.036-00;RECIFE  ;REL-107;Casa ;1;74,90;pendente;
+10703;3;2026-02-28;João Prado;joao.prado.36@example.org;(00) 90000-0036;000.000.036-00;Recife;MOC-124;moda;2;159.90;pendente;
+10703;2;2026-02-28;João Prado;joao.prado.36@example.org;N/A;000.000.036-00;RECIFE  ;REL-107;Casa ;1;74,90;pendente;
+10031;1;24/04/2026;Lucas Quintela;lucas.quintela.37@example.com;(00) 90000-0037;00000003701; RECIFE;REL-107;casa;3;74.90;pendente;
+10704;1;2026-10-11;Diego Lacerda;diego.lacerda.127@example.com;(00) 90000-0127;000.000.127-00;Belo Horizonte;CAN-101;casa;4;39,90;pago;"Portão azul; tocar o interfone"
+10705;1;2026-10-23;Gabriela Siqueira;gabriela.siqueira.34@example.org;00900000034;000.000.034-00;Curitiba;TEN-119;moda;1;R$ 179,91;pago;
+10706;1;11-06-2026;Olívia Moura;olivia.moura.7@example.com;(00) 90000-0007;00000000700;Fortaleza;CAN-101;casa;2;39.90;pago;
+10706;2;2026-06-11;Olívia Moura;olivia.moura.7@example.com;NULL;000.000.007-00;Fortaleza;CAF-111;eletro;1;219.90;pago;
+10706;3;11/06/2026;Olívia Moura;olivia.moura.7@example.com;(00) 90000-0007;000.000.007-00;Fortaleza;BOA-125;esporte;1;89,90;pago;
+10648;1;15-01-2026;JOÃO MOURA;joao.moura.83@example.com;(00) 90000-0083;000.000.083-00;Fortaleza; can-101;casa;2;39,90;pago;"Cliente pediu ""embalagem de presente"""
+10707;1;2026-07-22;Elisa Duarte;elisa.duarte.32@example.org;;000.000.032-00;;VEN-115;eletro;1;161,91;pago;
+10708;1;13/05/2026;Paulo Esteves;paulo.esteves.143@example.com;(00) 90000-0143;000.000.143-00;Belo Horizonte;GEL-114;eletro;2;3499.90;pago;
+10708;2;13/05/2026; Paulo Esteves;paulo.esteves.143@example.com;(00) 90000-0143;000.000.143-00;Belo Horizonte;COR-129;esporte;2;24,90;pago;
+10709;1;19/05/2026;Vitor Rangel;vitor.rangel.114@example.org;(00) 90000-0114;000.000.114-00;;BIC-130;esporte;5;1599.90;enviado;
+10710;1;2026-09-04;Bruno Prado;bruno.prado.197@example.com;NULL;000.000.197-00;Recife;MAR-135;papelaria;2;14,90;pago;
+10710;2;2026-09-04;Bruno Prado;bruno.prado.197@example.com;(00) 90000-0197;000.000.197-00;Recife;JAQ-118;moda;4;249,90;pago;
+10637;3;25/03/2026;Gabriela Fontes;gabriela.fontes.66@example.org;(00) 90000-0066;00000006600;Curitiba;CAR-110;eletro;1;49,00;pago;
+10710;3;2026-09-04;Bruno Prado;bruno.prado.197@example.com;(00) 90000-0197;000.000.197-00;Recife;PRA-139;papelaria;3;R$ 22,90;pago;
+10664;1;17/11/2026;ELISA FONTES;elisa.fontes.162@example.org;(00) 90000-0162;000.000.162-00; Fortaleza; gar-128;esporte;5;59,90;pago;
+10710;4;04/09/2026;Bruno Prado;bruno.prado.197@example.com;(00) 90000-0197;000.000.197-00;;VEN-115;eletro;1;179.90;  PAGO;Presente
+10711;1;2026-06-29;Hugo Moura;hugo.moura.89@example.com;(00) 90000-0089;000.000.089-00;Fortaleza;MAR-135;papelaria;2;14,90;pago;
+10712;1;2026-09-11;Nuno Nogueira;nuno.nogueira.10@example.org;(00) 90000-0010;000.000.010-00;Porto Alegre;  not-113;eletro;1;2899.00;pago;
+10713;1;2026-09-23;Tiago Lacerda;tiago.lacerda.97@example.com;(00) 90000-0097;00000009700;Fortaleza;TAP-108;  Casa;1;299,90;pendente;
+10714;1;03/04/2026;Diego Moura;diego.moura.196@example.org;(00) 90000-0196;000.000.196-00;Curitiba;PLA-138;papelaria ;1;34.90;enviado;
+10715;1;2026-02-28;Gabriela Lacerda;gabriela.lacerda.16@example.org;(00) 90000-0016;000.000.016-00;Belo Horizonte;AGE-136;papelaria;3;44,90;pago;
+10715;2;2027-05-09;Gabriela Lacerda;gabriela.lacerda.16@example.org;(00) 90000-0016;000.000.016-00;;FAI-132;esporte;1;39,90;pago;
+10716;1;2026-01-02;Lucas Rangel;lucas.rangel.25@example.com;(00) 90000-0025;000.000.025-00;Curitiba;REL-107;casa;1;R$ 74,90;pendente;
+10717;1;2026-07-06;Tiago Nogueira;tiago.nogueira.125@example.com;(00) 90000-0125;000.000.125-00;Salvador;FON-109;eletro;3;R$ 129,00;enviado;
+10718;1;15/07/2026;Hugo Horta;hugo.horta.165@example.com;(00) 90000-0165;000.000.165-00;Fortaleza;LUV-131;esporte;2;R$ 49,90;cancelado;Presente
+10718;2;2026-07-15;Hugo Horta;hugo.horta.165@example.com;(00) 90000-0165;000.000.165-00;Fortaleza;TOA-104;CASA  ;0;129,90;cancelado;
+10719;1;2026-05-15;Elisa Barros;elisa.barros.206@example.org;(00) 90000-0206;000.000.206-00;Belo Horizonte;ALM-103;casa;1;54.90;pago;
+10719;2;15/05/2026;Elisa Barros;elisa.barros.206@example.org;N/A;000.000.206-00;Belo Horizonte;LUV-131;esporte;1;44.91;pago;
+10720;1;2026-11-27;Marina Esteves;marina.esteves.73@example.com;(00) 90000-0073;000.000.073-00;Porto Alegre;GEL-114;eletro;1;-3499,90;pago;
+10721;1;31-07-2026;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;Recife;cne-134 ;papelaria  ;1;R$ 19,90;pago;Presente
+10721;2;31/07/2026;Isabela Moura;isabela.moura.58@example.org;(00) 90000-0058;000.000.058-00;Recife;TOA-104;CASA ;2;129,90;pago;
+10722;1;2026-10-26;Fábio Prado;fabio.prado.68@example.org;00900000068;000.000.068-00;;TEN-119;moda;4;179,91;pago;
+10674;1;09/05/2026;Carla Fontes;carla.fontes.186@example.org;(00) 90000-0186;000.000.186-00;Fortaleza;GEL-114;ELETRO  ;1;3.499,90;pago;
+10722;2;26/10/2026;Fábio Prado;fabio.prado.68@example.org;(00) 90000-0068;000.000.068-00;Recife;LUM-102;casa;1;89,90;PAGO ;
+10723;1;07/07/2026;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;CAD-133;papelaria;2;29.90;pago;
+10723;2;2026-07-07;Hugo Guedes;hugo.guedes.90@example.org;(00) 90000-0090;000.000.090-00;Belo Horizonte;FON-109;eletro;1;129.00;pago  ;Presente

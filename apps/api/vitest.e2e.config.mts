@@ -7,6 +7,8 @@ export default defineConfig({
     name: 'api-e2e',
     environment: 'node',
     include: ['test/**/*.e2e-spec.ts'],
+    globalSetup: ['./test/global-setup.mts'],
+    setupFiles: ['./test/setup.mts'],
     fileParallelism: false,
   },
 });

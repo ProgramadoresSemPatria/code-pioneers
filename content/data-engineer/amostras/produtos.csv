@@ -1,0 +1,41 @@
+sku;nome;categoria;preco_lista
+CAN-101;Caneca esmaltada;casa;39.90
+LUM-102;Luminária de mesa;casa;89.90
+ALM-103;Almofada xadrez;casa;54.90
+TOA-104;Jogo de toalhas;casa;129.90
+VAS-105;Vaso de cerâmica;casa;69.90
+PAN-106;Panela antiaderente;casa;159.90
+REL-107;Relógio de parede;casa;74.90
+TAP-108;Tapete de sala;casa;299.90
+FON-109;Fone de ouvido;eletro;129.00
+CAR-110;Carregador USB;eletro;49.00
+CAF-111;Cafeteira elétrica;eletro;219.90
+LIQ-112;Liquidificador;eletro;189.90
+NOT-113;Notebook;eletro;2899.00
+GEL-114;Geladeira;eletro;3499.90
+VEN-115;Ventilador de mesa;eletro;179.90
+MON-116;Monitor 24 polegadas;eletro;799.90
+CAM-117;Camiseta básica;moda;59.90
+JAQ-118;Jaqueta corta-vento;moda;249.90
+TEN-119;Tênis casual;moda;199.90
+BON-120;Boné liso;moda;44.90
+MEI-121;Meias (pacote com 3);moda;29.90
+BSA-122;Bolsa transversal;moda;139.90
+CIN-123;Cinto de couro;moda;69.90
+MOC-124;Mochila;moda;159.90
+BOA-125;Bola de futebol;esporte;89.90
+HAL-126;Halteres de 2 kg;esporte;79.90
+TAN-127;Tapete de yoga;esporte;99.90
+GAR-128;Garrafa térmica;esporte;59.90
+COR-129;Corda de pular;esporte;24.90
+BIC-130;Bicicleta ergométrica;esporte;1599.90
+LUV-131;Luvas de treino;esporte;49.90
+FAI-132;Faixas elásticas;esporte;39.90
+CAD-133;Caderno de 200 folhas;papelaria;29.90
+CNE-134;Canetas (pacote com 10);papelaria;19.90
+MAR-135;Marca-texto;papelaria;14.90
+AGE-136;Agenda 2027;papelaria;44.90
+PAS-137;Pasta de arquivo;papelaria;19.90
+PLA-138;Planner semanal;papelaria;34.90
+PRA-139;Prancheta;papelaria;22.90
+POS-140;Post-it colorido;papelaria;12.90

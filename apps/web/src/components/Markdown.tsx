@@ -23,6 +23,10 @@ const components: Components = {
   h4: heading('h5'),
   h5: heading('h6'),
   h6: heading('h6'),
+  // Código longo rola na horizontal: sem foco, quem usa só o teclado não consegue rolar (WCAG 2.1.1).
+  pre(props) {
+    return <pre tabIndex={0} {...omitNode(props)} />;
+  },
   a(props) {
     const { href, children, ...rest } = omitNode(props);
     // O urlTransform zera esquemas perigosos para "": sem destino, vira texto.

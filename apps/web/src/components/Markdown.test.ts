@@ -5,6 +5,13 @@ import { Markdown } from './Markdown';
 
 const render = (source: string) => renderToStaticMarkup(createElement(Markdown, { source }));
 
+describe('Markdown blocos de código', () => {
+  it('<pre> recebe foco pelo teclado (rola na horizontal; axe scrollable-region-focusable)', () => {
+    const html = render('```ts\nconst x = 1;\n```');
+    expect(html).toMatch(/<pre tabindex="0"[^>]*><code class="language-ts">/);
+  });
+});
+
 describe('Markdown links', () => {
   it('link javascript: vira texto, sem <a>', () => {
     const html = render('[clique](javascript:alert(1))');

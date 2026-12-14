@@ -33,7 +33,7 @@ Fonte única: tokens de `apps/web/src/app/globals.css`. Não duplique valores no
 | Superfície | `--color-surface` | `#121217` |
 | Texto | `--color-text` | `#f3f2f7` |
 | Texto secundário | `--color-muted` | `#9c9aa8` |
-| Texto discreto | `--color-faint` | `#7d7b89` |
+| Texto discreto | `--color-faint` | `#817f8d` |
 | Acento | `--color-accent` | `#8b7cf6` |
 | Texto sobre acento | `--color-accent-ink` | `#0c0a17` |
 | Aprovado | `--color-ok` | `#5fd3a0` |

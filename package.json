@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:e2e": "pnpm --filter api test:e2e",
     "e2e": "pnpm --filter web e2e",
+    "e2e:stack": "pnpm --filter web e2e:stack",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:seed": "pnpm --filter api db:seed",
     "content:check": "pnpm --filter api content:check",

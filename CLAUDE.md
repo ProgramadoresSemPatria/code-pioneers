@@ -12,13 +12,14 @@ Leia antes de qualquer tarefa: este arquivo, `CONTEXT.md` (domínio e regras) e 
 | `pnpm dev` | web :3000, api :4000 e processo de jobs, em modo watch |
 | `pnpm test` | testes unitários (Vitest) |
 | `pnpm test:e2e` | testes da API (Supertest + Postgres de teste) |
-| `pnpm e2e` | Playwright em 1440/768/390 + axe |
+| `pnpm e2e` | Playwright em 1440/768/390 + axe, com API falsa (sem banco) |
+| `pnpm e2e:stack` | jornada completa e smoke das trilhas na stack real, nos 3 tamanhos (precisa do `docker compose up -d`) |
 | `pnpm lint` · `pnpm typecheck` | qualidade |
 | `pnpm content:check [--trail <slug>] [--require-complete]` | valida aulas, questões e desafio |
 | `pnpm --filter api gen:questions --trail <slug>` | gera questões com IA (exige revisão humana) |
 | `pnpm keys:generate` | **imprime** um par Ed25519; quem cola no `.env` é o humano |
 
-**Pronto =** `pnpm lint && pnpm typecheck && pnpm test` verdes (e `pnpm test:e2e` / `pnpm e2e` quando a tarefa mexe em API ou tela).
+**Pronto =** `pnpm lint && pnpm typecheck && pnpm test` verdes (e `pnpm test:e2e` / `pnpm e2e` / `pnpm e2e:stack` quando a tarefa mexe em API ou tela).
 
 ## Estrutura
 

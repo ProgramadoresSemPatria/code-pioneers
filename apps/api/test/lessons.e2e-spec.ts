@@ -1,4 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -9,6 +12,7 @@ import {
   lessonProgressResultSchema,
   lessonViewSchema,
 } from '@cp/shared/dto/enrollment';
+import { LESSON_SECTIONS, VIDEO_GUIDE_SECTIONS } from '@cp/shared/content';
 import type { TrailSlug } from '@cp/shared/public-code';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -739,5 +743,132 @@ describe('aulas e checagem de entendimento (e2e)', () => {
     expect(statuses.slice(6)).toEqual([429, 429]);
     // as outras rotas da aula não dividem esse contador
     await call('get', `/lessons/${id}`, s.cookie).expect(200);
+  });
+});
+
+/** Vídeo de apoio (P37): raiz de conteúdo fixture, sem depender do `content/` real. */
+describe('vídeo de apoio na aula (e2e, P37)', () => {
+  let app: INestApplication;
+  let http: Server;
+  let root: string;
+  let seq = 0;
+  let ip = '';
+
+  const section = (t: string) => `## ${t}\ntexto de ${t}`;
+  const cookieFor = async (userId: string): Promise<string> => {
+    const token = await app
+      .get(JwtService)
+      .signAsync({ sub: userId, role: 'STUDENT', sv: 0 }, { algorithm: 'HS256', expiresIn: '1h' });
+    return `cp_session=${token}`;
+  };
+  const call = (method: 'get' | 'post', path: string, cookie: string) =>
+    request(http)[method](path).set('Cookie', cookie).set('X-Forwarded-For', ip);
+
+  beforeAll(async () => {
+    root = mkdtempSync(join(tmpdir(), 'cp-lessons-video-'));
+    const dir = join(root, FS);
+    mkdirSync(join(dir, 'aulas'), { recursive: true });
+    mkdirSync(join(dir, 'videos'), { recursive: true });
+    const lesson = (key: string, extra: object = {}) => ({
+      key,
+      title: `Aula ${key}`,
+      type: 'TEXT',
+      durationSec: 600,
+      file: `aulas/${key}.md`,
+      ...extra,
+    });
+    const manifest = {
+      slug: FS,
+      name: 'FS',
+      description: 'd',
+      modules: [
+        {
+          key: 'fundamentos',
+          title: 'Fundamentos',
+          position: 1,
+          lessons: [
+            lesson('fund-1', {
+              video: {
+                url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                title: 'Vídeo de apoio',
+                channel: 'Canal Exemplo',
+                durationSec: 540,
+                guide: 'videos/fund-1.md',
+                reviewed: true,
+              },
+            }),
+            lesson('fund-2'),
+            lesson('fund-3'),
+          ],
+        },
+        { key: 'nivel-1', title: 'Nível 1', position: 2, unlockMinScore: 3, lessons: [lesson('n1-1'), lesson('n1-2'), lesson('n1-3')] },
+      ],
+    };
+    writeFileSync(join(dir, 'trail.json'), JSON.stringify(manifest));
+    for (const key of ['fund-1', 'fund-2', 'fund-3', 'n1-1', 'n1-2', 'n1-3']) {
+      writeFileSync(join(dir, 'aulas', `${key}.md`), LESSON_SECTIONS.map(section).join('\n\n'));
+    }
+    writeFileSync(join(dir, 'videos', 'fund-1.md'), VIDEO_GUIDE_SECTIONS.map(section).join('\n\n'));
+
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AI_QUEUE)
+      .useValue({ close: () => Promise.resolve() })
+      .overrideProvider(AiQueueService)
+      .useValue({ enqueue: vi.fn() })
+      .overrideProvider(ContentService)
+      .useValue(new ContentService(root))
+      .compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    http = app.getHttpServer() as Server;
+  });
+
+  beforeEach(async () => {
+    await resetDb();
+    ip = `10.8.${(seq >> 8) & 255}.${++seq & 255}`;
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await disconnectTestPrisma();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  async function setup() {
+    const seed = await seedTrail(FS);
+    const e = await createEnrollment({ trail: FS });
+    return { seed, cookie: await cookieFor(e.userId) };
+  }
+
+  it('aula TEXT com vídeo traz youtubeId, créditos, duração e o guia', async () => {
+    const { seed, cookie } = await setup();
+    const res = await call('get', `/lessons/${seed.fundLessons[0]!.id}`, cookie).expect(200);
+    const view = lessonViewSchema.parse(res.body);
+    expect(view.type).toBe('TEXT');
+    expect(view.video).toMatchObject({
+      youtubeId: 'dQw4w9WgXcQ',
+      title: 'Vídeo de apoio',
+      channel: 'Canal Exemplo',
+      durationSec: 540,
+    });
+    expect(view.video!.guide).toContain('## Sobre o vídeo');
+  });
+
+  it('aula sem vídeo devolve video: null', async () => {
+    const { seed, cookie } = await setup();
+    const res = await call('get', `/lessons/${seed.fundLessons[2]!.id}`, cookie).expect(200);
+    expect(lessonViewSchema.parse(res.body).video).toBeNull();
+  });
+
+  it('watchedSeconds igual à duração do vídeo não conclui a aula TEXT; só completed: true conclui', async () => {
+    const { seed, cookie } = await setup();
+    const id = seed.fundLessons[0]!.id;
+    const a = await call('post', `/lessons/${id}/progress`, cookie).send({ watchedSeconds: 540 }).expect(200);
+    expect(a.body).toEqual({ completed: false });
+    const b = await call('post', `/lessons/${id}/progress`, cookie).send({ watchedSeconds: 600 }).expect(200);
+    expect(b.body).toEqual({ completed: false });
+    const c = await call('post', `/lessons/${id}/progress`, cookie).send({ completed: true }).expect(200);
+    expect(c.body).toEqual({ completed: true });
   });
 });

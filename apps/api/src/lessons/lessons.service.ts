@@ -11,6 +11,7 @@ import {
   type LessonView,
 } from '@cp/shared/dto/enrollment';
 import { lessonSection } from '@cp/shared/content';
+import { youtubeId } from '@cp/shared/youtube';
 import { trailSlugSchema } from '@cp/shared/public-code';
 import { assertTransition } from '@cp/shared/transitions';
 import { AiQueueService } from '../common/queues.module';
@@ -127,8 +128,9 @@ export class LessonsService {
 
   async getLesson(userId: string, lessonId: string): Promise<LessonView> {
     const { enrollmentId, lesson } = await this.access(userId, lessonId, 'read');
-    const markdown = this.markdownOf(lesson);
-    if (markdown === undefined) throw notFound();
+    const content = this.contentOf(lesson);
+    if (content === undefined) throw notFound();
+    const { markdown } = content;
 
     const [progress, check] = await Promise.all([
       this.prisma.lessonProgress.findUnique({
@@ -159,8 +161,7 @@ export class LessonsService {
       comprehension: check
         ? { checkId: check.id, status: check.status, aiLevel: check.aiLevel, aiFeedback: check.aiFeedback }
         : null,
-      // A Tarefa 3 (P37) preenche a partir do manifesto e do guia.
-      video: null,
+      video: content.video,
     });
   }
 
@@ -300,12 +301,29 @@ export class LessonsService {
     return comprehensionViewSchema.parse(check);
   }
 
-  /** Markdown da aula em `content/`, procurado pela chave do manifesto (`<trilha>:<chave>` no banco). */
-  private markdownOf(lesson: LessonAccess['lesson']): string | undefined {
+  /**
+   * Markdown da aula e vídeo de apoio em `content/`, procurados pela chave do manifesto
+   * (`<trilha>:<chave>` no banco). A trilha é lida uma vez só. `video` só vem quando o manifesto
+   * declara o vídeo, o guia existe e a URL é do YouTube; senão `null` (a aula não depende dele).
+   */
+  private contentOf(
+    lesson: LessonAccess['lesson'],
+  ): { markdown: string; video: LessonView['video'] } | undefined {
     const slug = trailSlugSchema.safeParse(lesson.module.trail.slug);
     if (!slug.success) return undefined;
     const prefix = `${slug.data}:`;
     if (!lesson.key.startsWith(prefix)) return undefined;
-    return this.content.loadTrail(slug.data).lessons[lesson.key.slice(prefix.length)];
+    const key = lesson.key.slice(prefix.length);
+    const trail = this.content.loadTrail(slug.data);
+    const markdown = trail.lessons[key];
+    if (markdown === undefined) return undefined;
+    const meta = trail.manifest.modules.flatMap((m) => m.lessons).find((l) => l.key === key)?.video;
+    const guide = trail.videoGuides[key];
+    const id = meta ? youtubeId(meta.url) : null;
+    const video =
+      meta && guide !== undefined && id !== null
+        ? { youtubeId: id, title: meta.title, channel: meta.channel, durationSec: meta.durationSec, guide }
+        : null;
+    return { markdown, video };
   }
 }

@@ -170,6 +170,7 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
         ],
       },
       lessons: {},
+      videoGuides: {},
       questions: {
         questions: [
           {
@@ -231,6 +232,7 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
     const initialTrail: LoadedTrail = {
       manifest: baseManifest,
       lessons: {},
+      videoGuides: {},
       questions: {
         questions: [
           {
@@ -270,6 +272,7 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
     const updatedTrail: LoadedTrail = {
       manifest: baseManifest,
       lessons: {},
+      videoGuides: {},
       questions: {
         questions: [
           initialTrail.questions!.questions[0]!,
@@ -331,6 +334,7 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
         ],
       },
       lessons: {},
+      videoGuides: {},
       questions: null,
     };
 
@@ -351,6 +355,7 @@ describe('seed: trilhas, módulos, aulas e questões', () => {
         ],
       },
       lessons: {},
+      videoGuides: {},
       questions: null,
     };
 

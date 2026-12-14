@@ -65,6 +65,7 @@ const contentWith = (modules: Mod[]): ContentService =>
         lessons: Object.fromEntries(
           modules.flatMap((m) => m.lessons).map((l) => [l.key, `# ${l.title}\n\nConteúdo.\n`]),
         ),
+        videoGuides: {},
         questions: null,
       }) as unknown as LoadedTrail,
   }) as unknown as ContentService;

@@ -97,7 +97,9 @@ function createFakeIssueTx(overrides?: {
     signingKey: {
       findUnique: (args: { where: { keyId: string } }) => {
         const existing = signingKeys.get(args.where.keyId);
-        return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
+        return Promise.resolve(
+          existing ? { publicKey: existing.publicKey, active: existing.active, retiredAt: null } : null,
+        );
       },
       createMany: (args: { data: { keyId: string; publicKey: string; active: boolean }[] }) => {
         for (const row of args.data) {

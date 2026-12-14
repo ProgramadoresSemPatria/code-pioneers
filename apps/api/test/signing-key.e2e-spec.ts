@@ -39,4 +39,16 @@ describe('ensureSigningKey no banco (#36)', () => {
 
     await expect(ensureSigningKey(prisma, newPem(), 'key-a')).rejects.toThrow(/outra chave pública/i);
   });
+
+  it('chave aposentada (retiredAt) não é reutilizada nem reativada', async () => {
+    const pem = newPem();
+    await ensureSigningKey(prisma, pem, 'key-r');
+    await prisma.signingKey.update({
+      where: { keyId: 'key-r' },
+      data: { active: false, retiredAt: new Date('2026-12-13T10:00:00.000Z') },
+    });
+    await expect(ensureSigningKey(prisma, pem, 'key-r')).rejects.toThrow(/foi aposentada; use um novo CERT_SIGNING_KEY_ID/);
+    const row = await prisma.signingKey.findUniqueOrThrow({ where: { keyId: 'key-r' } });
+    expect(row.active).toBe(false);
+  });
 });

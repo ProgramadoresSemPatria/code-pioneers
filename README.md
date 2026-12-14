@@ -4,8 +4,8 @@
 
 ### Certificação técnica em que o certificado se defende sozinho.
 
-![Status](https://img.shields.io/badge/status-em%20desenvolvimento-f59e0b?style=for-the-badge)
-![MVP](https://img.shields.io/badge/demo-13%2F12%2F2026-6366f1?style=for-the-badge)
+![Status](https://img.shields.io/badge/MVP-em%20finaliza%C3%A7%C3%A3o-f59e0b?style=for-the-badge)
+[![CI da dev](https://github.com/ProgramadoresSemPatria/code-pioneers/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/ProgramadoresSemPatria/code-pioneers/actions/workflows/ci.yml)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
@@ -16,13 +16,11 @@
 ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
-[**Problema**](#-problema) · [**Como funciona**](#-como-funciona) · [**Arquitetura**](#%EF%B8%8F-arquitetura-técnica) · [**Como rodar**](#-como-rodar) · [**Decisões**](#-decisões-adrs) · [**Verificar certificado**](#-verificação-do-certificado)
+[**Como funciona**](#-como-funciona) · [**Arquitetura**](#%EF%B8%8F-arquitetura-técnica) · [**Como rodar**](#-como-rodar) · [**Verificar certificado**](#emissão-e-verificação-do-certificado) · [**Deploy e finalização**](#-deploy-e-finalização) · [**Decisões**](#-decisões-adrs)
 
 </div>
 
 ---
-
-> **Deploy:** link publicado na entrega · **Verificar um certificado:** `/verify/<código>`
 
 ## 🎯 Problema
 
@@ -30,9 +28,9 @@ Uma prova sozinha prova pouco: dá para colar ou pedir a resposta a uma IA. A em
 
 ## 💡 Solução
 
-**Cada etapa confere a anterior.** O aluno estuda, faz uma prova com variante única, entrega um projeto no GitHub e **defende o próprio código numa entrevista com IA**. Quem copiou não consegue explicar as decisões.
+O aluno estuda, faz uma prova com variante única, entrega um projeto no GitHub e **explica as decisões do próprio código em uma entrevista com IA**. A entrevista compara as respostas com o repositório entregue.
 
-No fim, recebe um **certificado assinado digitalmente**, que qualquer empresa verifica, mesmo sem confiar no nosso site.
+Quem atende aos critérios da avaliação pode emitir um **certificado assinado digitalmente**. Qualquer pessoa pode conferir a assinatura com a chave pública do emissor.
 
 ---
 
@@ -59,6 +57,10 @@ flowchart LR
 | **Full Stack Engineer** | API REST com autenticação + tela que consome a API | arquitetura, segurança, escala |
 | **AI Engineer** | pipeline RAG ou agente, com avaliação das respostas | chunking, alucinação, custo por token |
 | **Data Engineer** | ETL que limpa um CSV sujo e carrega no Postgres | modelagem, idempotência, qualidade de dados |
+
+Cada trilha tem seis aulas em dois módulos. Em `/painel`, o aluno acompanha o progresso por módulo, retoma a próxima aula disponível e acessa a etapa atual da avaliação. Com uma sessão ativa, a logo leva de volta ao painel. [Conteúdo das trilhas](content/) · [PR #60](https://github.com/ProgramadoresSemPatria/code-pioneers/pull/60)
+
+A leitura é registrada em **Marcar como lida**, e a checagem de entendimento dá feedback em escala de 1 a 5. As aulas têm vídeo opcional com créditos e guia expansível. [ADR 0030](docs/adr/0030-video-de-apoio-nas-aulas.md)
 
 ### Pontuação
 
@@ -125,7 +127,7 @@ flowchart TB
         CR[Code review do desafio] --> INT[Entrevista sobre o código<br/>perguntas usam o review]
     end
     INT --> SIG{{Sinais de integridade<br/>fala × código}}
-    SIG -. sinal, não punição .-> NOTA[Nota final]
+    SIG --> CERT[Indicador no certificado]
 ```
 
 ### Emissão e verificação do certificado
@@ -141,17 +143,17 @@ sequenceDiagram
 
     A->>API: finaliza a trilha
     API-->>A: APPROVED + link e código de liberação (só uma vez)
-    A->>API: logado, abre o link e digita o código
+    A->>API: autenticado, abre o link e informa o código
     API->>API: confere hash, validade e tentativas
     API->>API: assina o payload com Ed25519 (chave privada só no servidor)
     API->>DB: grava certificado + assinatura (CERTIFIED)
     E->>W: abre /verify/código ou lê o QR do PDF
     W->>API: busca payload + assinatura
-    W->>W: confere a assinatura com a chave pública (WebCrypto)
-    W-->>E: ✅ válido / ❌ revogado, com nota e evidências
+    W->>W: confere a assinatura e o hash das evidências (WebCrypto)
+    W-->>E: mostra o estado do certificado e da assinatura
 ```
 
-> A assinatura acontece no request da liberação, sem fila nem e-mail ([ADR 0010](docs/adr/0010-liberacao-do-certificado-sem-email.md)). A verificação acontece **no navegador de quem confere** ([ADR 0006](docs/adr/0006-certificado-assinado-ed25519.md)). A empresa não precisa confiar no nosso servidor, só na chave pública.
+A emissão acontece na requisição de liberação. O token do link fica no fragmento da URL. Em `/verify/<código>`, a pessoa pode conferir a assinatura Ed25519 e a integridade das evidências com a chave pública publicada pelo emissor. Trechos da entrevista aparecem apenas com autorização do aluno. [Emissão e liberação](docs/adr/0010-liberacao-do-certificado-sem-email.md) · [Evidências assinadas](docs/adr/0028-hash-das-evidencias-e-aposentadoria-de-chave.md) · [Token no fragmento](docs/adr/0029-token-de-liberacao-no-fragmento.md)
 
 ### Modelo de dados (resumo)
 
@@ -176,9 +178,9 @@ Detalhes completos em [`docs/architecture.md`](docs/architecture.md).
 │   └── api/          # NestJS · API REST + processo de jobs (BullMQ)
 ├── packages/
 │   └── shared/       # schemas Zod, tipos, assinatura Ed25519
+├── content/          # aulas, desafios, questões e guias dos vídeos
 ├── docs/
-│   ├── adr/          # decisões de arquitetura
-│   └── screenshots/
+│   └── adr/          # decisões de arquitetura
 ├── CONTEXT.md        # domínio e regras de negócio
 └── CLAUDE.md         # instruções para o agente
 ```
@@ -198,10 +200,10 @@ Detalhes completos em [`docs/architecture.md`](docs/architecture.md).
 
 ## 🚀 Como rodar
 
-**Pré-requisitos:** Node 22 · pnpm 9 · Docker
+Use Node 22.18 ou superior na série 22, pnpm 12.4.1 e Docker com Compose.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 cp .env.example .env            # preencha (nunca commite o .env)
 pnpm keys:generate              # imprime a chave de assinatura → cole no .env
 docker compose up -d            # postgres, redis
@@ -209,15 +211,20 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                        # web :3000 · api :4000 · jobs
 ```
 
-> 💡 **Sem chave de IA?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo. Para o modo live (de graça), gere uma chave no Google AI Studio e preencha `GEMINI_API_KEY`, `AI_MODEL` e `AI_MODE=live`.
+Abra [http://localhost:3000](http://localhost:3000). Com `AI_MODE=mock`, os jobs usam respostas de exemplo. Para chamar o Gemini, configure `GEMINI_API_KEY`, `AI_MODEL` e `AI_MODE=live`. O desafio prático usa um repositório público no GitHub. [Variáveis de ambiente](.env.example) · [ADR 0027](docs/adr/0027-gemini-como-provedor-de-ia.md)
 
 ### Testes
 
 | Comando | O que roda |
 |---|---|
-| `pnpm test` | unitários (a fila precisa do Redis em `localhost:6379`) |
-| `pnpm test:e2e` | testes da API |
-| `pnpm e2e` | Playwright + axe (navegador e acessibilidade) |
+| `pnpm lint` e `pnpm typecheck` | Lint e checagem de tipos no monorepo |
+| `pnpm test` | Testes unitários. Os testes de fila usam Redis local |
+| `pnpm test:e2e` | Integração da API com um banco local dedicado em `DATABASE_URL_TEST` e Redis |
+| `pnpm e2e` | Playwright + axe em desktop, tablet e celular com API simulada |
+| `pnpm e2e:stack` | Jornada completa e testes das três trilhas em desktop, tablet e celular, com web, API, jobs, Postgres e Redis. Usa IA em modo mock e GitHub simulado. [PR #59](https://github.com/ProgramadoresSemPatria/code-pioneers/pull/59) |
+| `pnpm content:check` | Valida o conteúdo das três trilhas. Para a entrega, use `pnpm --filter api content:check --require-complete` |
+
+Instale o Chromium para o Playwright com `pnpm --filter web exec playwright install chromium`. Para `pnpm e2e:stack`, suba o Postgres e o Redis locais com `docker compose up -d`. A suíte recria os dados no banco dedicado `code_pioneers_e2e`. [Configuração da suíte](apps/web/playwright.stack.config.ts)
 
 <details>
 <summary><b>Portas ocupadas? Problemas com o Node?</b></summary>
@@ -229,35 +236,34 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 ```
 
 - `POSTGRES_PORT` e `REDIS_PORT` só mudam a porta publicada no host pelo `docker-compose.yml` (padrões `5432` e `6379`). Se mudar a do Postgres, ajuste a porta em `DATABASE_URL` no seu `.env`.
-- Os testes **não dependem do `.env`**: usam `REDIS_URL` se existir e, senão, `redis://localhost:6379`.
-- Node 22 (`.nvmrc`). O Prisma avisa em versões fora de 20.19+ / 22.12+ / 24+.
+- Se mudar a porta publicada do Redis, ajuste `REDIS_URL`. Para os testes de integração, aponte `DATABASE_URL_TEST` para um banco separado do banco de desenvolvimento.
 
 </details>
 
 ---
 
-## 📸 Screenshots
+## 🌐 Deploy e finalização
 
-<table>
-  <tr>
-    <td align="center"><b>Escolha da trilha</b><br/><img src="docs/screenshots/trilhas.png" width="400"/></td>
-    <td align="center"><b>Aula com checagem de entendimento</b><br/><img src="docs/screenshots/aula.png" width="400"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Entrevista sobre o código</b><br/><img src="docs/screenshots/entrevista.png" width="400"/></td>
-    <td align="center"><b>Certificado (PDF)</b><br/><img src="docs/screenshots/certificado.png" width="400"/></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2"><b>Verificação pública</b><br/><img src="docs/screenshots/verify.png" width="600"/></td>
-  </tr>
-</table>
-
-## 🌐 Deploy
-
-| Serviço | URL |
+| Serviço | Acesso |
 |---|---|
-| Web | _a publicar_ |
-| API | https://code-pioneers-production.up.railway.app |
+| Web (Vercel) | URL pública a confirmar |
+| API (Railway) | [Endpoint de saúde da API](https://code-pioneers-production.up.railway.app/health). O web usa a API pelo proxy |
+| Jobs (Railway) | Worker interno, com verificação via `system.ping` |
+
+### Pendências para entrega
+
+- [ ] Confirmar os checks do CI da `dev`, incluindo a suíte de jornada completa. [CI](https://github.com/ProgramadoresSemPatria/code-pioneers/actions/workflows/ci.yml?query=branch%3Adev)
+- [ ] Revisar os 18 vídeos de apoio já integrados, conferir conteúdo, legendas e equivalência com o texto aula por aula, atualizar os guias e marcar a revisão no manifesto. Executar a validação estrita de conteúdo. [Curadoria](docs/p37-curadoria-videos.md) · [ADR 0030](docs/adr/0030-video-de-apoio-nas-aulas.md)
+- [ ] Confirmar a URL pública do web e validar a jornada no ambiente publicado, incluindo o cabeçalho `Referrer-Policy` da tela de liberação. [Guia de deploy](docs/deploy.md) · [Issue #44](https://github.com/ProgramadoresSemPatria/code-pioneers/issues/44)
+
+Acompanhe as [PRs abertas para a dev](https://github.com/ProgramadoresSemPatria/code-pioneers/pulls?q=is%3Apr+is%3Aopen+base%3Adev).
+
+### Roteiro da demo
+
+1. Crie uma conta, escolha uma trilha, conclua uma aula e confira a atualização do progresso em `/painel`.
+2. Complete as aulas, faça a prova, envie o repositório do desafio e responda à entrevista sobre o código.
+3. Em `/resultado`, confira as notas e, se aprovado, use o link e o código para liberar o certificado.
+4. Abra o QR do PDF em uma janela sem sessão e confira a assinatura e as evidências em `/verify/<código>`.
 
 ---
 
@@ -276,10 +282,16 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 | [0009](docs/adr/0009-conteudo-das-trilhas-em-arquivos.md) | 3 trilhas completas, conteúdo em arquivos |
 | [0010](docs/adr/0010-liberacao-do-certificado-sem-email.md) | sem e-mail: o aluno libera o certificado com link + código |
 | [0011](docs/adr/0011-testes-do-shared-em-pasta-propria.md) | pasta própria para os testes |
-| [0012](docs/adr/0012-shared-em-ts-cru-no-runtime.md) | zero build extra e nenhuma dependencia nova | 
-| [0013](docs/adr/0013-score-lanca-erro-em-entrada-invalida.md) | proteção sob notas fora da faixa | 
-| [0014](docs/adr/0014-exclusao-de-usuario-com-certificado.md) | restrição de delete de usuário com certificado existente, apenas anonimizar | 
+| [0012](docs/adr/0012-shared-em-ts-cru-no-runtime.md) | TypeScript compartilhado sem build extra |
+| [0013](docs/adr/0013-score-lanca-erro-em-entrada-invalida.md) | validação da faixa das notas |
+| [0014](docs/adr/0014-exclusao-de-usuario-com-certificado.md) | anonimização de usuário com certificado existente |
+| [0020](docs/adr/0020-api-so-pelo-proxy-do-web.md) | acesso à API de produção pelo proxy do web |
 | [0023](docs/adr/0023-arquivamento-de-aula-e-modulo.md) | o seed arquiva aula e módulo removidos em vez de apagar |
+| [0026](docs/adr/0026-migrations-e-seed-no-pre-deploy.md) | migrations e seed no pré-deploy da API |
+| [0027](docs/adr/0027-gemini-como-provedor-de-ia.md) | Gemini como provedor dos jobs de IA |
+| [0028](docs/adr/0028-hash-das-evidencias-e-aposentadoria-de-chave.md) | hash das evidências assinado e aposentadoria de chaves |
+| [0029](docs/adr/0029-token-de-liberacao-no-fragmento.md) | token de liberação no fragmento do link |
+| [0030](docs/adr/0030-video-de-apoio-nas-aulas.md) | vídeos opcionais e revisão cruzada |
 
 ## 🤖 Como usamos IA
 

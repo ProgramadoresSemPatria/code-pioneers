@@ -15,14 +15,14 @@ async function comSessao(page: Page) {
 }
 
 // A página /verify busca no servidor (fake-api.mjs); o navegador busca a chave pública aqui.
-async function mockChaves(page: Page, opts: { active?: boolean; fail?: boolean } = {}) {
+async function mockChaves(page: Page, opts: { active?: boolean; retiredAt?: string | null; fail?: boolean } = {}) {
   await page.route('**/.well-known/cert-keys.json', (route) =>
     opts.fail
       ? route.fulfill({ status: 500, body: 'erro' })
       : route.fulfill({
           status: 200,
           json: {
-            keys: [{ keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY, active: opts.active ?? true }],
+            keys: [{ keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY, active: opts.active ?? true, retiredAt: opts.retiredAt ?? null }],
           },
         }),
   );
@@ -375,9 +375,38 @@ test.describe('verificação pública', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Assinatura inválida' })).toBeVisible();
   });
 
-  test('aviso de que as evidências não fazem parte dos dados assinados', async ({ page }) => {
+  test('evidências conferidas: hash do payload assinado bate', async ({ page }) => {
     await page.goto(`/verify/${CODES.valid}`);
-    await expect(page.getByText('Estas informações não fazem parte dos dados assinados.')).toBeVisible();
+    await expect(page.getByText('Evidências conferidas ✓')).toBeVisible();
+    await expect(page.getByText('não fazem parte dos dados assinados')).toHaveCount(0);
+    await expect(page.getByText('Evidências divergentes')).toHaveCount(0);
+  });
+
+  test('evidência adulterada: alerta de divergência e sem selo Válido', async ({ page }) => {
+    await page.goto(`/verify/${CODES.evidenceTampered}`);
+    await expect(page.getByRole('alert').filter({ hasText: 'Evidências divergentes' }).first()).toBeVisible();
+    await expect(page.getByTestId('seal')).not.toHaveText(/Válido/);
+    await expect(page.getByText('Evidências conferidas')).toHaveCount(0);
+    // o navegador também confere: sem o ✓ e com o alerta de divergência dele
+    await expect(page.getByText('Assinatura verificada no seu navegador')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: 'no seu navegador, o hash das evidências' })).toBeVisible();
+  });
+
+  test('chave aposentada depois da emissão: válido, com a nota da data', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: '2026-12-20T12:00:00.000Z' });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByTestId('seal')).toHaveText(/Válido/);
+    await expect(page.getByText('uma chave aposentada em 20 de dezembro de 2026')).toBeVisible();
+    await expect(page.getByText('Assinatura inválida')).toHaveCount(0);
+  });
+
+  test('emitido depois da aposentadoria da chave: assinatura inválida', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: '2026-12-01T00:00:00.000Z' });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByRole('alert').filter({ hasText: 'Assinatura inválida' })).toBeVisible();
+    await expect(page.getByText('Assinatura verificada no seu navegador')).toHaveCount(0);
   });
 
   test('válido: selo, dados e assinatura conferida no navegador', async ({ page }) => {
@@ -402,6 +431,28 @@ test.describe('verificação pública', () => {
   test('signatureValid:false da API aparece já no HTML do servidor', async ({ request }) => {
     const res = await request.get(`/verify/${CODES.badSignature}`);
     expect(await res.text()).toContain('Assinatura inválida');
+  });
+
+  test('signatureValid:false com hash batendo: sem "Evidências conferidas ✓"', async ({ page }) => {
+    await page.goto(`/verify/${CODES.badSignature}`);
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Assinatura inválida: não é possível conferir as evidências.' }),
+    ).toBeVisible();
+    await expect(page.getByText('Evidências conferidas')).toHaveCount(0);
+    await expect(page.getByTestId('seal')).not.toHaveText(/Válido/);
+  });
+
+  test('chave inativa sem data de aposentadoria: nota sem data e sem o ✓', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: null });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByText('Assinatura confere, mas foi feita com uma chave aposentada.')).toBeVisible();
+  });
+
+  test('caminho feliz: o navegador confere assinatura e evidências (✓ do cliente)', async ({ page }) => {
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByRole('status').filter({ hasText: 'Assinatura verificada no seu navegador ✓' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Evidências conferidas ✓' })).toBeVisible();
   });
 
   test('signatureValid:false: alerta em destaque', async ({ page }) => {
@@ -476,6 +527,7 @@ test.describe('verificação pública', () => {
   for (const [nome, path] of [
     ['válido', `/verify/${CODES.valid}`],
     ['revogado', `/verify/${CODES.revoked}`],
+    ['evidência adulterada', `/verify/${CODES.evidenceTampered}`],
     ['não encontrado', `/verify/${CODES.unknown}`],
     ['índice', '/verify'],
   ] as const) {

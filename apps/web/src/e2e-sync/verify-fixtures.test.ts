@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalize } from '@cp/shared/canonical-json';
 import { generatePublicCode, normalizePublicCode } from '@cp/shared/public-code';
-import { CODES, canonical, normalizeCode } from '../../e2e/verify-fixtures.mjs';
+import { evidenceHash, type Evidence } from '@cp/shared/evidence';
+import { CODES, EVIDENCE, canonical, evidenceHashOf, normalizeCode, verifyFixture } from '../../e2e/verify-fixtures.mjs';
 
 // O .mjs duplica o JSON canônico e a regra do código (não importa TS). Estes testes impedem a divergência.
 describe('canonical() de e2e/verify-fixtures.mjs = canonicalize() do shared', () => {
@@ -58,5 +59,24 @@ describe('normalizeCode() de e2e/verify-fixtures.mjs = normalizePublicCode() do 
 
   it('os códigos das fixtures são canônicos e válidos', () => {
     for (const code of Object.values(CODES)) expect(normalizeCode(code)).toBe(code);
+  });
+});
+
+describe('evidenceHashOf() de e2e/verify-fixtures.mjs = evidenceHash() do shared', () => {
+  const casos = [
+    EVIDENCE,
+    { repoUrl: '', commitSha: '', skills: [], interviewExcerpts: [] },
+    { ...EVIDENCE, skills: ['ação 😀', 'a"b\n'], interviewExcerpts: [{ answer: 'é', question: 'ç' }] },
+  ];
+  it.each(casos.map((c, i) => [i, c] as const))('evidência %i', async (_i, evidence) => {
+    expect(evidenceHashOf(evidence)).toBe(await evidenceHash(evidence));
+  });
+
+  it('o payload da fixture válida carrega o hash da evidência mostrada; a adulterada não', async () => {
+    type Resp = { payload: { evidenceHash: string }; evidence: Evidence };
+    const ok = verifyFixture(CODES.valid) as unknown as Resp;
+    expect(ok.payload.evidenceHash).toBe(await evidenceHash(ok.evidence));
+    const bad = verifyFixture(CODES.evidenceTampered) as unknown as Resp;
+    expect(bad.payload.evidenceHash).not.toBe(await evidenceHash(bad.evidence));
   });
 });

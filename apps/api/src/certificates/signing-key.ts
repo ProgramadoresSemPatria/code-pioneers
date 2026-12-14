@@ -4,8 +4,8 @@ export interface SigningKeyStore {
   signingKey: {
     findUnique(args: {
       where: { keyId: string };
-      select: { publicKey: true; active: true };
-    }): Promise<{ publicKey: string; active: boolean } | null>;
+      select: { publicKey: true; active: true; retiredAt: true };
+    }): Promise<{ publicKey: string; active: boolean; retiredAt: Date | null } | null>;
     /** `skipDuplicates` torna a criação atômica: quem perde a corrida não recebe P2002. */
     createMany(args: {
       data: { keyId: string; publicKey: string; active: boolean }[];
@@ -37,7 +37,7 @@ export async function ensureSigningKey(
   });
   const existing = await prisma.signingKey.findUnique({
     where: { keyId: normalizedKeyId },
-    select: { publicKey: true, active: true },
+    select: { publicKey: true, active: true, retiredAt: true },
   });
   if (!existing) {
     throw new Error(`SigningKey "${normalizedKeyId}" não encontrada depois de criada`);
@@ -47,9 +47,22 @@ export async function ensureSigningKey(
       `SigningKey "${normalizedKeyId}" já existe com outra chave pública; use um novo CERT_SIGNING_KEY_ID para rotacionar a chave (ADR 0006)`,
     );
   }
+  if (existing.retiredAt !== null) {
+    throw new Error(
+      `SigningKey "${normalizedKeyId}" foi aposentada; use um novo CERT_SIGNING_KEY_ID (ADR 0028)`,
+    );
+  }
   if (!existing.active) {
     throw new Error(
       `SigningKey "${normalizedKeyId}" está desativada; use um novo CERT_SIGNING_KEY_ID (ADR 0006)`,
     );
   }
+}
+
+/**
+ * Regra de aposentadoria (ADR 0028): com a chave aposentada, só valem os certificados emitidos
+ * ANTES de `retiredAt`. Emitido em `retiredAt` ou depois é inválido. Sem `retiredAt`, vale.
+ */
+export function issuedWithinKeyLifetime(issuedAt: Date, retiredAt: Date | null): boolean {
+  return retiredAt === null || issuedAt.getTime() < retiredAt.getTime();
 }

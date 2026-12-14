@@ -13,6 +13,7 @@ const samplePayload = buildCertificatePayload({
   total: 88.5,
   integrity: 'high',
   issuedAt: new Date('2026-12-11T15:30:45.000Z'),
+  evidenceHash: 'a'.repeat(64),
   keyId: 'key-2026-01',
 });
 
@@ -138,6 +139,7 @@ describe('renderCertificatePdf', () => {
       total: 74,
       integrity: 'medium',
       issuedAt: new Date('2026-12-11T15:30:45.000Z'),
+      evidenceHash: 'a'.repeat(64),
       keyId: 'key-2026-01',
     });
 

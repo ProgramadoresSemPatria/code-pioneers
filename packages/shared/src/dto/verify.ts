@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { evidenceSchema } from '../evidence.ts';
 import { certificatePayloadSchema } from '../payload.ts';
 
 export const releaseRedeemSchema = z.strictObject({
@@ -17,12 +18,7 @@ export const verifyResponseSchema = z.strictObject({
   signature: z.string(),
   keyId: z.string(),
   signatureValid: z.boolean(),
-  evidence: z.strictObject({
-    repoUrl: z.string(),
-    commitSha: z.string(),
-    skills: z.array(z.string()),
-    interviewExcerpts: z.array(z.strictObject({ question: z.string(), answer: z.string() })).max(2),
-  }),
+  evidence: evidenceSchema,
   verificationsCount: z.number().int().min(0),
 });
 export type VerifyResponse = z.infer<typeof verifyResponseSchema>;
@@ -34,6 +30,7 @@ export const certKeysSchema = z.strictObject({
       alg: z.literal('Ed25519'),
       publicKey: z.string(),
       active: z.boolean(),
+      retiredAt: z.iso.datetime().nullable(), // aposentada em; null enquanto não aposentada (ADR 0028)
     }),
   ),
 });

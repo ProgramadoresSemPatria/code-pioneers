@@ -69,6 +69,7 @@ describe('public-code e payload (só tipos)', () => {
     score: { total: 88, exam: 17, practical: 27, interview: 31, tracking: 13 },
     integrity: 'high',
     issuedAt: '2026-12-07T21:00:00.000Z',
+    evidenceHash: 'a'.repeat(64),
     keyId: 'key-2026-12',
   };
 
@@ -76,6 +77,15 @@ describe('public-code e payload (só tipos)', () => {
     expect(certificatePayloadSchema.safeParse(payload).success).toBe(true);
     expect(certificatePayloadSchema.safeParse({ ...payload, email: 'a@b.c' }).success).toBe(false);
     expect(certificatePayloadSchema.safeParse({ ...payload, integrity: 'x' }).success).toBe(false);
+  });
+
+  it('certificatePayloadSchema exige evidenceHash sha256 hex minúsculo', () => {
+    const semHash: Record<string, unknown> = { ...payload };
+    delete semHash.evidenceHash;
+    expect(certificatePayloadSchema.safeParse(semHash).success).toBe(false);
+    for (const bad of ['a'.repeat(63), 'a'.repeat(65), 'A'.repeat(64), 'g'.repeat(64)]) {
+      expect(certificatePayloadSchema.safeParse({ ...payload, evidenceHash: bad }).success).toBe(false);
+    }
   });
 });
 

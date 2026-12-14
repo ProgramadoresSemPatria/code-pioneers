@@ -5,6 +5,7 @@ import { normalizePublicCode } from '@cp/shared/public-code';
 import { Brand } from '@/components/ui/Brand';
 import { buttonClass } from '@/components/ui/Button';
 import { CodeLookup } from '@/components/verify/CodeLookup';
+import { evidenceMatches } from '@/lib/verify-signature';
 import { SignatureCheck } from '@/components/verify/SignatureCheck';
 import { serverApi } from '@/lib/server-api';
 import {
@@ -99,7 +100,10 @@ export default async function VerifyPage({
   const revoked = v.status === 'REVOKED';
   // O que é assinado precisa bater com o que foi pedido: outro código ou outro keyId = não confiável.
   const consistent = p.code === code && p.keyId === v.keyId;
-  const trusted = v.signatureValid && consistent;
+  const signedOk = v.signatureValid && consistent;
+  // Hash das evidências dentro do payload assinado (ADR 0028): evidência adulterada = não confiável.
+  const evidenceOk = (await evidenceMatches(v.evidence, p)) === true;
+  const trusted = signedOk && evidenceOk;
   const repoUrl = safeHttpsUrl(v.evidence.repoUrl);
   const commit = v.evidence.commitSha;
   const commitUrl =
@@ -138,12 +142,20 @@ export default async function VerifyPage({
         {LEVEL_LABEL[p.level]} em <strong className="text-text">{TRAIL_LABEL[p.trail]}</strong>
       </p>
 
-      {!trusted ? (
+      {!signedOk ? (
         <p
           role="alert"
           className="mt-6 border-l-2 border-danger bg-danger/[.06] px-3.5 py-2.5 text-sm font-bold text-danger"
         >
           Assinatura inválida: os dados deste certificado não conferem. Não confie nele.
+        </p>
+      ) : !evidenceOk ? (
+        <p
+          role="alert"
+          className="mt-6 border-l-2 border-danger bg-danger/[.06] px-3.5 py-2.5 text-sm font-bold text-danger"
+        >
+          Evidências divergentes: as evidências mostradas não são as que foram assinadas. Não confie neste
+          certificado.
         </p>
       ) : null}
 
@@ -179,7 +191,22 @@ export default async function VerifyPage({
         <h2 id="evidencias" className="font-display text-2xl font-semibold tracking-[-0.01em]">
           Evidências
         </h2>
-        <p className="mt-2 text-sm text-muted">Estas informações não fazem parte dos dados assinados.</p>
+        {!signedOk ? (
+          <p role="alert" className="mt-2 text-sm font-bold text-danger">
+            Assinatura inválida: não é possível conferir as evidências.
+          </p>
+        ) : evidenceOk ? (
+          <p role="status" className="mt-2 text-sm font-semibold text-ok">
+            Evidências conferidas ✓
+            <span className="block font-normal text-muted">
+              O hash destas informações está dentro dos dados assinados e confere.
+            </span>
+          </p>
+        ) : (
+          <p role="alert" className="mt-2 text-sm font-bold text-danger">
+            Evidências divergentes: o hash não confere com o dos dados assinados. Ignore o conteúdo abaixo.
+          </p>
+        )}
         <dl className="mt-5 grid gap-5 text-[15px]">
           <div>
             <dt className="text-[13px] font-semibold text-muted">Repositório do desafio</dt>
@@ -248,7 +275,7 @@ export default async function VerifyPage({
           Assinatura
         </h2>
         <div className="mt-4 min-h-6">
-          {consistent ? <SignatureCheck payload={p} signature={v.signature} /> : null}
+          {consistent ? <SignatureCheck payload={p} signature={v.signature} evidence={v.evidence} /> : null}
         </div>
         <details className="mt-5 text-sm">
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver dados assinados</summary>

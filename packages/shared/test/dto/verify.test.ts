@@ -17,6 +17,7 @@ const verify = {
     score: { total: 80, exam: 16, practical: 24, interview: 28, tracking: 12 },
     integrity: 'high',
     issuedAt: '2026-12-07T21:00:00.000Z',
+    evidenceHash: 'a'.repeat(64),
     keyId: 'key-2026-12',
   },
   signature: 'c2ln',
@@ -51,8 +52,14 @@ describe('dto/verify', () => {
   });
 
   it('certKeysSchema', () => {
-    const k = { keyId: 'k', alg: 'Ed25519', publicKey: 'abc', active: true };
+    const k = { keyId: 'k', alg: 'Ed25519', publicKey: 'abc', active: true, retiredAt: null };
     expect(certKeysSchema.safeParse({ keys: [k] }).success).toBe(true);
+    const retired = { ...k, active: false, retiredAt: '2026-12-13T10:00:00.000Z' };
+    expect(certKeysSchema.safeParse({ keys: [retired] }).success).toBe(true);
+    expect(certKeysSchema.safeParse({ keys: [{ ...k, retiredAt: 'ontem' }] }).success).toBe(false);
+    const semRetired: Record<string, unknown> = { ...k };
+    delete semRetired.retiredAt;
+    expect(certKeysSchema.safeParse({ keys: [semRetired] }).success).toBe(false);
     expect(certKeysSchema.safeParse({ keys: [{ ...k, alg: 'RSA' }] }).success).toBe(false);
   });
 

@@ -25,4 +25,9 @@ describe('youtubeId', () => {
   it('rejeita /shorts/', () => {
     expect(youtubeId(`https://www.youtube.com/shorts/${ID}`)).toBeNull();
   });
+  it('rejeita credenciais e porta explícita', () => {
+    expect(youtubeId(`https://evil.com@youtu.be/${ID}`)).toBeNull();
+    expect(youtubeId(`https://user:pass@www.youtube.com/watch?v=${ID}`)).toBeNull();
+    expect(youtubeId(`https://www.youtube.com:444/watch?v=${ID}`)).toBeNull();
+  });
 });

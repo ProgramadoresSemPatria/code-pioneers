@@ -16,7 +16,7 @@ export function youtubeId(url: string): string | null {
   } catch {
     return null;
   }
-  if (u.protocol !== 'https:' || !HOSTS.has(u.hostname)) return null;
+  if (u.protocol !== 'https:' || u.username || u.password || u.port || !HOSTS.has(u.hostname)) return null;
   let id: string | null = null;
   if (u.hostname === 'youtu.be') id = u.pathname.slice(1);
   else if (u.pathname.startsWith('/embed/')) id = u.pathname.slice('/embed/'.length);

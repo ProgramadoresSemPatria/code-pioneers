@@ -240,16 +240,30 @@ describe('ContentService (raiz temporária)', () => {
       expect(s.checkContent({ requireComplete: true })[0]!.problems).toContain(msg);
     });
 
-    it('guia que é symlink para fora da trilha: loadTrail recusa e checkContent acusa', () => {
+    it('guia que é symlink para fora da trilha: loadTrail ignora o guia e checkContent acusa', () => {
       const outside = mkdtempSync(join(tmpdir(), 'cp-outside-'));
       dirs.push(outside);
       writeFileSync(join(outside, 'segredo.md'), guideBody());
       const { s, dir } = withVideo();
       symlinkSync(join(outside, 'segredo.md'), join(dir, 'videos', 'fund-1.md'));
-      expect(() => s.loadTrail('data-engineer')).toThrow(/fora da raiz/);
+      mkdirSync(join(dir, 'aulas'), { recursive: true });
+      writeFileSync(join(dir, 'aulas', 'fund-1.md'), '## Objetivo\nx');
+      // MUDANÇA INTENCIONAL (auditoria P37): antes `loadTrail` lançava /fora da raiz/ e derrubava
+      // todas as aulas da trilha por causa de um arquivo opcional. Agora o guia só fica de fora.
+      const t = s.loadTrail('data-engineer');
+      expect(Object.keys(t.lessons)).toContain('fund-1');
+      expect('fund-1' in t.videoGuides).toBe(false);
       expect(
         s.checkContent({ requireComplete: false })[0]!.problems.some((p) => p.includes('fora da raiz')),
       ).toBe(true);
+    });
+
+    it('guia maior que 64 KiB fica fora de videoGuides e o check acusa', () => {
+      const { s } = withVideo({ guide: `${guideBody()}\n${'x'.repeat(64 * 1024 + 1)}` });
+      expect('fund-1' in s.loadTrail('data-engineer').videoGuides).toBe(false);
+      expect(s.checkContent({ requireComplete: false })[0]!.problems).toContain(
+        'videos/fund-1.md: guia do vídeo maior que 64 KiB',
+      );
     });
   });
 

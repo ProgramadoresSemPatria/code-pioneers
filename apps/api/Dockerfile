@@ -27,7 +27,8 @@ RUN pnpm --filter api exec prisma generate \
 # Só as dependências de produção da api, num diretório isolado.
 # O deploy copia a pasta do pacote inteira, inclusive o dist/ já compilado.
 RUN pnpm --filter api deploy --prod /out \
- && test -f /out/dist/main.js && test -f /out/dist/main-jobs.js && test -f /out/dist/main-seed.js
+ && test -f /out/dist/main.js && test -f /out/dist/main-jobs.js && test -f /out/dist/main-seed.js \
+ && test -f /out/dist/jobs/ai/prompts/comprehension.v1.md
 
 # ADR 0012: o Node não tira tipos de .ts dentro de node_modules. O @cp/shared fica fora
 # (/app/packages/shared) e o node_modules da api aponta para ele por symlink, como no workspace.

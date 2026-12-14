@@ -13,7 +13,7 @@
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
-![Claude](https://img.shields.io/badge/Claude-D97757?style=flat-square&logo=anthropic&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
 [**Problema**](#-problema) · [**Como funciona**](#-como-funciona) · [**Arquitetura**](#%EF%B8%8F-arquitetura-técnica) · [**Como rodar**](#-como-rodar) · [**Decisões**](#-decisões-adrs) · [**Verificar certificado**](#-verificação-do-certificado)
@@ -99,7 +99,7 @@ flowchart LR
     REDIS --> JOBS
     API --> PG[(PostgreSQL<br/>Prisma)]
     JOBS --> PG
-    JOBS -- saída validada por schema --> CLAUDE[[Claude API]]
+    JOBS -- saída validada por schema --> GEMINI[[Gemini API]]
 
     SHARED[/packages/shared<br/>schemas · tipos · assinatura/]
     WEB -.-> SHARED
@@ -113,7 +113,7 @@ flowchart LR
 - **A IA só roda nos jobs** ([ADR 0004](docs/adr/0004-ia-somente-nos-jobs.md)). A API nunca espera o modelo responder: enfileira, e o job valida a resposta contra um schema antes de gravar.
 - **Os jobs são um processo separado, mas no mesmo código da API** ([ADR 0001](docs/adr/0001-stack-e-estrutura.md)). Há menos código para manter, e a API continua responsiva.
 - **Sessão stateless em cookie** ([ADR 0008](docs/adr/0008-sessao-stateless.md)). Não há sessão em servidor.
-- **`AI_MODE=mock`** roda o fluxo inteiro sem chave da Anthropic, com respostas de exemplo.
+- **`AI_MODE=mock`** roda o fluxo inteiro sem chave de IA, com respostas de exemplo.
 
 ### Onde a IA entra
 
@@ -190,7 +190,7 @@ Detalhes completos em [`docs/architecture.md`](docs/architecture.md).
 | 🖥️ Front | Next.js (App Router), TypeScript, Tailwind |
 | ⚙️ API | NestJS, Prisma, PostgreSQL, Zod, JWT em cookie, argon2 |
 | 📬 Jobs | Redis + BullMQ (mesmo código da API, processo separado) |
-| 🤖 IA | Claude via `@anthropic-ai/sdk`, com saída estruturada validada |
+| 🤖 IA | Gemini Flash via `@google/genai` (free tier), com saída estruturada validada (ADR 0027) |
 | 🔏 Certificado | liberação por link + código, Ed25519 (`node:crypto` + WebCrypto), pdf-lib, qrcode |
 | 🧪 Testes | Vitest, Supertest, Playwright + axe |
 
@@ -209,7 +209,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                        # web :3000 · api :4000 · jobs
 ```
 
-> 💡 **Sem chave da Anthropic?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo.
+> 💡 **Sem chave de IA?** Deixe `AI_MODE=mock`: o fluxo inteiro roda com respostas de exemplo. Para o modo live (de graça), gere uma chave no Google AI Studio e preencha `GEMINI_API_KEY`, `AI_MODEL` e `AI_MODE=live`.
 
 ### Testes
 

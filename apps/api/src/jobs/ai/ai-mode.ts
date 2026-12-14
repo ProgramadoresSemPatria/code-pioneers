@@ -24,3 +24,18 @@ export function resolveAiModel(env: { AI_MODE?: string; AI_MODEL?: string; NODE_
   if (!model) throw new Error('AI_MODEL é obrigatório quando AI_MODE=live');
   return model;
 }
+
+/**
+ * Chave do Gemini (ADR 0027). `live` exige `GEMINI_API_KEY`: sem ela o processo `jobs` não sobe,
+ * em vez de falhar só no primeiro job (gastando as tentativas da fila). `mock` não usa chave.
+ */
+export function resolveGeminiApiKey(env: {
+  AI_MODE?: string;
+  GEMINI_API_KEY?: string;
+  NODE_ENV?: string;
+}): string | undefined {
+  if (resolveAiMode(env) === 'mock') return undefined;
+  const key = env.GEMINI_API_KEY?.trim();
+  if (!key) throw new Error('GEMINI_API_KEY é obrigatória quando AI_MODE=live');
+  return key;
+}

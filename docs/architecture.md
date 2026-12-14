@@ -41,7 +41,7 @@ Não há tabela de sessões: a sessão é um cookie `cp_session` (`httpOnly`, `S
 | `ComprehensionCheck` | explicação do aluno + `aiLevel` 1–5 + feedback, status `PENDING/DONE/FAILED_AI` |
 | `Question` | banco de questões (gerado por IA, revisado por humano), gabarito como índice original |
 | `Assessment` | `EXAM`/`PRACTICAL`/`INTERVIEW`, uma de cada por matrícula; status, seed, nota, `rubricVersion`, `aiModel` |
-| `AssessmentAnswer` · `PracticalSubmission` · `InterviewTurn` | respostas da prova, repositório + commit + review, turnos da entrevista com rubrica |
+| `AssessmentAnswer` · `PracticalSubmission` · `InterviewTurn` | respostas da prova, repositório + commit + review + `codeSnapshot` (código lido do commit, gravado na revisão do prático e reaproveitado pela entrevista, que só baixa do GitHub se faltar ou o `sha` não bater; apagado no reenvio do prático e em cascata com o `Assessment`), turnos da entrevista com rubrica |
 | `IntegrityEvent` | sinais com severidade calculada no servidor |
 | `Certificate` | código público, notas, nível, integridade, `payloadHash`, assinatura, `keyId`, status. **Sem arquivo guardado**: o PDF é gerado na hora |
 | `CertificateRelease` | liberação do aprovado: `tokenHash`, `codeHash` (SHA-256), `expiresAt` (7 dias), `attempts`, `usedAt`. Uma por matrícula |
@@ -81,7 +81,7 @@ flowchart LR
   A -->|assina na liberação · PDF na hora| P[Ed25519 + pdf-lib + qrcode]
   Q --> J[jobs<br/>apps/api: pnpm start:jobs]
   J --> DB
-  J -->|saída estruturada| C[Claude API]
+  J -->|saída estruturada| C[Gemini API]
   J -->|arquivos| G
   J -.->|fora do MVP| V[STT / TTS: entrevista por voz]
   J -.->|fora do MVP| GA[GitHub Actions: testes do desafio]
@@ -213,7 +213,7 @@ sequenceDiagram
   participant API
   participant Redis as Redis/BullMQ
   participant Jobs as jobs (apps/api)
-  participant Claude
+  participant Gemini
   Web->>API: POST (ex.: /lessons/:id/comprehension)
   API->>API: valida (Zod), autoriza, grava PENDING / AWAITING_AI
   API->>Redis: enfileira job
@@ -222,8 +222,8 @@ sequenceDiagram
     Web->>API: GET status
   end
   Redis->>Jobs: job
-  Jobs->>Claude: prompt vN + <student_submission>
-  Claude-->>Jobs: JSON estruturado
+  Jobs->>Gemini: prompt vN + <student_submission>
+  Gemini-->>Jobs: JSON estruturado
   Jobs->>Jobs: valida com Zod (fora da faixa → erro → retry)
   Jobs->>Jobs: grava o resultado (COMPLETED / DONE)
   Web->>API: GET status → resultado
@@ -236,18 +236,18 @@ sequenceDiagram
   participant Aluno
   participant API
   participant Jobs as jobs (apps/api)
-  participant Claude
+  participant Gemini
   Aluno->>API: POST /assessments/interview/start
   API->>Jobs: interview.advance
-  Jobs->>Claude: arquivos do repositório + review + pontos de decisão
-  Claude-->>Jobs: pergunta 1
+  Jobs->>Gemini: arquivos do repositório + review + pontos de decisão
+  Gemini-->>Jobs: pergunta 1
   Jobs-->>API: turno AI, IN_PROGRESS
   loop 5 vezes
     Aluno->>API: POST /assessments/interview/:id/turn
     API->>Jobs: interview.advance
-    Jobs->>Claude: avaliar a resposta (rubrica + consistência)
+    Jobs->>Gemini: avaliar a resposta (rubrica + consistência)
     Note over Jobs: consistencyFlag → IntegrityEvent "inconsistency"
-    Jobs->>Claude: próxima pergunta (se < 5)
+    Jobs->>Gemini: próxima pergunta (se < 5)
   end
   Jobs-->>API: score /35, COMPLETED
 ```
@@ -262,7 +262,7 @@ sequenceDiagram
   Aluno->>API: POST /enrollments/:id/finalize
   API->>API: computeFinalScore + mínimos → APPROVED
   API->>API: createRelease: token (256 bits) + código; grava só os hashes
-  API-->>Aluno: link /certificado/liberar/<token> + código (só desta vez)
+  API-->>Aluno: link /certificado/liberar#<token> (token no fragmento, ADR 0027) + código (só desta vez)
   Aluno->>API: POST /certificates/release { token, code }
   API->>API: confere hash, validade, tentativas (≤ 5)
   API->>API: código TLFS26-…, payload canônico, assinatura Ed25519 → CERTIFIED

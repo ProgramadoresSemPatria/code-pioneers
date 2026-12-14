@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { ORIGEM } from './fixtures/resultado';
 
 const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 const CODIGO = 'MNPQ-RSTV-WXYZ';
 
 async function comSessao(page: Page) {
-  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: ORIGEM }]);
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 200, json: user }));
 }
 
@@ -23,7 +24,7 @@ test('mostra nome e e-mail', async ({ page }) => {
 });
 
 test('sessão expirada (401 em /auth/me) volta ao login', async ({ page }) => {
-  await page.context().addCookies([{ name: 'cp_session', value: 'velho', url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'cp_session', value: 'velho', url: ORIGEM }]);
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ status: 401, json: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }),
   );
@@ -97,6 +98,18 @@ test('Sair encerra a sessão e vai para /login', async ({ page }) => {
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL('/login');
   expect(saiu).toBe(true);
+});
+
+test('Sair apaga o token de liberação guardado no sessionStorage', async ({ page }) => {
+  await comSessao(page);
+  await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/conta');
+  await page.evaluate(() =>
+    sessionStorage.setItem('cp_release_token', JSON.stringify({ t: 'A'.repeat(43), exp: Date.now() + 60_000 })),
+  );
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL('/login');
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 
 async function graves(page: Page) {

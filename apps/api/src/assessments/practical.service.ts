@@ -112,7 +112,7 @@ export class PracticalService {
       if (count === 0) throw alreadySubmitted();
       await tx.practicalSubmission.update({
         where: { assessmentId },
-        data: { repoUrl, commitSha, testResults: { status: 'skipped' }, aiReview: Prisma.DbNull },
+        data: { repoUrl, commitSha, testResults: { status: 'skipped' }, aiReview: Prisma.DbNull, codeSnapshot: Prisma.DbNull },
       });
       await tx.practicalAttempt.create({ data: { userId, assessmentId } });
     });

@@ -1,8 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import Anthropic from '@anthropic-ai/sdk';
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type { ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
+import {
+  createGeminiClient,
+  GEMINI_THINKING_LEVEL,
+  type GeminiClient,
+  normalizeGeminiResponse,
+  toGeminiJsonSchema,
+} from './gemini';
 import { wrapSubmission } from './wrap';
 
 export type AiTask =
@@ -19,8 +25,6 @@ export const AI_EFFORT: Record<AiTask, 'low' | 'medium' | 'high'> = {
   'practical-review': 'high',
   'question-gen': 'high',
 };
-
-const FALLBACK_BETA = 'server-side-fallback-2026-07-01' as const;
 
 const MAX_TOKENS: Record<AiTask, number> = {
   comprehension: 16384,
@@ -50,7 +54,7 @@ export class AiConfigError extends AiOutputError {
 }
 
 /**
- * Recusa do modelo (`stop_reason: refusal`): repetir o mesmo conteúdo só paga de novo pela mesma recusa.
+ * Recusa do modelo (filtro de segurança do Gemini): repetir o mesmo conteúdo só paga de novo pela mesma recusa.
  * Continua sendo um `AiOutputError`; o worker o converte em `UnrecoverableError` do BullMQ.
  */
 export class AiRefusalError extends AiOutputError {
@@ -63,8 +67,10 @@ export class AiRefusalError extends AiOutputError {
 export interface AiServiceOptions {
   mode: 'live' | 'mock';
   model: string;
-  /** só no modo live (T10) */
-  client?: Anthropic;
+  /** só no modo live; sem ele, cria o cliente do Gemini com `apiKey` (ADR 0027) */
+  client?: GeminiClient;
+  /** chave do Gemini, validada no boot por `resolveGeminiApiKey`; o padrão é `GEMINI_API_KEY` */
+  apiKey?: string;
   /** pasta das fixtures do modo mock; o padrão é `fixtures/` ao lado deste arquivo */
   fixturesDir?: string;
   /** pasta dos prompts versionados do modo live; o padrão é `prompts/` ao lado deste arquivo */
@@ -83,12 +89,12 @@ export interface AiResult<T> {
 }
 
 /**
- * Executa tarefas de IA em modo mock (fixtures) ou live (Anthropic SDK com saída estruturada).
+ * Executa tarefas de IA em modo mock (fixtures) ou live (Gemini, com saída estruturada).
  */
 export class AiService {
   private readonly fixturesDir: string;
   private readonly promptsDir: string;
-  private client?: Anthropic;
+  private client?: GeminiClient;
 
   constructor(private readonly options: AiServiceOptions) {
     this.fixturesDir = options.fixturesDir ?? join(__dirname, 'fixtures');
@@ -115,8 +121,8 @@ export class AiService {
     return { data: parsed.data, model: 'mock', rubricVersion };
   }
 
-  private getClient(): Anthropic {
-    this.client ??= new Anthropic();
+  private getClient(): GeminiClient {
+    this.client ??= createGeminiClient(this.options.apiKey ?? process.env.GEMINI_API_KEY);
     return this.client;
   }
 
@@ -126,55 +132,46 @@ export class AiService {
     schema: z.ZodType<T>,
     rubricVersion: string,
   ): Promise<AiResult<T>> {
-    const system = await this.loadPrompt(task, input.system);
-    const client = this.getClient();
+    const systemInstruction = await this.loadPrompt(task, input.system);
+    const response = await this.getClient().models.generateContent({
+      model: this.options.model,
+      contents: wrapSubmission(input.submission),
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseJsonSchema: toGeminiJsonSchema(schema),
+        maxOutputTokens: MAX_TOKENS[task],
+        thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL[AI_EFFORT[task]] as ThinkingLevel },
+      },
+    });
 
-    let response: { stop_reason?: string | null; model?: string; parsed_output?: unknown };
-    try {
-      response = await client.beta.messages.parse({
-        model: this.options.model,
-        max_tokens: MAX_TOKENS[task],
-        betas: [FALLBACK_BETA],
-        system,
-        messages: [{ role: 'user', content: wrapSubmission(input.submission) }],
-        thinking: { type: 'adaptive' },
-        fallbacks: 'default',
-        output_config: {
-          effort: AI_EFFORT[task],
-          format: betaZodOutputFormat(schema),
-        },
-      });
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        throw new AiOutputError(`saída da IA "${task}" fora do schema: ${err.message}`);
-      }
-      throw err;
+    const out = normalizeGeminiResponse(response);
+    if (out.stopReason === 'refusal') {
+      throw new AiRefusalError(`resposta da IA recusada (${out.rawReason}) na tarefa "${task}"`);
     }
-
-    if (response.stop_reason === 'refusal') {
-      throw new AiRefusalError(`resposta da IA recusada (refusal) na tarefa "${task}"`);
-    }
-
-    if (response.stop_reason === 'max_tokens') {
+    if (out.stopReason === 'max_tokens') {
       throw new AiOutputError(
         `resposta da IA truncada por limite de tokens (max_tokens) na tarefa "${task}"`,
       );
     }
-
-    if (response.parsed_output === null || response.parsed_output === undefined) {
+    if (out.stopReason === 'other') {
+      throw new AiOutputError(`resposta da IA interrompida (${out.rawReason}) na tarefa "${task}"`);
+    }
+    if (!out.text) {
       throw new AiOutputError(`saída estruturada ausente na tarefa "${task}"`);
     }
 
-    const parsed = schema.safeParse(response.parsed_output);
+    let raw: unknown;
+    try {
+      raw = JSON.parse(out.text);
+    } catch {
+      throw new AiOutputError(`saída da IA "${task}" não é JSON válido`);
+    }
+    const parsed = schema.safeParse(raw);
     if (!parsed.success) {
       throw new AiOutputError(`saída da IA "${task}" fora do schema: ${parsed.error.message}`);
     }
-
-    return {
-      data: parsed.data,
-      model: response.model ?? this.options.model,
-      rubricVersion,
-    };
+    return { data: parsed.data, model: out.model ?? this.options.model, rubricVersion };
   }
 
   private async loadPrompt(task: AiTask, vars?: Record<string, string>): Promise<string> {

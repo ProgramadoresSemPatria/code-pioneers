@@ -35,7 +35,7 @@ function createEd25519PrivatePem(): string {
 }
 
 function tokenFromUrl(url: string): string {
-  const parts = url.split('/certificado/liberar/');
+  const parts = url.split('/certificado/liberar#');
   if (parts.length !== 2 || !parts[1]) throw new Error(`URL de liberação inesperada: ${url}`);
   return parts[1];
 }

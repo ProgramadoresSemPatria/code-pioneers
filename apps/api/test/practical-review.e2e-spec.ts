@@ -96,6 +96,15 @@ describe('practical.review (processor)', () => {
     expect(a.practicalSubmission?.testResults).toEqual({ status: 'skipped' });
   });
 
+  it('grava o codeSnapshot { sha, files } junto com o aiReview (a entrevista reaproveita, #46)', async () => {
+    const id = await awaitingAi();
+    await run(new FakeGithub())({ assessmentId: id });
+    const snap = (await load(id)).practicalSubmission?.codeSnapshot as { sha: string; files: { path: string; content: string }[] };
+    expect(snap.sha).toBe(SHA);
+    expect(snap.files.map((f) => f.path).sort()).toEqual(['README.md', 'package.json', 'src/app.ts']);
+    expect(snap.files.find((f) => f.path === 'src/app.ts')?.content).toBe('export const x = 1;');
+  });
+
   it('busca árvore e arquivos pelo commitSha da submissão, só os selecionados', async () => {
     const id = await awaitingAi();
     const gh = new FakeGithub();

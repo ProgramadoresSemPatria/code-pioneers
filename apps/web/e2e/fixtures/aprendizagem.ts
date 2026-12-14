@@ -118,10 +118,15 @@ export function lessonVideo(o: Partial<LessonView> = {}): LessonView {
   });
 }
 
+/** Casa `/api/lessons/:id` com ou sem query (`?include=video`), nunca `/progress` nem `/comprehension`. */
+export function rotaAula(id: string): (url: URL) => boolean {
+  return (url) => url.pathname === `/api/lessons/${id}`;
+}
+
 /** Responde `GET /api/lessons/:id` e impede qualquer requisição ao YouTube. */
 export async function mockLesson(page: Page, lesson: LessonView) {
   await bloquearYoutube(page);
-  await page.route(`**/api/lessons/${lesson.id}`, (route) => route.fulfill({ status: 200, json: lesson }));
+  await page.route(rotaAula(lesson.id), (route) => route.fulfill({ status: 200, json: lesson }));
 }
 
 // Regex: o glob "**/youtube-nocookie.com/**" não casa www.youtube-nocookie.com.

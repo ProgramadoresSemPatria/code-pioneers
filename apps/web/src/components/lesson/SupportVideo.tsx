@@ -11,7 +11,7 @@ export function SupportVideo({ video }: Props) {
       <p className="mb-3 text-[14px] text-muted">
         Vídeo de apoio (opcional). O texto da aula traz todo o conteúdo.
       </p>
-      <div className="aspect-video w-full overflow-hidden rounded-md bg-surface">
+      <div className="aspect-video min-h-[200px] w-full overflow-hidden rounded-md bg-surface">
         <iframe
           src={supportEmbedUrl(video.youtubeId)}
           title={video.title}

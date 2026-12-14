@@ -48,7 +48,7 @@ export function AulaView({ lessonId }: { lessonId: string }) {
   const apiId = encodedId(lessonId);
   const router = useRouter();
   const pathname = usePathname();
-  const { data, error } = useApiResource(`/lessons/${apiId}`, lessonViewSchema);
+  const { data, error } = useApiResource(`/lessons/${apiId}?include=video`, lessonViewSchema);
   const [marked, setMarked] = useState(false);
   const [sending, setSending] = useState(false);
   const [markError, setMarkError] = useState(false);

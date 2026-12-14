@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { practicalReviewSchema } from '@cp/shared/ai-schemas/practical';
 import type { JobMap } from '@cp/shared/queues';
-import { parseGithubUrl, selectFiles } from '@cp/shared/repo';
+import { parseGithubUrl } from '@cp/shared/repo';
 import { trailSlugSchema } from '@cp/shared/public-code';
 import { scorePractical } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
@@ -9,6 +9,7 @@ import { GithubClient } from '../../assessments/github.client';
 import type { ContentService } from '../../content/content.service';
 import type { PrismaClient } from '../../prisma/prisma';
 import type { AiService } from '../ai/ai.service';
+import { downloadCodeSnapshot } from './code-snapshot';
 
 export interface PracticalReviewDeps {
   prisma: PrismaClient;
@@ -16,11 +17,6 @@ export interface PracticalReviewDeps {
   content: ContentService;
   github: GithubClient;
 }
-
-// ponytail: um GET por arquivo, em série. Com o teto de 80 KB são poucos; paralelizar se o tempo do job incomodar.
-const MAX_FILES = 60;
-// mesmo teto do selectFiles (80 KB), mas contado sobre os bytes realmente lidos: o tamanho da árvore pode divergir do conteúdo
-const MAX_TOTAL_BYTES = 80_000;
 
 const logger = new Logger('practical-review');
 
@@ -65,21 +61,13 @@ export function createPracticalReview(deps: PracticalReviewDeps) {
     if (!challenge.rubrica) throw new Error(`trilha ${slug} sem rubrica.md`);
 
     const sha = sub.commitSha;
-    const paths = selectFiles(await deps.github.tree(repo, sha)).slice(0, MAX_FILES);
-    const files: { path: string; content: string }[] = [];
-    let total = 0;
-    for (const path of paths) {
-      const content = await deps.github.file(repo, sha, path);
-      total += Buffer.byteLength(content);
-      if (total > MAX_TOTAL_BYTES) break; // a ordem do selectFiles põe o mais importante primeiro
-      files.push({ path, content });
-    }
+    const snapshot = await downloadCodeSnapshot(deps.github, repo, sha);
 
     const { data, model, rubricVersion } = await deps.ai.run(
       'practical-review',
       {
         system: { trailName: a.enrollment.trail.name, challenge: challenge.desafio, rubric: challenge.rubrica },
-        submission: buildSubmission(files),
+        submission: buildSubmission(snapshot.files),
       },
       practicalReviewSchema,
     );
@@ -100,7 +88,8 @@ export function createPracticalReview(deps: PracticalReviewDeps) {
       if (count === 1) {
         await tx.practicalSubmission.update({
           where: { assessmentId: a.id },
-          data: { aiReview: data },
+          // o snapshot vai junto: a entrevista (#46) reaproveita estes arquivos em vez de baixar de novo
+          data: { aiReview: data, codeSnapshot: snapshot },
         });
       }
     });

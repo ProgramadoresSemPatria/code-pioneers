@@ -251,6 +251,17 @@ describe('desafio prático (e2e)', () => {
       expect(await prisma.assessment.count({ where: { enrollmentId: enrollment.id, type: 'PRACTICAL' } })).toBe(1);
     });
 
+    it('reenvio apaga o codeSnapshot do commit antigo (minimização, #46)', async () => {
+      const { cookie, enrollment, assessmentId } = await failedPractical();
+      await prisma.practicalSubmission.update({
+        where: { assessmentId },
+        data: { codeSnapshot: { sha: 'a'.repeat(40), files: [{ path: 'a.ts', content: 'x' }] } },
+      });
+      await submit(cookie, NEW_URL).expect(202);
+      const a = (await practicalOf(enrollment.id))!;
+      expect(a.practicalSubmission!.codeSnapshot).toBeNull();
+    });
+
     it('FAILED_AI + URL inválida ou repositório privado → 422 e nada muda', async () => {
       const { cookie, enrollment } = await failedPractical();
       expect(code(await submit(cookie, 'https://gitlab.com/a/b').expect(422))).toBe('REPO_INVALID');

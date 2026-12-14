@@ -84,6 +84,21 @@ it('em produção na Vercel, segredo com 32+ caracteres passa; fora de produçã
   await expect(import('./next.config')).resolves.toBeDefined();
 });
 
+it('em produção na Vercel, o segredo de teste do E2E (prefixo e2e-only-) derruba o build sem ecoar o valor', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production');
+  const bad = ' E2E-Only-proxy-secret-not-a-credential-0123456789 ';
+  vi.stubEnv('PROXY_SHARED_SECRET', bad);
+  const msg = await import('./next.config').then(
+    () => '',
+    (e: Error) => e.message,
+  );
+  expect(msg).toContain('PROXY_SHARED_SECRET');
+  expect(msg).not.toContain(bad.trim());
+  vi.resetModules();
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  await expect(import('./next.config')).resolves.toBeDefined();
+});
+
 it('/certificado/liberar/:path* vem depois da global e define no-referrer + noindex', async () => {
   const { default: cfg } = await import('./next.config');
   const rules = await cfg.headers!();

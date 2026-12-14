@@ -71,6 +71,23 @@ describe('resolveProxySecret', () => {
     expect(resolveProxySecret({ NODE_ENV: 'production', PROXY_SHARED_SECRET: SECRET })).toBe(SECRET);
   });
 
+  it('produção recusa o segredo de teste do E2E (prefixo e2e-only-, sem diferenciar maiúsculas, após trim) sem ecoar o valor', () => {
+    for (const bad of [
+      'e2e-only-proxy-secret-not-a-credential-0123456789',
+      '  E2E-Only-' + 'x'.repeat(40) + '\n',
+    ]) {
+      try {
+        resolveProxySecret({ NODE_ENV: 'production', PROXY_SHARED_SECRET: bad });
+        expect.unreachable();
+      } catch (e) {
+        expect((e as Error).message).toMatch(/PROXY_SHARED_SECRET.*teste/);
+        expect((e as Error).message).not.toContain(bad.trim());
+      }
+    }
+    // Fora de produção o segredo do E2E continua valendo.
+    expect(resolveProxySecret({ PROXY_SHARED_SECRET: 'e2e-only-' + 'x'.repeat(40) })).toBeDefined();
+  });
+
   it('aplica trim antes de validar o tamanho e de comparar', () => {
     expect(resolveProxySecret({ NODE_ENV: 'production', PROXY_SHARED_SECRET: `  ${SECRET}\n` })).toBe(SECRET);
     expect(() =>

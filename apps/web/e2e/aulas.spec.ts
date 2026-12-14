@@ -123,6 +123,14 @@ test.describe('/painel', () => {
     await comSessao(page);
   });
 
+  test('abre a página inicial no painel do aluno que já tem sessão', async ({ page }) => {
+    await mockOverview(page);
+    await page.goto('/');
+    await expect(page).toHaveURL('/painel');
+    await expect(page.getByRole('heading', { level: 1, name: 'Full Stack Engineer' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Minha conta' })).toHaveAttribute('href', '/conta');
+  });
+
   test('o Nível 1 aparece travado e suas aulas não são links', async ({ page }) => {
     await mockOverview(page);
     await page.goto('/painel');
@@ -147,6 +155,7 @@ test.describe('/painel', () => {
     await expect(barra).toHaveAttribute('aria-valuenow', '1');
     await expect(barra).toHaveAttribute('aria-valuemax', '6');
     await expect(page.getByText('Nível 4')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Fundamentos' })).toContainText('1 de 3 concluídas');
   });
 
   test('rótulos da checagem: PENDING "Em avaliação", FAILED_AI "Avaliação pendente"', async ({ page }) => {
@@ -216,6 +225,33 @@ test.describe('/aulas', () => {
   test.beforeEach(async ({ page }) => {
     await comSessao(page);
     await bloquearYoutube(page);
+  });
+
+  test('a logo volta ao painel com a sessão e o progresso atualizado', async ({ page }) => {
+    const dashboard = overview();
+    const reading = dashboard.modules.find((module) => module.id === 'm1')!.lessons[1]!;
+    await mockOverview(page, dashboard);
+    await mockLesson(page, lessonText({ id: reading.id, title: reading.title }));
+    await page.route('**/api/lessons/l2/progress', (route) => {
+      reading.completed = true;
+      return route.fulfill({ json: { completed: true } });
+    });
+
+    await page.goto('/painel');
+    const nextLesson = page.getByRole('region', { name: 'Próxima aula' });
+    await expect(nextLesson).toContainText('HTML semântico');
+    await nextLesson.getByRole('link', { name: 'Continuar trilha' }).click();
+    await expect(page).toHaveURL('/aulas/l2');
+    await page.getByRole('button', { name: 'Marcar como lida' }).click();
+    await expect(page.getByRole('heading', { name: 'Explique com suas palavras' })).toBeVisible();
+
+    const brand = page.getByRole('link', { name: 'Code Pioneers', exact: true });
+    await expect(brand).toHaveAttribute('href', '/painel');
+    await brand.click();
+    await expect(page).toHaveURL('/painel');
+    await expect(page.getByText('2 de 6 aulas concluídas')).toBeVisible();
+    await expect(nextLesson).toContainText('CSS essencial');
+    await expect(nextLesson.getByRole('link', { name: 'Continuar trilha' })).toHaveAttribute('href', '/aulas/l3');
   });
 
   test('aula TEXT mostra título, markdown e Marcar como lida; clicar revela a explicação', async ({ page }) => {

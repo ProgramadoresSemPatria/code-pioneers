@@ -83,11 +83,18 @@ export function PainelView() {
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);
   const done = modules.reduce((n, m) => n + m.lessons.filter((l) => l.completed).length, 0);
   const step = data ? nextAssessmentStep(data) : null;
+  const nextLesson = modules
+    .filter((m) => m.unlocked)
+    .flatMap((m) => m.lessons)
+    .find((lesson) => !lesson.completed);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col px-6 pb-20 pt-8 sm:pt-12">
-      <Reveal i={0} as="header">
-        <Brand />
+      <Reveal i={0} as="header" className="flex flex-wrap items-center justify-between gap-x-4">
+        <Brand href="/painel" />
+        <Link href="/conta" className="inline-flex min-h-11 items-center text-[14px] font-medium text-muted underline-offset-2 hover:text-text hover:underline">
+          Minha conta
+        </Link>
       </Reveal>
 
       <div aria-live="polite" className="mt-8">
@@ -141,14 +148,32 @@ export function PainelView() {
             </div>
           </Reveal>
 
+          {nextLesson && 'disabledReason' in step ? (
+            <Reveal i={3} className="mt-8 max-w-[480px] border-t border-line-strong pt-5">
+              <section aria-labelledby="proxima-aula">
+                <h2 id="proxima-aula" className="font-display text-xl font-semibold">Próxima aula</h2>
+                <p className="mt-2 text-[15px] text-muted">{nextLesson.title}</p>
+                <Link href={`/aulas/${nextLesson.id}`} className={buttonClass('primary', 'mt-4')}>
+                  <span className="cp-btn-label">Continuar trilha</span>
+                  <ArrowIcon />
+                </Link>
+              </section>
+            </Reveal>
+          ) : null}
+
           <div className="mt-12 flex flex-col gap-10">
             {modules.map((m, n) => (
-              <Reveal key={m.id} i={3 + n} className="border-t border-line-strong pt-5">
+              <Reveal key={m.id} i={4 + n} className="border-t border-line-strong pt-5">
                 <section aria-labelledby={`mod-${m.id}`} className="grid gap-x-10 md:grid-cols-[240px_1fr]">
                   <div>
                     <h2 id={`mod-${m.id}`} className="font-display text-xl font-semibold leading-tight tracking-[-0.01em]">
                       {m.title}
                     </h2>
+                    {m.unlocked ? (
+                      <p className="mt-2 text-[13px] text-muted">
+                        {m.lessons.filter((lesson) => lesson.completed).length} de {m.lessons.length} concluídas
+                      </p>
+                    ) : null}
                     {!m.unlocked ? (
                       <p className="mt-2 flex items-center gap-1.5 text-[13px] text-faint">
                         <LockIcon />
@@ -166,7 +191,7 @@ export function PainelView() {
             ))}
           </div>
 
-          <Reveal i={4 + modules.length} as="section" className="mt-12 border-t border-line-strong pt-6">
+          <Reveal i={5 + modules.length} as="section" className="mt-12 border-t border-line-strong pt-6">
             <h2 className="font-display text-xl font-semibold tracking-[-0.01em]">{step.heading}</h2>
             {'href' in step ? (
               <Link href={step.href} className={buttonClass('primary', 'mt-5')}>

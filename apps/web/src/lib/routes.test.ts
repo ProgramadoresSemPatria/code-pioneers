@@ -36,6 +36,10 @@ describe('routeDecision', () => {
   it('com sessão passa', () => {
     expect(routeDecision('/painel', '', true)).toBeNull();
   });
+  it('direciona a página inicial ao painel quando há cookie de sessão', () => {
+    expect(routeDecision('/', '', true)).toEqual({ redirect: '/painel' });
+    expect(routeDecision('/login', '', true)).toBeNull();
+  });
 });
 
 describe('safeNext', () => {

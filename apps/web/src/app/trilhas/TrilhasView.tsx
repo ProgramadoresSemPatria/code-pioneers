@@ -66,7 +66,7 @@ export function TrilhasView() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col px-6 pb-20 pt-8 sm:pt-12">
       <Reveal i={0} as="header">
-        <Brand />
+        <Brand href="/painel" />
       </Reveal>
 
       <Reveal

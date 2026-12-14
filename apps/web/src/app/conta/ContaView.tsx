@@ -102,7 +102,7 @@ export function ContaView() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-6 pb-16 pt-8 sm:pt-12">
       <Reveal i={0} as="header" className="flex items-center justify-between gap-4">
-        <Brand />
+        <Brand href="/painel" />
         <Button variant="ghost" onClick={() => void onLogout()} loading={leaving} className="!min-h-11 !px-5 !py-2 !text-sm">
           Sair
         </Button>

@@ -155,7 +155,7 @@ export function ResultadoView() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[720px] flex-col px-6 pb-20 pt-8 sm:pt-12">
       <Reveal i={0} as="header">
-        <Brand />
+        <Brand href="/painel" />
       </Reveal>
 
       <div aria-live="polite" className="mt-8 flex flex-col gap-4">

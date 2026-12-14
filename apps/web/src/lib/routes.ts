@@ -17,12 +17,13 @@ function isPrivate(pathname: string): boolean {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** null = segue; { redirect } = privada sem sessão. */
+/** Direciona quem tem o cookie ao painel e protege as rotas privadas. */
 export function routeDecision(
   pathname: string,
   search: string,
   hasSession: boolean,
 ): { redirect: string } | null {
+  if (hasSession && pathname === '/') return { redirect: '/painel' };
   if (hasSession || !isPrivate(pathname)) return null;
   return { redirect: `/login?next=${encodeURIComponent(pathname + search)}` };
 }

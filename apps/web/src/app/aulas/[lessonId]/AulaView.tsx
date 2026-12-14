@@ -82,7 +82,7 @@ export function AulaView({ lessonId }: { lessonId: string }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col px-6 pb-24 pt-8 sm:pt-12">
       <Reveal i={0} as="header" className="flex items-center justify-between gap-4">
-        <Brand />
+        <Brand href="/painel" />
         <Link href="/painel" className="text-[14px] font-medium text-muted underline-offset-2 hover:text-text hover:underline">
           Painel
         </Link>

@@ -19,7 +19,8 @@ Ainda não há certificado em produção, então nada precisa de compatibilidade
 
 **2. `SigningKey.retiredAt`.**
 - Coluna `retiredAt TIMESTAMP(3) NULL`; `/.well-known/cert-keys.json` expõe `retiredAt` (ISO 8601 ou `null`) em cada chave.
-- Regra de verificação (no navegador): chave com `retiredAt = null` e `active = true` → vale; chave aposentada: `issuedAt < retiredAt` → válido, com a nota "chave aposentada em …"; `issuedAt >= retiredAt` → inválido.
+- A regra vale **no servidor e no navegador**. A página `/verify` decide o selo pelo `signatureValid` da API, então `GET /verify/:code` devolve `signatureValid = false` quando a chave tem `retiredAt` e `issuedAt >= retiredAt` (`issuedWithinKeyLifetime`); o navegador aplica a mesma regra sobre o `cert-keys.json` e mostra o motivo.
+- Regra de verificação: chave com `retiredAt = null` e `active = true` → vale; chave aposentada: `issuedAt < retiredAt` → válido, com a nota "chave aposentada em …"; `issuedAt >= retiredAt` → inválido.
 - `ensureSigningKey` continua sem reativar chave: `active = false` com a mesma chave pública lança erro e exige um novo `CERT_SIGNING_KEY_ID`.
 - Aposentar é um procedimento manual de operação (`docs/deploy.md`); endpoint de admin fica fora do escopo.
 - Limite conhecido: `issuedAt` vem do próprio payload assinado. Se a chave **vazou**, quem a tiver pode forjar um `issuedAt` anterior. Nesse caso, aposente com `retiredAt` no momento do primeiro uso indevido possível e revogue os certificados suspeitos (`status = REVOKED`); `retiredAt` cobre a rotação normal, não substitui a revogação.

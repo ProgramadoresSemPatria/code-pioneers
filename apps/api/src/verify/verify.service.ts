@@ -8,6 +8,7 @@ import type { VerificationMethod } from '@prisma/client';
 import { buildCertificatePayload } from '../certificates/build-payload';
 import { buildEvidence, buildEvidenceHash, EVIDENCE_ASSESSMENTS_SELECT } from '../certificates/evidence';
 import { verifyPayload } from '../certificates/signing';
+import { issuedWithinKeyLifetime } from '../certificates/signing-key';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 
@@ -58,7 +59,7 @@ export class VerifyService {
         signature: true,
         keyId: true,
         issuedAt: true,
-        signingKey: { select: { publicKey: true } },
+        signingKey: { select: { publicKey: true, retiredAt: true } },
         enrollment: {
           select: {
             shareEvidence: true,
@@ -86,7 +87,10 @@ export class VerifyService {
       evidenceHash: buildEvidenceHash(cert.enrollment),
       keyId: cert.keyId,
     });
-    const signatureValid = verifyPayload(payload, cert.signature, cert.signingKey.publicKey);
+    // ADR 0028: a página decide o selo por `signatureValid`; certificado emitido depois da aposentadoria da chave não vale.
+    const signatureValid =
+      verifyPayload(payload, cert.signature, cert.signingKey.publicKey) &&
+      issuedWithinKeyLifetime(cert.issuedAt, cert.signingKey.retiredAt);
 
     const method: VerificationMethod = queryMethod ? METHOD_MAP[queryMethod] : 'CODE';
     await this.prisma.verificationLog.create({

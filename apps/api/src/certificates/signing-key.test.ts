@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '../prisma/prisma';
 import { CertificatesModule } from './certificates.module';
 import { publicKeyFromPrivate } from './signing';
-import { ensureSigningKey, type SigningKeyStore } from './signing-key';
+import { ensureSigningKey, issuedWithinKeyLifetime, type SigningKeyStore } from './signing-key';
 
 function createEd25519PrivatePem(): string {
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -160,5 +160,17 @@ describe('CertificatesModule.onModuleInit', () => {
     const mod = new CertificatesModule(store as unknown as PrismaClient);
     await expect(mod.onModuleInit()).resolves.toBeUndefined();
     expect(rows.size).toBe(0);
+  });
+});
+
+describe('issuedWithinKeyLifetime (ADR 0028)', () => {
+  const retired = new Date('2026-12-13T10:00:00.000Z');
+  it('sem retiredAt vale', () => {
+    expect(issuedWithinKeyLifetime(new Date('2030-01-01T00:00:00.000Z'), null)).toBe(true);
+  });
+  it('emitido antes de retiredAt vale; no instante exato ou depois, não', () => {
+    expect(issuedWithinKeyLifetime(new Date('2026-12-13T09:59:59.999Z'), retired)).toBe(true);
+    expect(issuedWithinKeyLifetime(retired, retired)).toBe(false);
+    expect(issuedWithinKeyLifetime(new Date('2026-12-14T00:00:00.000Z'), retired)).toBe(false);
   });
 });

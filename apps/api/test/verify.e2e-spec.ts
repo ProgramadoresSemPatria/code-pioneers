@@ -220,6 +220,23 @@ describe('GET /verify/:code (e2e)', () => {
     expect(tampered.signatureValid).toBe(false);
   });
 
+  it('chave aposentada DEPOIS da emissão: certificado continua válido; aposentada ANTES (ou no instante): signatureValid=false', async () => {
+    const { publicCode } = await seedSignedCertificate(); // issuedAt = 2026-12-12T15:00:00.000Z
+    await prisma.signingKey.update({
+      where: { keyId: KEY_ID },
+      data: { active: false, retiredAt: new Date('2026-12-13T10:00:00.000Z') },
+    });
+    const after = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
+    expect(after.signatureValid).toBe(true);
+
+    for (const retiredAt of ['2026-12-12T15:00:00.000Z', '2026-12-12T09:00:00.000Z']) {
+      await prisma.signingKey.update({ where: { keyId: KEY_ID }, data: { retiredAt: new Date(retiredAt) } });
+      const before = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
+      expect(before.signatureValid).toBe(false);
+      expect(before.status).toBe('VALID');
+    }
+  });
+
   it('código com dígito verificador errado ou formato inválido → 400 INVALID_CODE', async () => {
     const { publicCode } = await seedSignedCertificate();
     // Troca o último caractere (dígito verificador)

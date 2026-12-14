@@ -53,3 +53,11 @@ export async function ensureSigningKey(
     );
   }
 }
+
+/**
+ * Regra de aposentadoria (ADR 0028): com a chave aposentada, só valem os certificados emitidos
+ * ANTES de `retiredAt`. Emitido em `retiredAt` ou depois é inválido. Sem `retiredAt`, vale.
+ */
+export function issuedWithinKeyLifetime(issuedAt: Date, retiredAt: Date | null): boolean {
+  return retiredAt === null || issuedAt.getTime() < retiredAt.getTime();
+}

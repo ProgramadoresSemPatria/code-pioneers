@@ -1,4 +1,5 @@
 import { canonicalize } from '@cp/shared/canonical-json';
+import { evidenceHash, type Evidence } from '@cp/shared/evidence';
 import type { CertificatePayload } from '@cp/shared/payload';
 
 const B64URL = /^[A-Za-z0-9_-]*$/;
@@ -47,4 +48,28 @@ export async function verifyInBrowser(
     if (err instanceof DOMException && err.name === 'NotSupportedError') return 'unsupported';
     return false;
   }
+}
+
+/** As evidências mostradas batem com o hash que está dentro do payload assinado (ADR 0028). */
+export function evidenceMatches(evidence: Evidence, payload: Pick<CertificatePayload, 'evidenceHash'>): boolean {
+  return evidenceHash(evidence) === payload.evidenceHash;
+}
+
+export type KeyVerdict =
+  | { kind: 'active' }
+  | { kind: 'retired'; retiredAt: string | null } // assinou antes da aposentadoria (ou aposentada sem data)
+  | { kind: 'retired-before-issue'; retiredAt: string }; // emitido depois da aposentadoria: não confiável
+
+/** Regra da chave do `payload.keyId` (assinado): ver ADR 0028. */
+export function keyVerdict(
+  key: { active: boolean; retiredAt: string | null },
+  issuedAt: string,
+): KeyVerdict {
+  if (key.retiredAt === null) return key.active ? { kind: 'active' } : { kind: 'retired', retiredAt: null };
+  const issued = Date.parse(issuedAt);
+  const retired = Date.parse(key.retiredAt);
+  if (Number.isNaN(issued) || Number.isNaN(retired) || issued >= retired) {
+    return { kind: 'retired-before-issue', retiredAt: key.retiredAt };
+  }
+  return { kind: 'retired', retiredAt: key.retiredAt };
 }

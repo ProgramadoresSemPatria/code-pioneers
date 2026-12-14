@@ -1,8 +1,9 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canonicalize } from '@cp/shared/canonical-json';
+import { evidenceHash, type Evidence } from '@cp/shared/evidence';
 import type { CertificatePayload } from '@cp/shared/payload';
-import { verifyInBrowser } from './verify-signature';
+import { evidenceMatches, keyVerdict, verifyInBrowser } from './verify-signature';
 
 // Mesmo formato do signPayload/publicKeyFromPrivate da API: Ed25519, sign(null, canonicalize(p)), SPKI DER em base64url.
 function newKey() {
@@ -22,6 +23,7 @@ const payload: CertificatePayload = {
   integrity: 'high',
   issuedAt: '2026-12-12T10:00:00.000Z',
   keyId: 'k1',
+  evidenceHash: 'a'.repeat(64),
 };
 
 const key = newKey();
@@ -69,5 +71,54 @@ describe('verifyInBrowser', () => {
   it('sem crypto.subtle -> unsupported', async () => {
     vi.stubGlobal('crypto', {});
     await expect(verifyInBrowser(payload, signature, key.publicKeyB64)).resolves.toBe('unsupported');
+  });
+});
+
+describe('evidenceMatches', () => {
+  const evidence: Evidence = {
+    repoUrl: 'https://github.com/ada/desafio-pratico',
+    commitSha: 'a1b2c3d',
+    skills: ['TypeScript'],
+    interviewExcerpts: [{ question: 'q', answer: 'a' }],
+  };
+  const withHash = { evidenceHash: evidenceHash(evidence) };
+
+  it('hash confere -> true; ordem das chaves não importa', () => {
+    expect(evidenceMatches(evidence, withHash)).toBe(true);
+    expect(evidenceMatches(Object.fromEntries(Object.entries(evidence).reverse()) as Evidence, withHash)).toBe(true);
+  });
+
+  it('qualquer campo alterado -> false', () => {
+    expect(evidenceMatches({ ...evidence, commitSha: 'ffffff' }, withHash)).toBe(false);
+    expect(evidenceMatches({ ...evidence, skills: [...evidence.skills, 'Go'] }, withHash)).toBe(false);
+    expect(
+      evidenceMatches({ ...evidence, interviewExcerpts: [{ question: 'q', answer: 'b' }] }, withHash),
+    ).toBe(false);
+    expect(evidenceMatches(evidence, { evidenceHash: 'a'.repeat(64) })).toBe(false);
+  });
+});
+
+describe('keyVerdict', () => {
+  const issuedAt = '2026-12-12T10:00:00.000Z';
+  it('ativa e sem aposentadoria -> active', () => {
+    expect(keyVerdict({ active: true, retiredAt: null }, issuedAt)).toEqual({ kind: 'active' });
+  });
+  it('inativa sem data -> retired sem data', () => {
+    expect(keyVerdict({ active: false, retiredAt: null }, issuedAt)).toEqual({ kind: 'retired', retiredAt: null });
+  });
+  it('emitido antes da aposentadoria -> retired com a data', () => {
+    const retiredAt = '2026-12-20T00:00:00.000Z';
+    expect(keyVerdict({ active: false, retiredAt }, issuedAt)).toEqual({ kind: 'retired', retiredAt });
+  });
+  it('emitido no instante ou depois da aposentadoria -> retired-before-issue', () => {
+    expect(keyVerdict({ active: false, retiredAt: issuedAt }, issuedAt).kind).toBe('retired-before-issue');
+    expect(keyVerdict({ active: false, retiredAt: '2026-12-01T00:00:00.000Z' }, issuedAt).kind).toBe(
+      'retired-before-issue',
+    );
+  });
+  it('retiredAt preenchido mesmo com active=true ainda vale a regra da data', () => {
+    expect(keyVerdict({ active: true, retiredAt: '2026-12-01T00:00:00.000Z' }, issuedAt).kind).toBe(
+      'retired-before-issue',
+    );
   });
 });

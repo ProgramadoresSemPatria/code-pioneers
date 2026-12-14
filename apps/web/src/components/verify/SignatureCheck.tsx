@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { certKeysSchema, type VerifyResponse } from '@cp/shared/dto/verify';
-import { verifyInBrowser } from '@/lib/verify-signature';
+import { keyVerdict, verifyInBrowser } from '@/lib/verify-signature';
+import { formatDatePt } from '@/lib/verify-view';
 
 type State = 'checking' | 'valid' | 'retired' | 'invalid' | 'unsupported' | 'keys-error';
 
@@ -14,11 +15,13 @@ export function SignatureCheck({
   // O keyId do payload é assinado; o do envelope da resposta não é e não decide nada.
   const keyId = payload.keyId;
   const [state, setState] = useState<State>('checking');
+  const [retiredAt, setRetiredAt] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     void (async () => {
       let result: State = 'invalid';
+      let retired: string | null = null;
       try {
         const res = await fetch('/.well-known/cert-keys.json', { cache: 'no-store' });
         const keys = res.ok ? certKeysSchema.safeParse(await res.json()) : null;
@@ -30,13 +33,23 @@ export function SignatureCheck({
             const ok = await verifyInBrowser(payload, signature, key.publicKey);
             if (ok === 'unsupported') result = 'unsupported';
             else if (!ok) result = 'invalid';
-            else result = key.active ? 'valid' : 'retired';
+            else {
+              const verdict = keyVerdict(key, payload.issuedAt);
+              if (verdict.kind === 'active') result = 'valid';
+              else if (verdict.kind === 'retired') {
+                result = 'retired';
+                retired = verdict.retiredAt;
+              } else result = 'invalid'; // emitido depois da aposentadoria da chave
+            }
           }
         }
       } catch {
         result = 'keys-error';
       }
-      if (alive) setState(result);
+      if (alive) {
+        setRetiredAt(retired);
+        setState(result);
+      }
     })();
     return () => {
       alive = false;
@@ -67,7 +80,9 @@ export function SignatureCheck({
   if (state === 'retired') {
     return (
       <p role="status" className="text-sm font-semibold text-text">
-        Assinatura confere, mas foi feita com uma chave aposentada.
+        Assinatura confere, mas foi feita com uma chave aposentada
+        {retiredAt && formatDatePt(retiredAt) ? ` em ${formatDatePt(retiredAt)}` : ''}.
+        {retiredAt ? ' O certificado foi emitido antes disso, então continua válido.' : ''}
       </p>
     );
   }

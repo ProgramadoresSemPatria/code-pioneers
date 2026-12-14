@@ -1,5 +1,5 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { canonicalize } from '@cp/shared/canonical-json';
 import { evidenceHash, type Evidence } from '@cp/shared/evidence';
 import type { CertificatePayload } from '@cp/shared/payload';
@@ -81,20 +81,28 @@ describe('evidenceMatches', () => {
     skills: ['TypeScript'],
     interviewExcerpts: [{ question: 'q', answer: 'a' }],
   };
-  const withHash = { evidenceHash: evidenceHash(evidence) };
-
-  it('hash confere -> true; ordem das chaves não importa', () => {
-    expect(evidenceMatches(evidence, withHash)).toBe(true);
-    expect(evidenceMatches(Object.fromEntries(Object.entries(evidence).reverse()) as Evidence, withHash)).toBe(true);
+  let withHash: { evidenceHash: string };
+  beforeAll(async () => {
+    withHash = { evidenceHash: await evidenceHash(evidence) };
   });
 
-  it('qualquer campo alterado -> false', () => {
-    expect(evidenceMatches({ ...evidence, commitSha: 'ffffff' }, withHash)).toBe(false);
-    expect(evidenceMatches({ ...evidence, skills: [...evidence.skills, 'Go'] }, withHash)).toBe(false);
-    expect(
+  it('hash confere -> true; ordem das chaves não importa', async () => {
+    await expect(evidenceMatches(evidence, withHash)).resolves.toBe(true);
+    await expect(evidenceMatches(Object.fromEntries(Object.entries(evidence).reverse()) as Evidence, withHash)).resolves.toBe(true);
+  });
+
+  it('qualquer campo alterado -> false', async () => {
+    await expect(evidenceMatches({ ...evidence, commitSha: 'ffffff' }, withHash)).resolves.toBe(false);
+    await expect(evidenceMatches({ ...evidence, skills: [...evidence.skills, 'Go'] }, withHash)).resolves.toBe(false);
+    await expect(
       evidenceMatches({ ...evidence, interviewExcerpts: [{ question: 'q', answer: 'b' }] }, withHash),
-    ).toBe(false);
-    expect(evidenceMatches(evidence, { evidenceHash: 'a'.repeat(64) })).toBe(false);
+    ).resolves.toBe(false);
+    await expect(evidenceMatches(evidence, { evidenceHash: 'a'.repeat(64) })).resolves.toBe(false);
+  });
+
+  it('sem crypto.subtle (contexto inseguro) -> unsupported, sem lançar', async () => {
+    vi.stubGlobal('crypto', {});
+    await expect(evidenceMatches(evidence, withHash)).resolves.toBe('unsupported');
   });
 });
 

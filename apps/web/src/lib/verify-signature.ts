@@ -50,9 +50,20 @@ export async function verifyInBrowser(
   }
 }
 
-/** As evidências mostradas batem com o hash que está dentro do payload assinado (ADR 0028). */
-export function evidenceMatches(evidence: Evidence, payload: Pick<CertificatePayload, 'evidenceHash'>): boolean {
-  return evidenceHash(evidence) === payload.evidenceHash;
+/**
+ * As evidências mostradas batem com o hash que está dentro do payload assinado (ADR 0028)?
+ * `'unsupported'` quando não há `crypto.subtle` (contexto inseguro): não dá para conferir, e isso não é divergência.
+ */
+export async function evidenceMatches(
+  evidence: Evidence,
+  payload: Pick<CertificatePayload, 'evidenceHash'>,
+): Promise<boolean | 'unsupported'> {
+  if (!(globalThis as { crypto?: Crypto }).crypto?.subtle) return 'unsupported';
+  try {
+    return (await evidenceHash(evidence)) === payload.evidenceHash;
+  } catch {
+    return 'unsupported';
+  }
 }
 
 export type KeyVerdict =

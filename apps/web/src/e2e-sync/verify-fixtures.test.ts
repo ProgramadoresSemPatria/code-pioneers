@@ -68,15 +68,15 @@ describe('evidenceHashOf() de e2e/verify-fixtures.mjs = evidenceHash() do shared
     { repoUrl: '', commitSha: '', skills: [], interviewExcerpts: [] },
     { ...EVIDENCE, skills: ['ação 😀', 'a"b\n'], interviewExcerpts: [{ answer: 'é', question: 'ç' }] },
   ];
-  it.each(casos.map((c, i) => [i, c] as const))('evidência %i', (_i, evidence) => {
-    expect(evidenceHashOf(evidence)).toBe(evidenceHash(evidence));
+  it.each(casos.map((c, i) => [i, c] as const))('evidência %i', async (_i, evidence) => {
+    expect(evidenceHashOf(evidence)).toBe(await evidenceHash(evidence));
   });
 
-  it('o payload da fixture válida carrega o hash da evidência mostrada; a adulterada não', () => {
+  it('o payload da fixture válida carrega o hash da evidência mostrada; a adulterada não', async () => {
     type Resp = { payload: { evidenceHash: string }; evidence: Evidence };
     const ok = verifyFixture(CODES.valid) as unknown as Resp;
-    expect(ok.payload.evidenceHash).toBe(evidenceHash(ok.evidence));
+    expect(ok.payload.evidenceHash).toBe(await evidenceHash(ok.evidence));
     const bad = verifyFixture(CODES.evidenceTampered) as unknown as Resp;
-    expect(bad.payload.evidenceHash).not.toBe(evidenceHash(bad.evidence));
+    expect(bad.payload.evidenceHash).not.toBe(await evidenceHash(bad.evidence));
   });
 });

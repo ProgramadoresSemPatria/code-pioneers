@@ -102,7 +102,7 @@ export default async function VerifyPage({
   const consistent = p.code === code && p.keyId === v.keyId;
   const signedOk = v.signatureValid && consistent;
   // Hash das evidências dentro do payload assinado (ADR 0028): evidência adulterada = não confiável.
-  const evidenceOk = evidenceMatches(v.evidence, p);
+  const evidenceOk = (await evidenceMatches(v.evidence, p)) === true;
   const trusted = signedOk && evidenceOk;
   const repoUrl = safeHttpsUrl(v.evidence.repoUrl);
   const commit = v.evidence.commitSha;
@@ -191,7 +191,11 @@ export default async function VerifyPage({
         <h2 id="evidencias" className="font-display text-2xl font-semibold tracking-[-0.01em]">
           Evidências
         </h2>
-        {evidenceOk ? (
+        {!signedOk ? (
+          <p role="alert" className="mt-2 text-sm font-bold text-danger">
+            Assinatura inválida: não é possível conferir as evidências.
+          </p>
+        ) : evidenceOk ? (
           <p role="status" className="mt-2 text-sm font-semibold text-ok">
             Evidências conferidas ✓
             <span className="block font-normal text-muted">
@@ -271,7 +275,7 @@ export default async function VerifyPage({
           Assinatura
         </h2>
         <div className="mt-4 min-h-6">
-          {consistent ? <SignatureCheck payload={p} signature={v.signature} /> : null}
+          {consistent ? <SignatureCheck payload={p} signature={v.signature} evidence={v.evidence} /> : null}
         </div>
         <details className="mt-5 text-sm">
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Ver dados assinados</summary>

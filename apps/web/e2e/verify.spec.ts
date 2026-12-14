@@ -289,8 +289,9 @@ test.describe('verificação pública', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Evidências divergentes' }).first()).toBeVisible();
     await expect(page.getByTestId('seal')).not.toHaveText(/Válido/);
     await expect(page.getByText('Evidências conferidas')).toHaveCount(0);
-    // a assinatura em si continua conferindo: o problema é só a evidência
-    await expect(page.getByText('Assinatura verificada no seu navegador ✓')).toBeVisible();
+    // o navegador também confere: sem o ✓ e com o alerta de divergência dele
+    await expect(page.getByText('Assinatura verificada no seu navegador')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: 'no seu navegador, o hash das evidências' })).toBeVisible();
   });
 
   test('chave aposentada depois da emissão: válido, com a nota da data', async ({ page }) => {
@@ -332,6 +333,28 @@ test.describe('verificação pública', () => {
   test('signatureValid:false da API aparece já no HTML do servidor', async ({ request }) => {
     const res = await request.get(`/verify/${CODES.badSignature}`);
     expect(await res.text()).toContain('Assinatura inválida');
+  });
+
+  test('signatureValid:false com hash batendo: sem "Evidências conferidas ✓"', async ({ page }) => {
+    await page.goto(`/verify/${CODES.badSignature}`);
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Assinatura inválida: não é possível conferir as evidências.' }),
+    ).toBeVisible();
+    await expect(page.getByText('Evidências conferidas')).toHaveCount(0);
+    await expect(page.getByTestId('seal')).not.toHaveText(/Válido/);
+  });
+
+  test('chave inativa sem data de aposentadoria: nota sem data e sem o ✓', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: null });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByText('Assinatura confere, mas foi feita com uma chave aposentada.')).toBeVisible();
+  });
+
+  test('caminho feliz: o navegador confere assinatura e evidências (✓ do cliente)', async ({ page }) => {
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByRole('status').filter({ hasText: 'Assinatura verificada no seu navegador ✓' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Evidências conferidas ✓' })).toBeVisible();
   });
 
   test('signatureValid:false: alerta em destaque', async ({ page }) => {

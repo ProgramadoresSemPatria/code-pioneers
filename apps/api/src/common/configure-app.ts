@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
 import { ApiExceptionFilter } from './errors';
 import { parseTrustProxy } from './trust-proxy';
+import { cspReportBody, isCspReportRequest } from '../csp-report/csp-report';
 
 /** Configuração HTTP comum ao `main.ts` e aos testes e2e (mesmo comportamento nos dois). */
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
@@ -13,8 +14,15 @@ function hasBody(req: Request): boolean {
   return (length !== undefined && length !== '0') || req.headers['transfer-encoding'] !== undefined;
 }
 
-/** A API só aceita JSON no corpo: qualquer outro tipo é recusado antes dos parsers (sem urlencoded). */
+/**
+ * A API só aceita JSON no corpo: qualquer outro tipo é recusado antes dos parsers (sem urlencoded).
+ * Exceção: `POST /csp-report` com os tipos de relatório da CSP, lidos pelo `cspReportBody` (ADR 0030).
+ */
 export function jsonOnly(req: Request, res: Response, next: NextFunction): void {
+  if (isCspReportRequest(req)) {
+    next();
+    return;
+  }
   if (BODY_METHODS.has(req.method) && hasBody(req) && !req.is('application/json')) {
     res
       .status(415)
@@ -132,6 +140,7 @@ export function configureApp(app: INestApplication): void {
   if (proxySecret) app.use(requireProxySecret(proxySecret));
   resolvePublicWebUrl(); // falha cedo em produção, no boot
   app.use(noStore);
+  app.use(cspReportBody);
   app.use(jsonOnly);
   app.use(cookieParser());
   app.useGlobalFilters(new ApiExceptionFilter());

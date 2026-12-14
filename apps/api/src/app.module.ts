@@ -14,6 +14,7 @@ import { IntegrityModule } from './integrity/integrity.module';
 import { VerifyModule } from './verify/verify.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { AdminModule } from './admin/admin.module';
+import { CspReportModule } from './csp-report/csp-report.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { AdminModule } from './admin/admin.module';
     VerifyModule,
     CertificatesModule,
     AdminModule,
+    CspReportModule,
   ],
   controllers: [HealthController],
 })

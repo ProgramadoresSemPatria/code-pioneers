@@ -125,6 +125,7 @@ describe('lessonViewSchema', () => {
     module: { id: 'm1', title: 'Módulo 1' },
     progress: { watchedSeconds: 0, completed: false },
     comprehension: null,
+    video: null,
   };
 
   it('aceita aula TEXT sem vídeo e sem checagem', () => {
@@ -139,6 +140,14 @@ describe('lessonViewSchema', () => {
       comprehension: { checkId: 'c1', status: 'PENDING', aiLevel: null, aiFeedback: null },
     };
     expect(lessonViewSchema.safeParse(v).success).toBe(true);
+  });
+
+  it('aceita video preenchido e recusa youtubeId com 12 caracteres', () => {
+    const video = { youtubeId: 'dQw4w9WgXcQ', title: 'T', channel: 'C', durationSec: 60, guide: '## Sobre o vídeo' };
+    expect(lessonViewSchema.safeParse({ ...base, video }).success).toBe(true);
+    expect(lessonViewSchema.safeParse({ ...base, video: { ...video, youtubeId: 'dQw4w9WgXcQx' } }).success).toBe(
+      false,
+    );
   });
 
   it('recusa chave extra', () => {

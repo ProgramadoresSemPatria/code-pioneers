@@ -101,6 +101,7 @@ export function lessonText(o: Partial<LessonView> = {}): LessonView {
     module: { id: 'm1', title: 'Fundamentos' },
     progress: { watchedSeconds: 0, completed: false },
     comprehension: null,
+    video: null,
     ...o,
   };
 }

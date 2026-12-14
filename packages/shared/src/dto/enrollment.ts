@@ -48,6 +48,15 @@ export const lessonViewSchema = z.strictObject({
     completed: z.boolean(),
   }),
   comprehension: comprehensionViewSchema.extend({ checkId: z.string() }).nullable(),
+  video: z
+    .strictObject({
+      youtubeId: z.string().regex(/^[\w-]{11}$/),
+      title: z.string(),
+      channel: z.string(),
+      durationSec: z.number().int().positive(),
+      guide: z.string(),
+    })
+    .nullable(),
 });
 export type LessonView = z.infer<typeof lessonViewSchema>;
 

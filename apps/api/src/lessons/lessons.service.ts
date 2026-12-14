@@ -159,6 +159,8 @@ export class LessonsService {
       comprehension: check
         ? { checkId: check.id, status: check.status, aiLevel: check.aiLevel, aiFeedback: check.aiFeedback }
         : null,
+      // A Tarefa 3 (P37) preenche a partir do manifesto e do guia.
+      video: null,
     });
   }
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { httpsUrl } from './safe-schemas.ts';
 import { trailSlugSchema } from './public-code.ts';
+import { youtubeId } from './youtube.ts';
 
 export const LESSON_SECTIONS = [
   'Objetivo',
@@ -10,6 +11,7 @@ export const LESSON_SECTIONS = [
   'Explique com suas palavras',
   'Resumo para a IA',
 ] as const;
+export const VIDEO_GUIDE_SECTIONS = ['Sobre o vídeo', 'Relação com a aula', 'Pontos de atenção'] as const;
 export const CHALLENGE_SECTIONS = [
   'Contexto',
   'O que construir',
@@ -31,6 +33,15 @@ export type Difficulty = z.infer<typeof difficultySchema>;
 
 const key = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'chave em kebab-case');
 
+const videoSchema = z.strictObject({
+  url: httpsUrl.refine((u) => youtubeId(u) !== null, { message: 'use uma URL de vídeo do YouTube (watch, youtu.be ou embed)' }),
+  title: z.string().min(1).max(160),
+  channel: z.string().min(1).max(80),
+  durationSec: z.number().int().min(1).max(14_400),
+  guide: z.string().regex(/^videos\/[a-z0-9-]+\.md$/, 'arquivo deve ser videos/<chave>.md'),
+  reviewed: z.boolean(),
+});
+
 const lessonSchema = z
   .strictObject({
     key,
@@ -40,10 +51,15 @@ const lessonSchema = z
     durationSec: z.number().int().positive().max(14_400),
     // Só dentro de aulas/: o ContentService ainda confere o caminho resolvido.
     file: z.string().regex(/^aulas\/[a-z0-9-]+\.md$/, 'arquivo deve ser aulas/<chave>.md'),
+    video: videoSchema.optional(),
   })
   .refine((l) => l.type !== 'VIDEO' || l.contentUrl !== undefined, {
     message: 'aula VIDEO exige contentUrl',
     path: ['contentUrl'],
+  })
+  .refine((l) => l.type !== 'VIDEO' || l.video === undefined, {
+    message: 'aula VIDEO usa contentUrl; video é só para aula TEXT',
+    path: ['video'],
   });
 
 const moduleSchema = z.strictObject({

@@ -246,7 +246,7 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 
 | Serviço | Acesso |
 |---|---|
-| Web (Vercel) | URL pública a confirmar |
+| Web (Vercel) | [URL pública](https://code-pioneers.vercel.app/) |
 | API (Railway) | [Endpoint de saúde da API](https://code-pioneers-production.up.railway.app/health). O web usa a API pelo proxy |
 | Jobs (Railway) | Worker interno, com verificação via `system.ping` |
 

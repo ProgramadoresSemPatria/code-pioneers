@@ -7,6 +7,7 @@ import {
   enrollmentCreatedSchema,
   enrollmentOverviewSchema,
   lessonProgressSchema,
+  lessonViewQuerySchema,
   lessonViewSchema,
   trailSummarySchema,
 } from '../../src/dto/enrollment.ts';
@@ -130,6 +131,21 @@ describe('lessonViewSchema', () => {
 
   it('aceita aula TEXT sem vídeo e sem checagem', () => {
     expect(lessonViewSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('aceita a resposta SEM a chave video (API sem opt-in) e com video: null', () => {
+    const semVideo: Record<string, unknown> = { ...base };
+    delete semVideo.video;
+    expect('video' in semVideo).toBe(false);
+    expect(lessonViewSchema.safeParse(semVideo).success).toBe(true);
+    expect(lessonViewSchema.safeParse({ ...semVideo, video: null }).success).toBe(true);
+  });
+
+  it('lessonViewQuerySchema: {} e include=video passam; outro valor reprova; chave desconhecida é ignorada', () => {
+    expect(lessonViewQuerySchema.safeParse({}).success).toBe(true);
+    expect(lessonViewQuerySchema.safeParse({ include: 'video' }).success).toBe(true);
+    expect(lessonViewQuerySchema.safeParse({ include: 'outra' }).success).toBe(false);
+    expect(lessonViewQuerySchema.parse({ foo: 'bar' })).toEqual({});
   });
 
   it('aceita VIDEO com checagem pendente', () => {

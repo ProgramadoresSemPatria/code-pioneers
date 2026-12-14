@@ -126,7 +126,7 @@ export class LessonsService {
     return { enrollmentId: enrollment.id, lesson };
   }
 
-  async getLesson(userId: string, lessonId: string): Promise<LessonView> {
+  async getLesson(userId: string, lessonId: string, withVideo = false): Promise<LessonView> {
     const { enrollmentId, lesson } = await this.access(userId, lessonId, 'read');
     const content = this.contentOf(lesson);
     if (content === undefined) throw notFound();
@@ -161,7 +161,8 @@ export class LessonsService {
       comprehension: check
         ? { checkId: check.id, status: check.status, aiLevel: check.aiLevel, aiFeedback: check.aiFeedback }
         : null,
-      video: content.video,
+      // Sem opt-in a chave nem existe: o JSON é o mesmo de antes da P37 (ADR 0030).
+      ...(withVideo ? { video: content.video } : {}),
     });
   }
 

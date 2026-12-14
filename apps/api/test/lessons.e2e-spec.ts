@@ -843,7 +843,7 @@ describe('vídeo de apoio na aula (e2e, P37)', () => {
 
   it('aula TEXT com vídeo traz youtubeId, créditos, duração e o guia', async () => {
     const { seed, cookie } = await setup();
-    const res = await call('get', `/lessons/${seed.fundLessons[0]!.id}`, cookie).expect(200);
+    const res = await call('get', `/lessons/${seed.fundLessons[0]!.id}?include=video`, cookie).expect(200);
     const view = lessonViewSchema.parse(res.body);
     expect(view.type).toBe('TEXT');
     expect(view.video).toMatchObject({
@@ -857,8 +857,26 @@ describe('vídeo de apoio na aula (e2e, P37)', () => {
 
   it('aula sem vídeo devolve video: null', async () => {
     const { seed, cookie } = await setup();
-    const res = await call('get', `/lessons/${seed.fundLessons[2]!.id}`, cookie).expect(200);
+    const res = await call('get', `/lessons/${seed.fundLessons[2]!.id}?include=video`, cookie).expect(200);
     expect(lessonViewSchema.parse(res.body).video).toBeNull();
+  });
+
+  const LEGACY_KEYS = [
+    'comprehension', 'contentUrl', 'durationSec', 'explainPrompt', 'id', 'markdown', 'module', 'progress', 'title', 'type',
+  ];
+
+  it('sem ?include=video a resposta não tem a chave video e mantém exatamente o contrato antigo', async () => {
+    const { seed, cookie } = await setup();
+    const res = await call('get', `/lessons/${seed.fundLessons[0]!.id}`, cookie).expect(200);
+    expect('video' in (res.body as object)).toBe(false);
+    expect(Object.keys(res.body as object).sort()).toEqual(LEGACY_KEYS);
+    expect(lessonViewSchema.safeParse(res.body).success).toBe(true);
+  });
+
+  it('?include=xyz é ignorado: 200 sem vídeo (não quebra clientes futuros)', async () => {
+    const { seed, cookie } = await setup();
+    const res = await call('get', `/lessons/${seed.fundLessons[0]!.id}?include=xyz`, cookie).expect(200);
+    expect(Object.keys(res.body as object).sort()).toEqual(LEGACY_KEYS);
   });
 
   it('watchedSeconds igual à duração do vídeo não conclui a aula TEXT; só completed: true conclui', async () => {

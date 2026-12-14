@@ -42,10 +42,17 @@ Avaliação: **bom** = cobre o núcleo da aula; **parcial** = cobre só parte; *
 ## Decisão (Danilo, 2026-12-13)
 
 - As 14 escolhas acima foram aprovadas como estão e ligadas às aulas com `reviewed: false`.
-- As 4 aulas sem vídeo adequado ficam sem vídeo por enquanto: AI n1-2 e n1-3, Data n1-2 e n1-3. A aula funciona sem vídeo (ADR 0030).
+- ~~As 4 aulas sem vídeo adequado ficam sem vídeo por enquanto.~~ Revisto no mesmo dia: o Danilo pediu vídeos em inglês para as 4 aulas sem vídeo em pt-BR:
+
+| Aula | Vídeo | Canal | Duração | Legenda | Risco / o que conferir |
+|---|---|---|---|---|---|
+| AI n1-2 · Avaliação e alucinação | [Introduction to LLM evaluations in 10 key ideas](https://www.youtube.com/watch?v=K8LLVi5Xrh8) | Evidently AI | 11:42 | manual (en) | Fornecedor de ferramenta de avaliação; conferir se trata de casos sem resposta. |
+| AI n1-3 · Agentes, ferramentas e guardrails | [What are AI Agents?](https://www.youtube.com/watch?v=F8NKVhkZZWI) | IBM Technology | 12:28 | manual (en) | Arquitetura de agentes (ReAct); guardrails e limites vêm só do texto. |
+| Data n1-2 · Cargas incrementais e orquestração | [Handling Late Arriving Data (The Watermark Problem)](https://www.youtube.com/watch?v=Krc_qeMNJgA) | Manjinder Brar | 18:38 | automática (en) | Focado em streaming; conferir a parte de lote (14:35). |
+| Data n1-3 · Observabilidade e contratos de dados | [Data Observability Explained](https://www.youtube.com/watch?v=HDNPI0vegwI) | Software Engineering With Scott Moore | 17:12 | manual (en) | Convidado de fornecedor (IBM); não trata de contratos de dados. |
 
 ## Resumo
 
 - 16 aulas com candidato: 6 bons, 8 parciais, 2 fracos (AI n1-2 e n1-3).
-- 2 aulas sem vídeo adequado em pt-BR: Data n1-2 e n1-3.
+- 2 aulas sem vídeo adequado em pt-BR: Data n1-2 e n1-3 (depois cobertas com vídeos em inglês, junto com AI n1-2 e n1-3).
 - Nenhum vídeo tem legenda manual em pt; todos têm a automática.

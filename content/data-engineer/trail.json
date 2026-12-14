@@ -81,14 +81,30 @@
           "title": "Cargas incrementais e orquestração",
           "type": "TEXT",
           "durationSec": 900,
-          "file": "aulas/n1-2.md"
+          "file": "aulas/n1-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=Krc_qeMNJgA",
+            "title": "Handling Late Arriving Data (The Watermark Problem) — Essentials of D.E | Video #3",
+            "channel": "Manjinder Brar",
+            "durationSec": 1118,
+            "guide": "videos/n1-2.md",
+            "reviewed": false
+          }
         },
         {
           "key": "n1-3",
           "title": "Observabilidade e contratos de dados",
           "type": "TEXT",
           "durationSec": 1020,
-          "file": "aulas/n1-3.md"
+          "file": "aulas/n1-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=HDNPI0vegwI",
+            "title": "Data Observability Explained: The Key to Trusted Data Pipelines",
+            "channel": "Software Engineering With Scott Moore",
+            "durationSec": 1032,
+            "guide": "videos/n1-3.md",
+            "reviewed": false
+          }
         }
       ]
     }

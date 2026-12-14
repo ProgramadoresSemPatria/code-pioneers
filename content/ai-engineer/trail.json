@@ -81,14 +81,30 @@
           "title": "Avaliação e alucinação",
           "type": "TEXT",
           "durationSec": 900,
-          "file": "aulas/n1-2.md"
+          "file": "aulas/n1-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=K8LLVi5Xrh8",
+            "title": "1. Introduction to LLM evaluations in 10 key ideas",
+            "channel": "Evidently AI",
+            "durationSec": 702,
+            "guide": "videos/n1-2.md",
+            "reviewed": false
+          }
         },
         {
           "key": "n1-3",
           "title": "Agentes, ferramentas e guardrails",
           "type": "TEXT",
           "durationSec": 1020,
-          "file": "aulas/n1-3.md"
+          "file": "aulas/n1-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=F8NKVhkZZWI",
+            "title": "What are AI Agents?",
+            "channel": "IBM Technology",
+            "durationSec": 748,
+            "guide": "videos/n1-3.md",
+            "reviewed": false
+          }
         }
       ]
     }

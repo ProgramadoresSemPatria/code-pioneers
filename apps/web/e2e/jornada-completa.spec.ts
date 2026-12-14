@@ -2,7 +2,7 @@
 // Cadastro → Full Stack → 6 aulas com checagem → prova → prático → entrevista → resultado → liberação → /verify.
 import { FAKE_REPO_URL } from './support/fake-github.mjs';
 import { loadAnswerKey, loadTrail, mockComprehensionLevel } from './support/content.mjs';
-import { checkA11y, enroll, expect, newStudent, register, test } from './support/stack';
+import { checkA11y, enroll, expect, newStudent, register, rotateIp, test } from './support/stack';
 
 const SLUG = 'full-stack-engineer';
 const trail = loadTrail(SLUG);
@@ -26,6 +26,8 @@ test('jornada completa: do cadastro ao certificado verificado', async ({ page },
   await test.step('3. aulas concluídas com checagem de entendimento', async () => {
     const level = mockComprehensionLevel();
     for (const mod of trail.modules) {
+      // IP novo por módulo: cada contador do throttle fica com no máximo 3 das 6 checagens por minuto.
+      await rotateIp(page, `modulo-${mod.title}`);
       for (const lesson of mod.lessons) {
         const region = page.getByRole('region', { name: mod.title });
         await region.getByRole('link', { name: lesson.title }).click();

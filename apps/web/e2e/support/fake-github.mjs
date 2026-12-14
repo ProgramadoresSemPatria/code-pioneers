@@ -97,7 +97,10 @@ const json = (res, status, body) => {
 };
 const notFound = (res) => json(res, 404, { message: 'Not Found' });
 
-/** Sobe o servidor em 127.0.0.1:`port`. Devolve o `http.Server` (para fechar no fim). */
+/**
+ * Sobe o servidor em 127.0.0.1:`port`. Resolve com o `http.Server` (para fechar no fim) só quando a porta está
+ * ouvindo; rejeita se ela não abrir (ex.: EADDRINUSE), para quem chama não seguir com um GitHub inexistente.
+ */
 export function startFakeGithub(port) {
   const base = `/repos/${FAKE_REPO.owner}/${FAKE_REPO.repo}`;
   const server = createServer((req, res) => {
@@ -125,6 +128,17 @@ export function startFakeGithub(port) {
     // Qualquer outro repositório é "inexistente ou privado", como o GitHub responde.
     return notFound(res);
   });
-  server.listen(port, '127.0.0.1');
-  return server;
+  return new Promise((resolve, reject) => {
+    const onError = (err) => {
+      server.off('listening', onListening);
+      reject(new Error(`GitHub falso não subiu em :${port} (${err.code ?? err.message})`));
+    };
+    const onListening = () => {
+      server.off('error', onError);
+      resolve(server);
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, '127.0.0.1');
+  });
 }

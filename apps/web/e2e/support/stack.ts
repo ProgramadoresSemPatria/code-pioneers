@@ -24,11 +24,20 @@ function fnv1a(s: string): number {
  * borda da Vercel, que é quem o define em produção; o proxy do web o repassa só com o segredo do proxy (ADR 0020).
  * O limite continua valendo: cada aluno do teste fica no seu próprio contador.
  */
-function testIp(info: TestInfo): string {
+function testIp(info: TestInfo, salt = ''): string {
   const h = fnv1a(
-    `${info.testId}|${info.repeatEachIndex}|${info.retry}|${info.workerIndex}|${Date.now()}`,
+    `${info.testId}|${info.repeatEachIndex}|${info.retry}|${info.workerIndex}|${Date.now()}|${salt}`,
   );
   return `10.${(h >>> 16) & 0xff}.${(h >>> 8) & 0xff}.${((h & 0xff) % 254) + 1}`;
+}
+
+/**
+ * Troca o IP de teste no meio do teste. A jornada envia uma checagem por aula, e o limite é 6/min por IP
+ * (COMPREHENSION_THROTTLE_LIMIT), com 60/min para o controller inteiro: trocar a cada módulo deixa folga sem
+ * depender da borda do limite. O limite em si continua valendo dentro de cada IP.
+ */
+export async function rotateIp(page: Page, label: string): Promise<void> {
+  await page.context().setExtraHTTPHeaders({ 'x-real-ip': testIp(test.info(), label) });
 }
 
 type Student = { name: string; email: string; password: string };

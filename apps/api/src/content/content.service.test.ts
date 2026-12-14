@@ -45,11 +45,16 @@ describe('ContentService (conteúdo real do repositório)', () => {
     for (const x of r) expect(x.problems).toEqual([]);
   });
 
-  it('checkContent({ requireComplete: true }) só acusa pendências de aulas, questões e rubrica', () => {
+  // P37: vídeo com `reviewed: false` também é pendência (aguarda a revisão cruzada humana, ADR 0030).
+  it('checkContent({ requireComplete: true }) só acusa pendências de aulas, questões, rubrica e revisão de vídeo', () => {
     const r = service.checkContent({ requireComplete: true });
     expect(r.map((x) => x.slug).sort()).toEqual([...SLUGS].sort());
     for (const x of r) {
-      for (const p of x.problems) expect(p).toMatch(/aulas\/|questoes\.json|rubrica\.md/);
+      for (const p of x.problems) {
+        expect(p).toMatch(
+          /aulas\/|questoes\.json|rubrica\.md|^trail\.json: [a-z0-9-]+ tem vídeo sem revisão humana \(reviewed: false\)$/,
+        );
+      }
     }
   });
 

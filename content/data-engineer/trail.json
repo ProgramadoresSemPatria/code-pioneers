@@ -13,21 +13,45 @@
           "title": "Modelagem relacional e dimensional",
           "type": "TEXT",
           "durationSec": 600,
-          "file": "aulas/fund-1.md"
+          "file": "aulas/fund-1.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=6VaX68aAztg",
+            "title": "Introdução à Modelagem Dimensional de Dados",
+            "channel": "Inovação com dados em nuvem",
+            "durationSec": 981,
+            "guide": "videos/fund-1.md",
+            "reviewed": false
+          }
         },
         {
           "key": "fund-2",
           "title": "SQL analítico",
           "type": "TEXT",
           "durationSec": 720,
-          "file": "aulas/fund-2.md"
+          "file": "aulas/fund-2.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=uxR7xyHMR0A",
+            "title": "SQL - ROW_NUMBER e Window Functions (Funções de Janela) - Curso Introdução ao SQL Pt.8",
+            "channel": "Aprendiz Moderno",
+            "durationSec": 1851,
+            "guide": "videos/fund-2.md",
+            "reviewed": false
+          }
         },
         {
           "key": "fund-3",
           "title": "Qualidade de dados",
           "type": "TEXT",
           "durationSec": 840,
-          "file": "aulas/fund-3.md"
+          "file": "aulas/fund-3.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=Hi1teVxOmjY",
+            "title": "Qualidade de dados: as 6 dimensões e como medir cada uma",
+            "channel": "4MDG | Saneamento de Cadastro e MDM",
+            "durationSec": 564,
+            "guide": "videos/fund-3.md",
+            "reviewed": false
+          }
         }
       ]
     },
@@ -42,7 +66,15 @@
           "title": "ETL/ELT e idempotência",
           "type": "TEXT",
           "durationSec": 780,
-          "file": "aulas/n1-1.md"
+          "file": "aulas/n1-1.md",
+          "video": {
+            "url": "https://www.youtube.com/watch?v=gR3Tsu2NTnw",
+            "title": "Idempotência explicada: o conceito que todo dev precisa dominar",
+            "channel": "Bits Conceituais",
+            "durationSec": 375,
+            "guide": "videos/n1-1.md",
+            "reviewed": false
+          }
         },
         {
           "key": "n1-2",

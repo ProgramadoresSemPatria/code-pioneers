@@ -29,7 +29,7 @@ export async function serverApi<T>(
 
   let res: Response;
   try {
-    res = await fetch(`${resolveApiUrl(process.env.API_URL)}${path}`, {
+    res = await fetch(`${resolveApiUrl(process.env.API_URL, process.env.VERCEL_ENV === 'production')}${path}`, {
       headers,
       cache: 'no-store',
       redirect: 'error',

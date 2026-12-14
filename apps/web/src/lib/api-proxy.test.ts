@@ -158,3 +158,14 @@ describe('buildApiHeaders: referer', () => {
     expect(buildApiHeaders(incoming, undefined).has('referer')).toBe(false);
   });
 });
+
+describe('resolveApiUrl em produção (requireHttps)', () => {
+  it('aceita https', () => {
+    expect(resolveApiUrl('https://api.x.com/', true)).toBe('https://api.x.com');
+  });
+  it('recusa http e valor ausente (não cai no localhost)', () => {
+    for (const bad of ['http://api.x.com', undefined, '  ']) {
+      expect(() => resolveApiUrl(bad, true)).toThrow(/API_URL inválida/);
+    }
+  });
+});

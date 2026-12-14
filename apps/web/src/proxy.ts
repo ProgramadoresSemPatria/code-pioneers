@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { buildCsp, generateNonce } from '@/lib/csp';
+import { buildCsp, generateNonce, REPORTING_ENDPOINTS } from '@/lib/csp';
 import { routeDecision } from '@/lib/routes';
 import { apiDestination, buildApiHeaders, isApiPath, resolveApiUrl } from '@/lib/api-proxy';
 
@@ -10,7 +10,7 @@ function forwardToApi(req: NextRequest) {
   const dest = apiDestination(
     req.nextUrl.pathname,
     req.nextUrl.search,
-    resolveApiUrl(process.env.API_URL),
+    resolveApiUrl(process.env.API_URL, process.env.VERCEL_ENV === 'production'),
   );
   if (!dest) return new NextResponse(null, { status: 404 });
   const headers = buildApiHeaders(req.headers, process.env.PROXY_SHARED_SECRET);
@@ -27,6 +27,7 @@ export function proxy(req: NextRequest) {
   if (r) {
     const redirect = NextResponse.redirect(new URL(r.redirect, req.url));
     redirect.headers.set('Content-Security-Policy', csp);
+    redirect.headers.set('Reporting-Endpoints', REPORTING_ENDPOINTS);
     return redirect;
   }
 
@@ -35,6 +36,7 @@ export function proxy(req: NextRequest) {
   headers.set('Content-Security-Policy', csp);
   const res = NextResponse.next({ request: { headers } });
   res.headers.set('Content-Security-Policy', csp);
+  res.headers.set('Reporting-Endpoints', REPORTING_ENDPOINTS);
   return res;
 }
 

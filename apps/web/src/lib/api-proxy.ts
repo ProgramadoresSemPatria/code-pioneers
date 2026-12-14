@@ -2,19 +2,26 @@
 
 export const PROXY_HEADER = 'x-proxy-auth';
 
-export function resolveApiUrl(raw: string | undefined): string {
-  const value = raw?.trim() || 'http://localhost:4000';
+/**
+ * `requireHttps` (produção na Vercel): a API_URL é obrigatória e só em https://; sem padrão de localhost.
+ * Fora de produção aceita http:// para o dev local.
+ */
+export function resolveApiUrl(raw: string | undefined, requireHttps = false): string {
   const invalid = () =>
     new Error(
-      'API_URL inválida: use uma URL absoluta http:// ou https:// sem usuário/senha, ?query ou #hash (ex.: https://api.exemplo.com).',
+      requireHttps
+        ? 'API_URL inválida: em produção use uma URL absoluta https:// sem usuário/senha, ?query ou #hash (ex.: https://api.exemplo.com).'
+        : 'API_URL inválida: use uma URL absoluta http:// ou https:// sem usuário/senha, ?query ou #hash (ex.: https://api.exemplo.com).',
     );
+  if (requireHttps && !raw?.trim()) throw invalid();
+  const value = raw?.trim() || 'http://localhost:4000';
   let url: URL;
   try {
     url = new URL(value);
   } catch {
     throw invalid();
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw invalid();
+  if (url.protocol !== 'https:' && (requireHttps || url.protocol !== 'http:')) throw invalid();
   if (url.username || url.password || url.search || url.hash) throw invalid();
   return value.replace(/\/+$/, '');
 }

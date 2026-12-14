@@ -76,6 +76,7 @@ it('em produção na Vercel, PROXY_SHARED_SECRET vazio ou curto derruba o build 
 
 it('em produção na Vercel, segredo com 32+ caracteres passa; fora de produção não exige', async () => {
   vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('API_URL', 'https://api.exemplo.com'); // P24: produção exige API_URL https
   vi.stubEnv('PROXY_SHARED_SECRET', ' '.concat('a'.repeat(32), ' '));
   await expect(import('./next.config')).resolves.toBeDefined();
   vi.resetModules();
@@ -106,4 +107,22 @@ it('/certificado/liberar/:path* vem depois da global e define no-referrer + noin
   expect(rules[1]?.source).toBe('/certificado/liberar/:path*');
   const h = Object.fromEntries(rules[1]!.headers.map((x) => [x.key, x.value]));
   expect(h).toEqual({ 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' });
+});
+
+it('em produção na Vercel, API_URL ausente ou http derruba o build; https passa (P24)', async () => {
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('PROXY_SHARED_SECRET', 'a'.repeat(32));
+  for (const bad of ['', 'http://api.exemplo.com']) {
+    vi.resetModules();
+    vi.stubEnv('API_URL', bad);
+    await expect(import('./next.config')).rejects.toThrow(/API_URL inválida: em produção use .*https/);
+  }
+  vi.resetModules();
+  vi.stubEnv('API_URL', 'https://api.exemplo.com');
+  await expect(import('./next.config')).resolves.toBeDefined();
+});
+
+it('não anuncia o framework (poweredByHeader: false)', async () => {
+  const { default: cfg } = await import('./next.config');
+  expect(cfg.poweredByHeader).toBe(false);
 });

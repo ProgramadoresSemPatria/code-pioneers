@@ -32,3 +32,9 @@ O web renderiza conteúdo de aula (markdown) e embute o player do YouTube (ADR 0
 - **Fora de escopo (vão para a P20c):** HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - **`Permissions-Policy` (P20c):** tem `microphone=()`. Quando entrar o modo áudio da checagem (o schema já prevê `audioUrl`), trocar para `microphone=(self)`.
 - **Camada única por header:** o `headers()` do web também se aplica a `/api/*` reescrito para a API. Se a API ganhar helmet, escolher uma camada só por header, para não duplicar nem divergir.
+
+## Adendo (P24, 2026-12-13)
+- **Relatório de violação:** a política ganhou `report-uri /api/csp-report; report-to csp` e o header `Reporting-Endpoints` (ADR 0030).
+- **`/_global-error`:** a consequência acima foi **aceita** para o MVP (recarregar resolve).
+- **Player do YouTube não verificado em produção:** as 18 aulas do MVP são `TEXT`, sem `contentUrl`. `frame-src https://www.youtube-nocookie.com`, o `sandbox` e o progresso por `postMessage` só foram cobertos no E2E. Validar em produção quando entrar a primeira aula `VIDEO` (follow-up no `backlog.md`).
+- **Conferido em produção (`curl -I`, 13/12):** nonce diferente a cada request, `Cache-Control: private, no-cache, no-store`, `X-Vercel-Cache: MISS`; HSTS segue sem `preload` (o domínio é `*.vercel.app`, não é nosso).

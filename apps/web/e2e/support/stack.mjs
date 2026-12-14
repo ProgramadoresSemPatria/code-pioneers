@@ -89,7 +89,7 @@ async function main() {
     PROXY_SHARED_SECRET: E2E_PROXY_SECRET,
     AI_MODE: 'mock',
     AI_MODEL: '',
-    ANTHROPIC_API_KEY: '',
+    GEMINI_API_KEY: '',
     GITHUB_TOKEN: '',
     GITHUB_API_URL: E2E_GITHUB_URL,
     VARIANT_SECRET: 'e2e-segredo-da-variante-so-de-teste-Kd81',

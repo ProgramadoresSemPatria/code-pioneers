@@ -144,7 +144,8 @@ test('jornada completa: do cadastro ao certificado verificado', async ({ page },
       page.getByText(label, { exact: true }).locator('xpath=following-sibling::p[1]');
     releaseLink = ((await valueAfter('Link').textContent()) ?? '').trim();
     releaseCode = ((await valueAfter('Código').textContent()) ?? '').trim();
-    expect(releaseLink).toMatch(/\/certificado\/liberar\//);
+    // O token vai no fragmento (ADR 0029): nunca chega ao servidor nem aos logs.
+    expect(releaseLink).toMatch(/\/certificado\/liberar#.+/);
     expect(releaseCode.length).toBeGreaterThan(0);
     await checkA11y(page, 'resultado-liberacao');
   });

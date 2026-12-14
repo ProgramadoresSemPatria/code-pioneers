@@ -45,9 +45,12 @@ export function noStore(req: Request, res: Response, next: NextFunction): void {
 
 export const PROXY_AUTH_HEADER = 'x-proxy-auth';
 export const MIN_PROXY_SECRET_LENGTH = 32;
+/** Prefixo do segredo fixo (público no repo) usado só nos E2E do web; nunca vale em produção. */
+export const E2E_SECRET_PREFIX = 'e2e-only-';
 
 /**
  * `PROXY_SHARED_SECRET`: em produção é obrigatório (mín. 32 caracteres), senão a API não sobe (ADR 0020).
+ * Em produção também recusa o prefixo `e2e-only-` (segredo de teste público).
  * Fora de produção, ausente = middleware desligado. Nunca inclui o valor na mensagem.
  */
 export function resolveProxySecret(env: NodeJS.ProcessEnv = process.env): string | undefined {
@@ -56,6 +59,11 @@ export function resolveProxySecret(env: NodeJS.ProcessEnv = process.env): string
   if (env.NODE_ENV === 'production' && (!secret || secret.length < MIN_PROXY_SECRET_LENGTH)) {
     throw new Error(
       `PROXY_SHARED_SECRET ausente ou curta: em produção use um valor aleatório com pelo menos ${MIN_PROXY_SECRET_LENGTH} caracteres (ex.: openssl rand -hex 32).`,
+    );
+  }
+  if (env.NODE_ENV === 'production' && secret?.toLowerCase().startsWith(E2E_SECRET_PREFIX)) {
+    throw new Error(
+      'PROXY_SHARED_SECRET é um segredo de teste (prefixo e2e-only-), público no repositório: em produção use um valor aleatório (ex.: openssl rand -hex 32).',
     );
   }
   return secret ? secret : undefined;

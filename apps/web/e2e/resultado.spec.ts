@@ -74,7 +74,7 @@ test('aprovado: nota, barras com mínimo, código, Copiar e aviso', async ({ pag
   await expect(page.getByText(RELEASE.code)).toBeVisible();
   await expect(page.getByText(RELEASE.url)).toBeVisible();
   await expect(page.getByText('Guarde: o código só aparece agora')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Liberar agora' })).toHaveAttribute('href', `/certificado/liberar/${TOKEN}`);
+  await expect(page.getByRole('link', { name: 'Liberar agora' })).toHaveAttribute('href', `/certificado/liberar#${TOKEN}`);
 
   await page.getByRole('button', { name: 'Copiar código' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Código copiado' })).toBeVisible();
@@ -183,7 +183,7 @@ test('URL de host externo: sem link nem "Liberar agora"; alerta e código contin
   await mockMatricula(page, 'ASSESSING');
   await mockFinalize(page, {
     ...APROVADO,
-    release: { ...RELEASE, url: `https://evil.example/certificado/liberar/${TOKEN}` },
+    release: { ...RELEASE, url: `https://evil.example/certificado/liberar#${TOKEN}` },
   });
   await page.goto('/resultado');
   await page.getByRole('button', { name: 'Ver meu resultado' }).click();

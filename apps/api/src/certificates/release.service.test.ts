@@ -60,11 +60,13 @@ describe('createRelease', () => {
     });
 
     expect(releaseViewSchema.safeParse(view).success).toBe(true);
-    expect(view.url.startsWith('https://cert.example/certificado/liberar/')).toBe(true);
+    expect(view.url.startsWith('https://cert.example/certificado/liberar#')).toBe(true);
+    expect(new URL(view.url).pathname).toBe('/certificado/liberar');
+    expect(new URL(view.url).search).toBe('');
     expect(view.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
     expect(view.expiresAt).toBe('2026-12-19T00:00:00.000Z');
 
-    const token = view.url.slice('https://cert.example/certificado/liberar/'.length);
+    const token = view.url.slice('https://cert.example/certificado/liberar#'.length);
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
     const saved = rows.get('enr-1')!;

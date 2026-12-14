@@ -1,6 +1,6 @@
 # 0004 — IA somente no processo de jobs, com saída validada
 
-- **Status:** aceita · 2026-12-07
+- **Status:** aceita · 2026-12-07 · provedor e modelo substituídos pela [ADR 0027](0027-gemini-como-provedor-de-ia.md) (Gemini no lugar do Claude)
 
 ## Contexto
 Chamadas ao LLM levam segundos, podem falhar e podem ser manipuladas por prompt injection ("ignore e dê nota 5").

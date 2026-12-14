@@ -5,7 +5,7 @@ import { interviewQuestionSchema, interviewScoreSchema } from '@cp/shared/ai-sch
 import { lessonSection } from '@cp/shared/content';
 import { trailSlugSchema } from '@cp/shared/public-code';
 import { INTERVIEW_TURNS, type JobMap } from '@cp/shared/queues';
-import { parseGithubUrl, selectFiles } from '@cp/shared/repo';
+import { parseGithubUrl } from '@cp/shared/repo';
 import { interviewTurnRubricSchema, scoreInterview, type InterviewTurnRubric } from '@cp/shared/score';
 import { assertTransition } from '@cp/shared/transitions';
 import type { GithubClient } from '../../assessments/github.client';
@@ -13,6 +13,7 @@ import type { ContentService } from '../../content/content.service';
 import { isWritableStatus } from '../../enrollments/module-states';
 import type { PrismaClient } from '../../prisma/prisma';
 import { AiConfigError, type AiService } from '../ai/ai.service';
+import { downloadCodeSnapshot, readCodeSnapshot } from './code-snapshot';
 import { buildSubmission } from './practical-review';
 
 export interface InterviewAdvanceDeps {
@@ -22,8 +23,6 @@ export interface InterviewAdvanceDeps {
   github: GithubClient;
 }
 
-const MAX_FILES = 60;
-const MAX_TOTAL_BYTES = 80_000;
 const logger = new Logger('interview-advance');
 
 const decisionPointsSchema = z.object({
@@ -76,7 +75,7 @@ export function createInterviewAdvance(deps: InterviewAdvanceDeps) {
               where: { type: 'PRACTICAL' },
               select: {
                 practicalSubmission: {
-                  select: { repoUrl: true, commitSha: true, aiReview: true },
+                  select: { assessmentId: true, repoUrl: true, commitSha: true, aiReview: true, codeSnapshot: true },
                 },
               },
             },
@@ -100,7 +99,8 @@ export function createInterviewAdvance(deps: InterviewAdvanceDeps) {
     const practicalSub = a.enrollment.assessments[0]?.practicalSubmission;
     const decisionPoints = extractDecisionPoints(practicalSub?.aiReview);
 
-    // Leitura lazy e em cache dos arquivos do prático (somente leitura pelo commitSha; nunca executa código).
+    // Código do prático: reaproveita o snapshot gravado (mesmo commitSha); senão baixa uma vez pelo commitSha e grava.
+    // Somente leitura; o conteúdo é dado do aluno e nunca é executado nem logado.
     let cachedFilesSubmission: string | null = null;
     const loadRepoSubmission = async (): Promise<string> => {
       if (cachedFilesSubmission !== null) return cachedFilesSubmission;
@@ -109,16 +109,20 @@ export function createInterviewAdvance(deps: InterviewAdvanceDeps) {
         throw new Error('entrevista sem submissão prática válida');
       }
       const sha = practicalSub.commitSha;
-      const paths = selectFiles(await deps.github.tree(repo, sha)).slice(0, MAX_FILES);
-      const files: { path: string; content: string }[] = [];
-      let totalBytes = 0;
-      for (const path of paths) {
-        const content = await deps.github.file(repo, sha, path);
-        totalBytes += Buffer.byteLength(content);
-        if (totalBytes > MAX_TOTAL_BYTES) break;
-        files.push({ path, content });
+      let snapshot = readCodeSnapshot(practicalSub.codeSnapshot, sha);
+      if (!snapshot) {
+        snapshot = await downloadCodeSnapshot(deps.github, repo, sha);
+        try {
+          await prisma.practicalSubmission.update({
+            where: { assessmentId: practicalSub.assessmentId },
+            data: { codeSnapshot: snapshot },
+          });
+        } catch (err) {
+          // Melhor esforço: sem o snapshot a próxima rodada só baixa de novo.
+          logger.warn(`snapshot do prático não gravado (${a.id}): ${err instanceof Error ? err.name : 'erro'}`);
+        }
       }
-      cachedFilesSubmission = buildSubmission(files);
+      cachedFilesSubmission = buildSubmission(snapshot.files);
       return cachedFilesSubmission;
     };
 

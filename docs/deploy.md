@@ -39,12 +39,12 @@ Para conferir o build no seu computador: `docker build -f apps/api/Dockerfile .`
 | `DATABASE_URL`                                     |  ✓  |  ✓   | esqueleto | Referência ao Postgres do projeto.                                                                                                                                                                            |
 | `REDIS_URL`                                        |  ✓  |  ✓   | esqueleto | Referência ao Redis do projeto (fila BullMQ).                                                                                                                                                                 |
 | `AI_MODE`                                          |     |  ✓   | esqueleto | **Obrigatória, e precisa ser `live`.** Sem ela o jobs não sobe, e `mock` é recusado em produção (não existe nota feita por fixture). No esqueleto ainda não há job de IA, então a chave ainda não é usada.    |
-| `AI_MODEL`                                         |     |  ✓   | P24       | Modelo usado nos jobs de IA.                                                                                                                                                                                  |
-| `ANTHROPIC_API_KEY`                                |     |  ✓   | P24       | Chave da IA. Só o jobs tem essa variável (ADR 0004).                                                                                                                                                          |
+| `AI_MODEL`                                         |     |  ✓   | P24       | Modelo do Gemini usado nos jobs de IA (ex.: `gemini-3.8-flash`).                                                                                                                                              |
+| `GEMINI_API_KEY`                                   |     |  ✓   | ADR 0027  | Chave do Google AI Studio. Só o jobs tem essa variável (ADR 0004, 0027).                                                                                                                                      |
 | `JWT_SECRET`                                       |  ✓  |      | P08       | Sessão. Ver "API: sessão, cookie e IP do throttle".                                                                                                                                                           |
 | `COOKIE_SECURE`                                    |  ✓  |      | P08       | `true` em produção.                                                                                                                                                                                           |
 | `TRUST_PROXY`                                      |  ✓  |      | P08       | Número de proxies na frente da API.                                                                                                                                                                           |
-| `PROXY_SHARED_SECRET`                              |  ✓  |  ✓*  | #12       | Header secreto `x-proxy-auth` do proxy do web (ADR 0020). Obrigatória em produção (mín. 32 caracteres; `openssl rand -hex 32`); a api não sobe sem ela. *Na Vercel (web), mesmo valor, nunca `NEXT_PUBLIC_*`. |
+| `PROXY_SHARED_SECRET`                              |  ✓  |  ✓*  | #12       | Header secreto `x-proxy-auth` do proxy do web (ADR 0020). Obrigatória em produção (mín. 32 caracteres; `openssl rand -hex 32`); a api não sobe sem ela, e valores com o prefixo `e2e-only-` (segredo de teste público) são recusados. *Na Vercel (web), mesmo valor, nunca `NEXT_PUBLIC_*`. |
 | `PUBLIC_WEB_URL`                                   |  ✓  |      | #41      | Links do certificado (liberação e QR do PDF). Obrigatória em produção, em https (sem barra final); a api não sobe sem ela. Só a api lê; o jobs não. |
 | `VARIANT_SECRET`                                   |  ✓  |      | P24       | HMAC da seed da variante da prova.                                                                                                                                                                            |
 | `CERT_SIGNING_PRIVATE_KEY` · `CERT_SIGNING_KEY_ID` |  ✓  |      | P24       | Assinatura Ed25519 do certificado, feita no request da api (ADR 0010). Só a api tem a chave. Gere com `pnpm keys:generate`, na sua máquina.                                                                   |
@@ -78,6 +78,25 @@ Em emergência, rode à mão, dentro do Railway:
 railway ssh -s api -- pnpm exec prisma migrate deploy
 railway ssh -s api -- pnpm seed:prod
 ```
+
+### Aposentar uma chave de assinatura
+
+Use na rotação de rotina ou se a chave privada vazar (ADR 0028). Os certificados emitidos **antes** de `retiredAt` continuam válidos no `/verify`; os emitidos depois dele, com essa chave, aparecem como inválidos.
+
+1. Gere um novo par com `pnpm keys:generate` (na sua máquina) e escolha um `CERT_SIGNING_KEY_ID` novo (a chave aposentada nunca é reativada: `ensureSigningKey` recusa).
+2. Aposente a chave antiga no banco, de dentro do Railway (use o `keyId` antigo):
+
+   ```sql
+   UPDATE "SigningKey" SET active = false, "retiredAt" = (now() AT TIME ZONE 'UTC') WHERE "keyId" = '<keyId antigo>';
+   ```
+
+   A coluna é `TIMESTAMP(3)` sem fuso e o Prisma lê o valor como UTC. Por isso o `AT TIME ZONE 'UTC'` é obrigatório: um `now()` cru gravaria a hora local da sessão do Postgres e deslocaria o `retiredAt`.
+3. No Railway, troque `CERT_SIGNING_PRIVATE_KEY` e `CERT_SIGNING_KEY_ID` na `api` (sem aspas) e faça redeploy. No boot, a nova chave é registrada como ativa.
+4. Confira: `curl -s "$API_URL/.well-known/cert-keys.json"` deve mostrar a antiga com `"active": false` e `"retiredAt"` preenchido, e a nova com `"active": true` e `"retiredAt": null`. Compare o `retiredAt` com o horário UTC real (`date -u +%Y-%m-%dT%H:%M:%SZ`): a diferença deve ser de segundos. Se estiver deslocada em horas, o fuso da sessão entrou na gravação; corrija o valor antes de seguir.
+
+   Sempre preencha `retiredAt` ao desativar uma chave. Uma chave com `active = false` e `retiredAt = null` é tratada como aposentada sem data (ADR 0028).
+
+Se a chave **vazou**, revogue também os certificados que ela assinou e que sejam suspeitos (`status = 'REVOKED'`), porque o `issuedAt` vem do payload assinado e pode ter sido forjado por quem tem a chave.
 
 ### Conferir o deploy
 

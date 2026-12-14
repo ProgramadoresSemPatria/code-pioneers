@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { evidenceHash } from '@cp/shared/evidence';
 import { isValidPublicCode } from '@cp/shared/public-code';
 import { describe, expect, it } from 'vitest';
 import type { Prisma } from '../prisma/prisma';
@@ -16,6 +17,7 @@ function createFakeIssueTx(overrides?: {
   scores?: { exam: number; practical: number; interview: number };
   integritySeverities?: Array<'LOW' | 'MED' | 'HIGH'>;
   collidePublicCodeChecks?: number;
+  shareEvidence?: boolean;
 }) {
   const scores = overrides?.scores ?? { exam: 18, practical: 26, interview: 31 };
   let enrollmentStatus: string = overrides?.status ?? 'APPROVED';
@@ -49,10 +51,28 @@ function createFakeIssueTx(overrides?: {
           status: enrollmentStatus,
           user: { name: 'Ana Silva' },
           trail: { id: 'trail-1', slug: 'full-stack-engineer' },
+          shareEvidence: overrides?.shareEvidence ?? true,
           assessments: [
             { type: 'EXAM', status: 'COMPLETED', score: scores.exam },
-            { type: 'PRACTICAL', status: 'COMPLETED', score: scores.practical },
-            { type: 'INTERVIEW', status: 'COMPLETED', score: scores.interview },
+            {
+              type: 'PRACTICAL',
+              status: 'COMPLETED',
+              score: scores.practical,
+              practicalSubmission: {
+                repoUrl: 'https://github.com/ana/projeto',
+                commitSha: 'abc1234',
+                aiReview: { skills: ['node', 'sql'] },
+              },
+            },
+            {
+              type: 'INTERVIEW',
+              status: 'COMPLETED',
+              score: scores.interview,
+              interviewTurns: [
+                { turnNo: 1, speaker: 'AI', text: 'Por que X?', rubricScores: null },
+                { turnNo: 2, speaker: 'CANDIDATE', text: 'Porque Y.', rubricScores: { rubric: { a: 3 } } },
+              ],
+            },
           ],
           lessonProgress: [{ completedAt: new Date() }, { completedAt: new Date() }],
           comprehensionChecks: [
@@ -77,7 +97,9 @@ function createFakeIssueTx(overrides?: {
     signingKey: {
       findUnique: (args: { where: { keyId: string } }) => {
         const existing = signingKeys.get(args.where.keyId);
-        return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
+        return Promise.resolve(
+          existing ? { publicKey: existing.publicKey, active: existing.active, retiredAt: null } : null,
+        );
       },
       createMany: (args: { data: { keyId: string; publicKey: string; active: boolean }[] }) => {
         for (const row of args.data) {
@@ -122,6 +144,12 @@ describe('issueCertificate', () => {
     expect(isValidPublicCode(cert.publicCode)).toBe(true);
     expect(cert.publicCode.startsWith('TLFS26-')).toBe(true);
 
+    const expectedHash = await evidenceHash({
+      repoUrl: 'https://github.com/ana/projeto',
+      commitSha: 'abc1234',
+      skills: ['node', 'sql'],
+      interviewExcerpts: [{ question: 'Por que X?', answer: 'Porque Y.' }],
+    });
     const payload = buildCertificatePayload({
       code: cert.publicCode,
       holder: 'Ana Silva',
@@ -136,11 +164,38 @@ describe('issueCertificate', () => {
       total: cert.finalScore,
       integrity: cert.integrityLevel as 'high' | 'medium' | 'low',
       issuedAt,
+      evidenceHash: expectedHash,
       keyId,
     });
 
     expect(verifyPayload(payload, cert.signature, publicKeyFromPrivate(privateKeyPem))).toBe(true);
     expect(fake.signingKeys.get(keyId)?.publicKey).toBe(publicKeyFromPrivate(privateKeyPem));
+  });
+
+  it('sem shareEvidence o hash cobre trechos vazios (mesma regra do /verify)', async () => {
+    const privateKeyPem = createEd25519PrivatePem();
+    const keyId = 'key-2026-01';
+    const issuedAt = new Date('2026-12-12T03:00:00.000Z');
+    const fake = createFakeIssueTx({ shareEvidence: false });
+    const cert = await issueCertificate(fake.tx, 'enr-1', { privateKeyPem, keyId, now: issuedAt });
+    const payload = buildCertificatePayload({
+      code: cert.publicCode,
+      holder: 'Ana Silva',
+      trail: 'full-stack-engineer',
+      level: 'distinction',
+      breakdown: cert.scoreBreakdown as { exam: number; practical: number; interview: number; tracking: number },
+      total: cert.finalScore,
+      integrity: cert.integrityLevel as 'high' | 'medium' | 'low',
+      issuedAt,
+      evidenceHash: await evidenceHash({
+        repoUrl: 'https://github.com/ana/projeto',
+        commitSha: 'abc1234',
+        skills: ['node', 'sql'],
+        interviewExcerpts: [],
+      }),
+      keyId,
+    });
+    expect(verifyPayload(payload, cert.signature, publicKeyFromPrivate(privateKeyPem))).toBe(true);
   });
 
   it('é idempotente: se já existe certificado para a matrícula, devolve o mesmo sem recriar', async () => {

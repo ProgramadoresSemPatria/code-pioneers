@@ -8,7 +8,7 @@ import {
 
 const breakdown = { exam: 17, practical: 27, interview: 31, tracking: 13 };
 const release = {
-  url: 'https://app.example.com/certificado/liberar/abc',
+  url: 'https://app.example.com/certificado/liberar#' + 'a'.repeat(43),
   code: 'ABCD-EFGH-JKMN',
   expiresAt: '2026-12-14T21:00:00.000Z',
 };
@@ -50,16 +50,32 @@ describe('dto/result', () => {
 
   it('releaseViewSchema.url: https, ou http só em localhost/127.0.0.1', () => {
     const u = (url: string) => releaseViewSchema.safeParse({ ...release, url }).success;
-    expect(u('https://app.example.com/x')).toBe(true);
-    expect(u('http://localhost:3000/certificado/liberar/abc')).toBe(true);
-    expect(u('http://127.0.0.1:3000/x')).toBe(true);
-    expect(u('http://exemplo.com/x')).toBe(false);
-    expect(u('http://localhost.evil.com/x')).toBe(false);
+    const tk = 'a'.repeat(43);
+    expect(u(`https://app.example.com/certificado/liberar#${tk}`)).toBe(true);
+    expect(u(`http://localhost:3000/certificado/liberar#${tk}`)).toBe(true);
+    expect(u(`http://127.0.0.1:3000/certificado/liberar#${tk}`)).toBe(true);
+    expect(u(`http://exemplo.com/certificado/liberar#${tk}`)).toBe(false);
+    expect(u(`http://localhost.evil.com/certificado/liberar#${tk}`)).toBe(false);
     expect(u('javascript:alert(1)')).toBe(false);
     expect(releaseViewSchema.safeParse({ ...release, url: 'http://x.com/a' }).success).toBe(false);
     expect(releaseViewSchema.safeParse({ ...release, url: 'javascript:alert(1)' }).success).toBe(
       false,
     );
+  });
+
+  it('releaseViewSchema.url: só aceita o token no fragmento (ADR 0029)', () => {
+    const u = (url: string) => releaseViewSchema.safeParse({ ...release, url }).success;
+    const tk = 'a'.repeat(43);
+    const base = 'https://app.example.com';
+    expect(u(`${base}/certificado/liberar/${tk}`)).toBe(false); // token no path (formato antigo)
+    expect(u(`${base}/certificado/liberar`)).toBe(false); // sem token
+    expect(u(`${base}/certificado/liberar#`)).toBe(false);
+    expect(u(`${base}/certificado/liberar#curto`)).toBe(false);
+    expect(u(`${base}/certificado/liberar?token=${tk}`)).toBe(false);
+    expect(u(`${base}/certificado/liberar?x=1#${tk}`)).toBe(false);
+    expect(u(`${base}/certificado/liberar/#${tk}`)).toBe(false);
+    expect(u(`${base}/outra/rota#${tk}`)).toBe(false);
+    expect(u(`${base}/verify/X#${tk}`)).toBe(false);
   });
 
   describe('resultViewSchema', () => {

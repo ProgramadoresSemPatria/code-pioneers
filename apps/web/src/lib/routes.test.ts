@@ -26,6 +26,13 @@ describe('routeDecision', () => {
       expect(routeDecision(p, '', false)).toBeNull();
     }
   });
+  it('/certificado/liberar é pública (o token vem no fragmento); o resto de /certificado segue privado', () => {
+    expect(routeDecision('/certificado/liberar', '', false)).toBeNull();
+    expect(routeDecision('/certificado/liberar/abc', '', false)).toEqual({
+      redirect: '/login?next=%2Fcertificado%2Fliberar%2Fabc',
+    });
+    expect(routeDecision('/certificado', '', false)).not.toBeNull();
+  });
   it('com sessão passa', () => {
     expect(routeDecision('/painel', '', true)).toBeNull();
   });

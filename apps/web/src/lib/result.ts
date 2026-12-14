@@ -65,17 +65,20 @@ export function resultErrorMessage(code: string): string {
   }
 }
 
-const RELEASE_PATH = /^\/certificado\/liberar\/[A-Za-z0-9_-]{43}$/;
+const RELEASE_PATH = '/certificado/liberar';
+const RELEASE_HASH = /^#[A-Za-z0-9_-]{43}$/;
 
 /**
- * Só aceita o link de liberação da própria origem do app, sem query nem hash e com o caminho esperado.
- * Devolve o caminho relativo, ou null (o token nunca deve sair para outro host).
+ * Só aceita o link de liberação da própria origem do app: caminho exato, sem query e com o token (43 caracteres
+ * base64url) no fragmento (ADR 0029). Devolve o caminho relativo com o fragmento, ou null (o token nunca deve sair
+ * para outro host).
  */
 export function releaseHref(url: string, origin: string): string | null {
-  if (url.includes('?') || url.includes('#')) return null;
+  if (url.includes('?')) return null;
   const u = tryParseUrl(url);
   if (!u || u.origin !== origin || u.username || u.password) return null;
-  return RELEASE_PATH.test(u.pathname) ? u.pathname : null;
+  if (u.pathname !== RELEASE_PATH || !RELEASE_HASH.test(u.hash)) return null;
+  return u.pathname + u.hash;
 }
 
 /** Links do certificado só para um código no formato público (com dígito verificador); senão null. */

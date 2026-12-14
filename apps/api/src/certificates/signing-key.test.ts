@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '../prisma/prisma';
 import { CertificatesModule } from './certificates.module';
 import { publicKeyFromPrivate } from './signing';
-import { ensureSigningKey, type SigningKeyStore } from './signing-key';
+import { ensureSigningKey, issuedWithinKeyLifetime, type SigningKeyStore } from './signing-key';
 
 function createEd25519PrivatePem(): string {
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -11,12 +11,16 @@ function createEd25519PrivatePem(): string {
 }
 
 function createFakeStore() {
-  const rows = new Map<string, { keyId: string; publicKey: string; active: boolean }>();
+  const rows = new Map<string, { keyId: string; publicKey: string; active: boolean; retiredAt?: Date | null }>();
   const store: SigningKeyStore = {
     signingKey: {
       findUnique(args) {
         const existing = rows.get(args.where.keyId);
-        return Promise.resolve(existing ? { publicKey: existing.publicKey, active: existing.active } : null);
+        return Promise.resolve(
+          existing
+            ? { publicKey: existing.publicKey, active: existing.active, retiredAt: existing.retiredAt ?? null }
+            : null,
+        );
       },
       createMany(args) {
         // skipDuplicates: atômico, como no banco (não há await entre checar e gravar)
@@ -104,6 +108,17 @@ describe('ensureSigningKey', () => {
     expect(rows.get('key-2026-01')?.active).toBe(false);
   });
 
+  it('chave com retiredAt preenchido: lança com erro claro, mesmo se active=true', async () => {
+    const privatePem = createEd25519PrivatePem();
+    const { rows, store } = createFakeStore();
+    await ensureSigningKey(store, privatePem, 'key-2026-01');
+    rows.get('key-2026-01')!.retiredAt = new Date('2026-12-13T10:00:00.000Z');
+
+    await expect(ensureSigningKey(store, privatePem, 'key-2026-01')).rejects.toThrow(
+      'SigningKey "key-2026-01" foi aposentada; use um novo CERT_SIGNING_KEY_ID (ADR 0028)',
+    );
+  });
+
   it('não reativa nem sobrescreve chave inativa de outra chave pública', async () => {
     const firstPem = createEd25519PrivatePem();
     const { rows, store } = createFakeStore();
@@ -160,5 +175,17 @@ describe('CertificatesModule.onModuleInit', () => {
     const mod = new CertificatesModule(store as unknown as PrismaClient);
     await expect(mod.onModuleInit()).resolves.toBeUndefined();
     expect(rows.size).toBe(0);
+  });
+});
+
+describe('issuedWithinKeyLifetime (ADR 0028)', () => {
+  const retired = new Date('2026-12-13T10:00:00.000Z');
+  it('sem retiredAt vale', () => {
+    expect(issuedWithinKeyLifetime(new Date('2030-01-01T00:00:00.000Z'), null)).toBe(true);
+  });
+  it('emitido antes de retiredAt vale; no instante exato ou depois, não', () => {
+    expect(issuedWithinKeyLifetime(new Date('2026-12-13T09:59:59.999Z'), retired)).toBe(true);
+    expect(issuedWithinKeyLifetime(retired, retired)).toBe(false);
+    expect(issuedWithinKeyLifetime(new Date('2026-12-14T00:00:00.000Z'), retired)).toBe(false);
   });
 });

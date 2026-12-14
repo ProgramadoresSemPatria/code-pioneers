@@ -11,6 +11,20 @@ const privateKey = createPrivateKey({
 });
 
 export const KEY_ID = 'e2e-k1';
+
+// sha256 hex do JSON canônico das evidências (= evidenceHash do @cp/shared/evidence; o teste de sincronia compara).
+export function evidenceHashOf(evidence) {
+  return createHash('sha256').update(canonical(evidence), 'utf8').digest('hex');
+}
+
+export const EVIDENCE = {
+  repoUrl: 'https://github.com/ada/desafio-pratico',
+  commitSha: 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0',
+  skills: ['TypeScript', 'Testes automatizados'],
+  interviewExcerpts: [
+    { question: 'Como você trata erros em filas?', answer: 'Uso retentativas com <b>backoff</b> e fila morta.' },
+  ],
+};
 export const PUBLIC_KEY = createPublicKey(privateKey)
   .export({ type: 'spki', format: 'der' })
   .toString('base64url');
@@ -63,6 +77,7 @@ export const CODES = {
   unknown: 'TLFS26-18FP-X4BJ-S07T',
   codeMismatch: 'TLFS26-ENW3-AHRZ-6DMW', // a API devolve o payload (assinado) de OUTRO código
   keyMismatch: 'TLFS26-V29G-QY5C-KT1Z', // keyId do envelope difere do keyId do payload
+  evidenceTampered: 'TLFS26-W3KD-8FHP-2QX2', // evidência mostrada difere da que foi assinada (hash)
 };
 
 function payloadFor(code, overrides = {}) {
@@ -75,13 +90,14 @@ function payloadFor(code, overrides = {}) {
     integrity: 'high',
     issuedAt: '2026-12-12T10:00:00.000Z',
     keyId: KEY_ID,
+    evidenceHash: evidenceHashOf(EVIDENCE),
     ...overrides,
   };
 }
 
 function response(
   code,
-  { status = 'VALID', revokedReason = null, signatureValid = true, tamper = false, payloadCode = code, envelopeKeyId = KEY_ID } = {},
+  { status = 'VALID', revokedReason = null, signatureValid = true, tamper = false, tamperEvidence = false, payloadCode = code, envelopeKeyId = KEY_ID } = {},
 ) {
   const payload = payloadFor(payloadCode);
   const signature = sign(null, Buffer.from(canonical(payload), 'utf8'), privateKey).toString('base64url');
@@ -93,14 +109,8 @@ function response(
     signature,
     keyId: envelopeKeyId,
     signatureValid,
-    evidence: {
-      repoUrl: 'https://github.com/ada/desafio-pratico',
-      commitSha: 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0',
-      skills: ['TypeScript', 'Testes automatizados'],
-      interviewExcerpts: [
-        { question: 'Como você trata erros em filas?', answer: 'Uso retentativas com <b>backoff</b> e fila morta.' },
-      ],
-    },
+    // Adulterada: a assinatura e o evidenceHash assinado são os originais; só o texto mostrado muda.
+    evidence: tamperEvidence ? { ...EVIDENCE, skills: [...EVIDENCE.skills, 'Kubernetes'] } : EVIDENCE,
     verificationsCount: 3,
   };
 }
@@ -114,6 +124,8 @@ export function verifyFixture(code) {
       return response(code, { signatureValid: false });
     case CODES.tampered:
       return response(code, { tamper: true });
+    case CODES.evidenceTampered:
+      return response(code, { tamperEvidence: true });
     case CODES.revoked:
       return response(code, { status: 'REVOKED', revokedReason: 'Fraude comprovada na entrevista' });
     case CODES.codeMismatch:

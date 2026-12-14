@@ -2,24 +2,27 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_PROXY_SECRET } from './proxy-secret.mjs';
 import { CODES, KEY_ID, PUBLIC_KEY } from './verify-fixtures.mjs';
+import { ORIGEM } from './fixtures/resultado';
 
 // 32 bytes em base64url (43 caracteres): formato do token de liberação.
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
-const LIBERAR = `/certificado/liberar/${TOKEN}`;
+const BASE = '/certificado/liberar';
+const LIBERAR = `${BASE}#${TOKEN}`; // o token vai no fragmento (ADR 0029)
+const user = { id: 'u1', name: 'Ada Lovelace', email: 'ada@exemplo.com', role: 'STUDENT' };
 
 async function comSessao(page: Page) {
-  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: 'cp_session', value: 'teste', url: ORIGEM }]);
 }
 
 // A página /verify busca no servidor (fake-api.mjs); o navegador busca a chave pública aqui.
-async function mockChaves(page: Page, opts: { active?: boolean; fail?: boolean } = {}) {
+async function mockChaves(page: Page, opts: { active?: boolean; retiredAt?: string | null; fail?: boolean } = {}) {
   await page.route('**/.well-known/cert-keys.json', (route) =>
     opts.fail
       ? route.fulfill({ status: 500, body: 'erro' })
       : route.fulfill({
           status: 200,
           json: {
-            keys: [{ keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY, active: opts.active ?? true }],
+            keys: [{ keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY, active: opts.active ?? true, retiredAt: opts.retiredAt ?? null }],
           },
         }),
   );
@@ -39,9 +42,92 @@ const erroRelease = (status: number, code: string, details?: Record<string, numb
 });
 
 test.describe('liberação do certificado', () => {
-  test('sem sessão vai para /login?next=…', async ({ page }) => {
+  test('sem sessão: guarda o token, vai para /login?next=/certificado/liberar, volta e libera; storage limpo', async ({ page }) => {
+    let logado = false;
+    const pedidos: { url: string; referer?: string }[] = [];
+    page.on('request', (r) => pedidos.push({ url: r.url(), referer: r.headers()['referer'] }));
+    await page.route('**/api/auth/me', (route) =>
+      logado
+        ? route.fulfill({ status: 200, json: user })
+        : route.fulfill(erroRelease(401, 'UNAUTHORIZED')),
+    );
+    await page.route('**/api/auth/login', (route) => {
+      logado = true;
+      return route.fulfill({
+        status: 200,
+        json: user,
+        headers: { 'set-cookie': 'cp_session=teste; Path=/; SameSite=Lax' },
+      });
+    });
+    let corpo: unknown;
+    await page.route('**/api/certificates/release', (route) => {
+      corpo = route.request().postDataJSON();
+      return route.fulfill({ status: 200, json: { code: CODES.valid } });
+    });
+    await mockChaves(page);
+
     await page.goto(LIBERAR);
-    await expect(page).toHaveURL(`/login?next=${encodeURIComponent(LIBERAR)}`);
+    await expect(page).toHaveURL(`/login?next=${encodeURIComponent(BASE)}`);
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(1);
+
+    await page.getByLabel('E-mail').fill('ada@exemplo.com');
+    await page.getByLabel('Senha').fill('senha-forte-1');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(BASE);
+    await expect(page.getByLabel('Código de liberação')).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0); // consumido e apagado
+
+    await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
+    await page.getByRole('button', { name: 'Liberar certificado' }).click();
+    await expect(page).toHaveURL(`/verify/${CODES.valid}`);
+    expect(corpo).toEqual({ token: TOKEN, code: 'ABCD-EFGH-JKMN' });
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+    // O token nunca foi para o servidor: nem na URL de request nenhuma, nem no Referer.
+    for (const p of pedidos) {
+      expect(p.url).not.toContain(TOKEN);
+      expect(p.referer ?? '').not.toContain(TOKEN);
+    }
+  });
+
+  test('o token nunca aparece em requests ao servidor (path, query, Referer) e o hash sai da barra', async ({ page }) => {
+    await comSessao(page);
+    const pedidos: { url: string; referer?: string }[] = [];
+    page.on('request', (r) => pedidos.push({ url: r.url(), referer: r.headers()['referer'] }));
+    await page.goto(LIBERAR);
+    await expect(page.getByLabel('Código de liberação')).toBeVisible();
+    await expect.poll(() => new URL(page.url()).hash).toBe('');
+    expect(page.url()).toBe(`${ORIGEM}${BASE}`);
+    expect(pedidos.length).toBeGreaterThan(0);
+    for (const p of pedidos) {
+      expect(p.url).not.toContain(TOKEN);
+      expect(p.referer ?? '').not.toContain(TOKEN);
+    }
+  });
+
+  test('hashchange: colar o link estando já em /certificado/liberar lê o token e limpa a barra', async ({ page }) => {
+    await comSessao(page);
+    let corpo: unknown;
+    await page.route('**/api/certificates/release', (route) => {
+      corpo = route.request().postDataJSON();
+      return route.fulfill(erroRelease(422, 'INVALID_RELEASE_CODE', { remainingAttempts: 3 }));
+    });
+    await page.goto(BASE);
+    await expect(page.getByText('Abra o link que você recebeu')).toBeVisible();
+    await page.evaluate((t) => {
+      location.hash = t;
+    }, TOKEN);
+    await expect(page.getByLabel('Código de liberação')).toBeVisible();
+    await expect.poll(() => new URL(page.url()).hash).toBe('');
+    await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
+    await page.getByRole('button', { name: 'Liberar certificado' }).click();
+    await expect(page.getByText('Código incorreto. Restam 3 tentativas.')).toBeVisible();
+    expect(corpo).toEqual({ token: TOKEN, code: 'ABCD-EFGH-JKMN' });
+  });
+
+  test('a rota antiga com o token no path dá 404', async ({ page }) => {
+    await comSessao(page);
+    const res = await page.goto(`${BASE}/${TOKEN}`);
+    expect(res?.status()).toBe(404);
   });
 
   test('a resposta tem Referrer-Policy no-referrer e X-Robots-Tag, um valor só', async ({ page }) => {
@@ -72,7 +158,7 @@ test.describe('liberação do certificado', () => {
       chamadas += 1;
       return route.fulfill({ status: 200, json: { code: CODES.valid } });
     });
-    await page.goto('/certificado/liberar/curto');
+    await page.goto(`${BASE}#curto`);
     await expect(page.getByText('Abra o link que você recebeu')).toBeVisible();
     await expect(page.getByLabel('Código de liberação')).toHaveCount(0);
     expect(chamadas).toBe(0);
@@ -154,6 +240,18 @@ test.describe('liberação do certificado', () => {
     await expect(page.getByRole('link', { name: 'Gerar novo link e código' })).toHaveAttribute('href', '/resultado');
   });
 
+  test('410 bloqueado por tentativas mostra a mensagem própria com link para /resultado', async ({ page }) => {
+    await comSessao(page);
+    await page.route('**/api/certificates/release', (route) =>
+      route.fulfill(erroRelease(410, 'RELEASE_LOCKED')),
+    );
+    await page.goto(LIBERAR);
+    await page.getByLabel('Código de liberação').fill('ABCD-EFGH-JKMN');
+    await page.getByRole('button', { name: 'Liberar certificado' }).click();
+    await expect(page.getByText('Este link foi bloqueado por excesso de tentativas.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Gerar novo link e código' })).toHaveAttribute('href', '/resultado');
+  });
+
   test('409 já usado e 429 aguarde', async ({ page }) => {
     await comSessao(page);
     let status = 409;
@@ -231,8 +329,8 @@ test.describe('fake-api imita as regras da API real em /verify/:code', () => {
   });
 });
 
-test('/login (para onde o ?next= com o token vai) tem a meta referrer no-referrer', async ({ page }) => {
-  await page.goto(`/login?next=${encodeURIComponent(LIBERAR)}`);
+test('/login (para onde a liberação sem sessão vai) tem a meta referrer no-referrer', async ({ page }) => {
+  await page.goto(`/login?next=${encodeURIComponent(BASE)}`);
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
 });
 
@@ -277,9 +375,38 @@ test.describe('verificação pública', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Assinatura inválida' })).toBeVisible();
   });
 
-  test('aviso de que as evidências não fazem parte dos dados assinados', async ({ page }) => {
+  test('evidências conferidas: hash do payload assinado bate', async ({ page }) => {
     await page.goto(`/verify/${CODES.valid}`);
-    await expect(page.getByText('Estas informações não fazem parte dos dados assinados.')).toBeVisible();
+    await expect(page.getByText('Evidências conferidas ✓')).toBeVisible();
+    await expect(page.getByText('não fazem parte dos dados assinados')).toHaveCount(0);
+    await expect(page.getByText('Evidências divergentes')).toHaveCount(0);
+  });
+
+  test('evidência adulterada: alerta de divergência e sem selo Válido', async ({ page }) => {
+    await page.goto(`/verify/${CODES.evidenceTampered}`);
+    await expect(page.getByRole('alert').filter({ hasText: 'Evidências divergentes' }).first()).toBeVisible();
+    await expect(page.getByTestId('seal')).not.toHaveText(/Válido/);
+    await expect(page.getByText('Evidências conferidas')).toHaveCount(0);
+    // o navegador também confere: sem o ✓ e com o alerta de divergência dele
+    await expect(page.getByText('Assinatura verificada no seu navegador')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: 'no seu navegador, o hash das evidências' })).toBeVisible();
+  });
+
+  test('chave aposentada depois da emissão: válido, com a nota da data', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: '2026-12-20T12:00:00.000Z' });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByTestId('seal')).toHaveText(/Válido/);
+    await expect(page.getByText('uma chave aposentada em 20 de dezembro de 2026')).toBeVisible();
+    await expect(page.getByText('Assinatura inválida')).toHaveCount(0);
+  });
+
+  test('emitido depois da aposentadoria da chave: assinatura inválida', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: '2026-12-01T00:00:00.000Z' });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByRole('alert').filter({ hasText: 'Assinatura inválida' })).toBeVisible();
+    await expect(page.getByText('Assinatura verificada no seu navegador')).toHaveCount(0);
   });
 
   test('válido: selo, dados e assinatura conferida no navegador', async ({ page }) => {
@@ -304,6 +431,28 @@ test.describe('verificação pública', () => {
   test('signatureValid:false da API aparece já no HTML do servidor', async ({ request }) => {
     const res = await request.get(`/verify/${CODES.badSignature}`);
     expect(await res.text()).toContain('Assinatura inválida');
+  });
+
+  test('signatureValid:false com hash batendo: sem "Evidências conferidas ✓"', async ({ page }) => {
+    await page.goto(`/verify/${CODES.badSignature}`);
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Assinatura inválida: não é possível conferir as evidências.' }),
+    ).toBeVisible();
+    await expect(page.getByText('Evidências conferidas')).toHaveCount(0);
+    await expect(page.getByTestId('seal')).not.toHaveText(/Válido/);
+  });
+
+  test('chave inativa sem data de aposentadoria: nota sem data e sem o ✓', async ({ page }) => {
+    await page.unroute('**/.well-known/cert-keys.json');
+    await mockChaves(page, { active: false, retiredAt: null });
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByText('Assinatura confere, mas foi feita com uma chave aposentada.')).toBeVisible();
+  });
+
+  test('caminho feliz: o navegador confere assinatura e evidências (✓ do cliente)', async ({ page }) => {
+    await page.goto(`/verify/${CODES.valid}`);
+    await expect(page.getByRole('status').filter({ hasText: 'Assinatura verificada no seu navegador ✓' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Evidências conferidas ✓' })).toBeVisible();
   });
 
   test('signatureValid:false: alerta em destaque', async ({ page }) => {
@@ -378,6 +527,7 @@ test.describe('verificação pública', () => {
   for (const [nome, path] of [
     ['válido', `/verify/${CODES.valid}`],
     ['revogado', `/verify/${CODES.revoked}`],
+    ['evidência adulterada', `/verify/${CODES.evidenceTampered}`],
     ['não encontrado', `/verify/${CODES.unknown}`],
     ['índice', '/verify'],
   ] as const) {

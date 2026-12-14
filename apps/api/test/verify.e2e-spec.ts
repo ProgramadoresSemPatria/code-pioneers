@@ -8,9 +8,12 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { apiErrorSchema } from '@cp/shared/dto/auth';
 import { certKeysSchema, verifyResponseSchema } from '@cp/shared/dto/verify';
+import { canonicalize } from '@cp/shared/canonical-json';
+import { evidenceHash } from '@cp/shared/evidence';
 import { codePrefix, generatePublicCode } from '@cp/shared/public-code';
 import { AppModule } from '../src/app.module';
 import { buildCertificatePayload } from '../src/certificates/build-payload';
+import { buildEvidenceHash, EVIDENCE_ASSESSMENTS_SELECT } from '../src/certificates/evidence';
 import { publicKeyFromPrivate, signPayload, verifyPayload } from '../src/certificates/signing';
 import { configureApp } from '../src/common/configure-app';
 import {
@@ -124,6 +127,10 @@ describe('GET /verify/:code (e2e)', () => {
 
     const breakdown = { exam: 18, practical: 24, interview: 31, tracking: 13 };
     const total = 86;
+    const source = await prisma.enrollment.findUniqueOrThrow({
+      where: { id: enrollment.id },
+      select: { shareEvidence: true, assessments: EVIDENCE_ASSESSMENTS_SELECT },
+    });
     const payload = buildCertificatePayload({
       code: publicCode,
       holder: user.name,
@@ -133,6 +140,7 @@ describe('GET /verify/:code (e2e)', () => {
       total,
       integrity: 'high',
       issuedAt,
+      evidenceHash: await buildEvidenceHash(source),
       keyId: KEY_ID,
     });
     const { signature, payloadHash } = signPayload(payload, PRIVATE_KEY_PEM);
@@ -177,11 +185,56 @@ describe('GET /verify/:code (e2e)', () => {
     expect(body.evidence.skills).toEqual(['REST', 'PostgreSQL', 'TypeScript']);
     expect(body.verificationsCount).toBe(1);
 
+    // evidenceHash assinado = sha256 do JSON canônico das evidências devolvidas (ADR 0028)
+    expect(body.payload.evidenceHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(body.payload.evidenceHash).toBe(await evidenceHash(body.evidence));
+    expect(body.payload.evidenceHash).toBe(
+      createHash('sha256')
+        .update(canonicalize(body.evidence), 'utf8')
+        .digest('hex'),
+    );
+
     // Nunca vaza e-mail nem IDs internos (Foco 5)
     const raw = JSON.stringify(res.body);
     expect(raw).not.toContain('@');
     expect(raw).not.toContain(enrollment.id);
     expect(raw).not.toContain('"id"');
+  });
+
+  it('evidência alterada no banco depois da emissão invalida a assinatura (o hash cobre as evidências)', async () => {
+    const { publicCode, enrollment } = await seedSignedCertificate({ shareEvidence: true });
+    const ok = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
+    expect(ok.signatureValid).toBe(true);
+    expect(ok.payload.evidenceHash).toBe(await evidenceHash(ok.evidence));
+
+    const practical = await prisma.assessment.findFirstOrThrow({
+      where: { enrollmentId: enrollment.id, type: 'PRACTICAL' },
+    });
+    await prisma.practicalSubmission.update({
+      where: { assessmentId: practical.id },
+      data: { commitSha: 'f'.repeat(40) },
+    });
+    const tampered = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
+    expect(tampered.evidence.commitSha).toBe('f'.repeat(40));
+    expect(tampered.payload.evidenceHash).not.toBe(ok.payload.evidenceHash);
+    expect(tampered.signatureValid).toBe(false);
+  });
+
+  it('chave aposentada DEPOIS da emissão: certificado continua válido; aposentada ANTES (ou no instante): signatureValid=false', async () => {
+    const { publicCode } = await seedSignedCertificate(); // issuedAt = 2026-12-12T15:00:00.000Z
+    await prisma.signingKey.update({
+      where: { keyId: KEY_ID },
+      data: { active: false, retiredAt: new Date('2026-12-13T10:00:00.000Z') },
+    });
+    const after = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
+    expect(after.signatureValid).toBe(true);
+
+    for (const retiredAt of ['2026-12-12T15:00:00.000Z', '2026-12-12T09:00:00.000Z']) {
+      await prisma.signingKey.update({ where: { keyId: KEY_ID }, data: { retiredAt: new Date(retiredAt) } });
+      const before = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
+      expect(before.signatureValid).toBe(false);
+      expect(before.status).toBe('VALID');
+    }
   });
 
   it('código com dígito verificador errado ou formato inválido → 400 INVALID_CODE', async () => {
@@ -304,7 +357,12 @@ describe('GET /verify/:code (e2e)', () => {
       const oldPem = oldKey.export({ type: 'pkcs8', format: 'pem' }).toString();
       const oldPub = publicKeyFromPrivate(oldPem);
       await prisma.signingKey.create({
-        data: { keyId: 'old-rotated-key-v0', publicKey: oldPub, active: false },
+        data: {
+          keyId: 'old-rotated-key-v0',
+          publicKey: oldPub,
+          active: false,
+          retiredAt: new Date('2026-12-13T10:00:00.000Z'),
+        },
       });
 
       const res = await call('/.well-known/cert-keys.json').expect(200);
@@ -312,8 +370,14 @@ describe('GET /verify/:code (e2e)', () => {
       expect(body.keys).toHaveLength(2);
       expect(body.keys).toEqual(
         expect.arrayContaining([
-          { keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY_B64URL, active: true },
-          { keyId: 'old-rotated-key-v0', alg: 'Ed25519', publicKey: oldPub, active: false },
+          { keyId: KEY_ID, alg: 'Ed25519', publicKey: PUBLIC_KEY_B64URL, active: true, retiredAt: null },
+          {
+            keyId: 'old-rotated-key-v0',
+            alg: 'Ed25519',
+            publicKey: oldPub,
+            active: false,
+            retiredAt: '2026-12-13T10:00:00.000Z',
+          },
         ]),
       );
       expect(JSON.stringify(res.body)).not.toContain('PRIVATE KEY');

@@ -6,6 +6,7 @@ import { resolvePublicWebUrl } from '../common/configure-app';
 import { AppError } from '../common/errors';
 import { PrismaClient } from '../prisma/prisma';
 import { buildCertificatePayload } from './build-payload';
+import { buildEvidenceHash, EVIDENCE_ASSESSMENTS_SELECT } from './evidence';
 import { renderCertificatePdf } from './certificate-pdf';
 
 const codeParamSchema = z.string().min(1).max(64);
@@ -35,8 +36,10 @@ export class CertificatePdfService {
         issuedAt: true,
         enrollment: {
           select: {
+            shareEvidence: true,
             user: { select: { name: true } },
             trail: { select: { slug: true, name: true } },
+            assessments: EVIDENCE_ASSESSMENTS_SELECT,
           },
         },
       },
@@ -55,6 +58,7 @@ export class CertificatePdfService {
       total: cert.finalScore,
       integrity: integrityLevelSchema.parse(cert.integrityLevel),
       issuedAt: cert.issuedAt,
+      evidenceHash: await buildEvidenceHash(cert.enrollment),
       keyId: cert.keyId,
     });
 

@@ -9,8 +9,28 @@ export type FinalizeInput = z.infer<typeof finalizeSchema>;
 // Crockford base32 (sem I, L, O, U), exibido XXXX-XXXX-XXXX
 const CODE_GROUP = '[0-9A-HJKMNP-TV-Z]{4}';
 
+/**
+ * Link de liberação (ADR 0029): `<origem>/certificado/liberar#<token>`. O token vai no fragmento, que o
+ * navegador não envia ao servidor. Qualquer outra forma (token no path, query, fragmento malformado) é rejeitada.
+ */
+const releaseUrl = webUrl.refine(
+  (u) => {
+    try {
+      const url = new URL(u);
+      return (
+        url.pathname === '/certificado/liberar' &&
+        url.search === '' &&
+        /^#[A-Za-z0-9_-]{43}$/.test(url.hash)
+      );
+    } catch {
+      return false;
+    }
+  },
+  { message: 'use <origem>/certificado/liberar#<token>' },
+);
+
 export const releaseViewSchema = z.strictObject({
-  url: webUrl,
+  url: releaseUrl,
   code: z.string().regex(new RegExp(`^${CODE_GROUP}-${CODE_GROUP}-${CODE_GROUP}$`)),
   expiresAt: z.iso.datetime(),
 });

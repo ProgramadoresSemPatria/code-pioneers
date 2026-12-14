@@ -257,7 +257,7 @@ POSTGRES_PORT=5435 docker compose up -d   # omita POSTGRES_PORT se a 5432 estive
 | Serviço | URL |
 |---|---|
 | Web | _a publicar_ |
-| API | _a publicar_ |
+| API | https://code-pioneers-production.up.railway.app |
 
 ---
 

@@ -27,6 +27,7 @@ export function proxy(req: NextRequest) {
   if (r) {
     const redirect = NextResponse.redirect(new URL(r.redirect, req.url));
     redirect.headers.set('Content-Security-Policy', csp);
+    redirect.headers.set('Cache-Control', 'private, no-store');
     return redirect;
   }
 

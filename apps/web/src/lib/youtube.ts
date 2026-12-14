@@ -9,6 +9,11 @@ export function embedUrl(id: string, origin: string): string {
   return `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&origin=${encodeURIComponent(origin)}&rel=0`;
 }
 
+/** Vídeo de apoio: sem API de player, sem origin, sem rastreio de progresso. */
+export function supportEmbedUrl(id: string): string {
+  return `https://www.youtube-nocookie.com/embed/${id}?rel=0&cc_load_policy=1&cc_lang_pref=pt&hl=pt-BR`;
+}
+
 export type PlayerUpdate = { currentTime?: number; playing?: boolean };
 
 /**

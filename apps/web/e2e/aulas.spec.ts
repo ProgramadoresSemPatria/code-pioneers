@@ -338,6 +338,64 @@ test.describe('/aulas', () => {
     });
   }
 
+  test.describe('vídeo de apoio em aula TEXT', () => {
+    const apoio = () =>
+      lessonText({
+        video: {
+          youtubeId: 'dQw4w9WgXcQ',
+          title: 'Como a web funciona na prática',
+          channel: 'Canal Exemplo',
+          durationSec: 600,
+          guide:
+            '## Sobre o vídeo\n\nMostra o ciclo de requisição.\n\n## Relação com a aula\n\nReforça cliente e servidor.\n\n## Pontos de atenção\n\nO texto da aula é a fonte principal.\n',
+        },
+      });
+
+    test('mostra iframe, aviso, crédito e link; Marcar como lida segue disponível', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      const frame = page.locator('iframe');
+      await expect(frame).toHaveCount(1);
+      await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+      await expect(frame).toHaveAttribute('title', 'Como a web funciona na prática');
+      await expect(page.getByText('Vídeo de apoio (opcional). O texto da aula traz todo o conteúdo.')).toBeVisible();
+      await expect(page.getByText('Vídeo: Como a web funciona na prática, do canal Canal Exemplo.')).toBeVisible();
+      const link = page.getByRole('link', { name: 'Assistir no YouTube' });
+      await expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(page.getByRole('button', { name: 'Marcar como lida' })).toBeVisible();
+      await expect(page.getByText('Assista a pelo menos 80% para continuar.')).toHaveCount(0);
+    });
+
+    test('Guia do vídeo abre por teclado e mostra o conteúdo', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      await expect(page.getByRole('heading', { name: 'Sobre o vídeo' })).toBeHidden();
+      await page.getByText('Guia do vídeo', { exact: true }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Sobre o vídeo' })).toBeVisible();
+    });
+
+    test('sem vídeo, nenhum iframe', async ({ page }) => {
+      await mockLesson(page, lessonText({ video: null }));
+      await page.goto('/aulas/l1');
+      await expect(page.getByRole('heading', { level: 1, name: 'Como a web funciona' })).toBeVisible();
+      await expect(page.locator('iframe')).toHaveCount(0);
+    });
+
+    test('axe sem violações com o guia aberto e sem rolagem horizontal', async ({ page }) => {
+      await mockLesson(page, apoio());
+      await page.goto('/aulas/l1');
+      await page.getByText('Guia do vídeo', { exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Pontos de atenção' })).toBeVisible();
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+      await expectSemViolacoes(page);
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(w).toBeLessThanOrEqual(page.viewportSize()!.width);
+    });
+  });
+
   test.describe('progresso do vídeo', () => {
     async function abrir(page: import('@playwright/test').Page, resposta: { completed: boolean } = { completed: false }) {
       await page.clock.install();

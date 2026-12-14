@@ -4,6 +4,7 @@ import {
   createWatchTracker,
   embedUrl,
   parsePlayerMessage,
+  supportEmbedUrl,
   youtubeId,
 } from '@/lib/youtube';
 
@@ -110,5 +111,15 @@ describe('createWatchTracker', () => {
     t.update(1.6, true);
     expect(Number.isInteger(t.seconds())).toBe(true);
     expect(t.seconds()).toBe(1);
+  });
+});
+
+describe('supportEmbedUrl', () => {
+  it('usa youtube-nocookie, legendas em pt-BR e sem enablejsapi nem origin', () => {
+    expect(supportEmbedUrl(ID)).toBe(
+      `${NOCOOKIE}/embed/${ID}?rel=0&cc_load_policy=1&cc_lang_pref=pt&hl=pt-BR`,
+    );
+    expect(supportEmbedUrl(ID)).not.toContain('enablejsapi');
+    expect(supportEmbedUrl(ID)).not.toContain('origin');
   });
 });

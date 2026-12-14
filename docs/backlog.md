@@ -72,5 +72,6 @@ Ordem = prioridade (caminho crítico primeiro). Duas colunas de dependência:
 | P34 | Revogação de sessão no servidor | ADR 0008 |
 | P35 | Prova adaptativa de verdade | hoje: variante por seed |
 | P36 | Tutor de IA durante as aulas | usa o "Resumo para a IA" das aulas |
+| P37 | Vídeo de apoio em cada aula (terceiros, com guia do vídeo) | ADR 0030; a aula continua TEXT |
 
 **P24, item (API_URL):** exigir `https:` em `API_URL` de produção (hoje o `next.config.ts` aceita `http:` e `https:`, para o dev local).

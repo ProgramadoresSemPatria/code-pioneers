@@ -127,26 +127,42 @@ async function main() {
     label: 'seed',
   });
 
-  const github = startFakeGithub(E2E_STACK.githubPort);
-  const children = ['main.js', 'main-jobs.js'].map((entry) =>
-    spawn(process.execPath, ['--disable-warning=ExperimentalWarning', `dist/${entry}`], {
-      cwd: apiDir,
-      env,
-      stdio: 'inherit',
-    }),
-  );
+  // O GitHub falso sobe ANTES dos filhos: se a porta estiver ocupada, nada fica órfão segurando a :4124.
+  const github = await startFakeGithub(E2E_STACK.githubPort);
+  const children = [];
 
   let stopping = false;
   const stop = (code) => {
     if (stopping) return;
     stopping = true;
-    for (const c of children) if (c.exitCode === null) c.kill();
+    for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill();
     github.close();
     process.exitCode = code;
   };
-  // Se a api ou os jobs caírem, a stack inteira cai: o Playwright vê o erro em vez de esperar o timeout.
-  for (const c of children) {
-    c.on('exit', (code, signal) => {
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => stop(0));
+  // Qualquer erro inesperado daqui em diante derruba a stack inteira, filhos incluídos.
+  for (const ev of ['uncaughtException', 'unhandledRejection']) {
+    process.on(ev, (err) => {
+      console.error(
+        `[e2e-stack] erro inesperado: ${err instanceof Error ? err.message : 'erro desconhecido'}`,
+      );
+      stop(1);
+    });
+  }
+
+  for (const entry of ['main.js', 'main-jobs.js']) {
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', `dist/${entry}`], {
+      cwd: apiDir,
+      env,
+      stdio: 'inherit',
+    });
+    children.push(child);
+    // Se a api ou os jobs caírem (ou nem subirem), a stack inteira cai: o Playwright vê o erro em vez do timeout.
+    child.on('error', (err) => {
+      console.error(`[e2e-stack] ${entry} não subiu: ${err.message}`);
+      stop(1);
+    });
+    child.on('exit', (code, signal) => {
       if (!stopping) {
         console.error(
           `[e2e-stack] processo filho saiu (código ${code ?? signal}); derrubando a stack`,
@@ -155,7 +171,6 @@ async function main() {
       }
     });
   }
-  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => stop(0));
   log(`api em :${E2E_STACK.apiPort}, jobs e GitHub falso em :${E2E_STACK.githubPort}`);
 }
 

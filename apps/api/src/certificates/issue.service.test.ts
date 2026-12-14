@@ -142,7 +142,7 @@ describe('issueCertificate', () => {
     expect(isValidPublicCode(cert.publicCode)).toBe(true);
     expect(cert.publicCode.startsWith('TLFS26-')).toBe(true);
 
-    const expectedHash = evidenceHash({
+    const expectedHash = await evidenceHash({
       repoUrl: 'https://github.com/ana/projeto',
       commitSha: 'abc1234',
       skills: ['node', 'sql'],
@@ -185,7 +185,7 @@ describe('issueCertificate', () => {
       total: cert.finalScore,
       integrity: cert.integrityLevel as 'high' | 'medium' | 'low',
       issuedAt,
-      evidenceHash: evidenceHash({
+      evidenceHash: await evidenceHash({
         repoUrl: 'https://github.com/ana/projeto',
         commitSha: 'abc1234',
         skills: ['node', 'sql'],

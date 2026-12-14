@@ -58,7 +58,7 @@ export class CertificatePdfService {
       total: cert.finalScore,
       integrity: integrityLevelSchema.parse(cert.integrityLevel),
       issuedAt: cert.issuedAt,
-      evidenceHash: buildEvidenceHash(cert.enrollment),
+      evidenceHash: await buildEvidenceHash(cert.enrollment),
       keyId: cert.keyId,
     });
 

@@ -84,7 +84,7 @@ export class VerifyService {
       total: cert.finalScore,
       integrity: integrityLevelSchema.parse(cert.integrityLevel),
       issuedAt: cert.issuedAt,
-      evidenceHash: buildEvidenceHash(cert.enrollment),
+      evidenceHash: await buildEvidenceHash(cert.enrollment),
       keyId: cert.keyId,
     });
     // ADR 0028: a página decide o selo por `signatureValid`; certificado emitido depois da aposentadoria da chave não vale.

@@ -149,7 +149,7 @@ export async function issueCertificate(
     integrity,
     issuedAt,
     // Mesma montagem do /verify: as evidências não mudam depois da emissão (ADR 0028).
-    evidenceHash: buildEvidenceHash(enrollment),
+    evidenceHash: await buildEvidenceHash(enrollment),
     keyId,
   });
   const { signature, payloadHash } = signPayload(payload, privateKeyPem);

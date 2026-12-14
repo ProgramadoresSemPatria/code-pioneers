@@ -89,6 +89,6 @@ export function buildEvidence(source: EvidenceSource): Evidence {
   });
 }
 
-export function buildEvidenceHash(source: EvidenceSource): string {
+export function buildEvidenceHash(source: EvidenceSource): Promise<string> {
   return evidenceHash(buildEvidence(source));
 }

@@ -184,7 +184,7 @@ describe('liberação e emissão do certificado (e2e)', () => {
       integrity: cert.integrityLevel as 'high' | 'medium' | 'low',
       issuedAt: cert.issuedAt,
       // sem submissão prática nem trechos neste cenário: evidências vazias
-      evidenceHash: evidenceHash({ repoUrl: '', commitSha: '', skills: [], interviewExcerpts: [] }),
+      evidenceHash: await evidenceHash({ repoUrl: '', commitSha: '', skills: [], interviewExcerpts: [] }),
       keyId: cert.keyId,
     });
     expect(verifyPayload(payload, cert.signature, signingKey.publicKey)).toBe(true);
@@ -193,7 +193,7 @@ describe('liberação e emissão do certificado (e2e)', () => {
     const verifyRes = await request(http).get(`/verify/${code}`).set('X-Forwarded-For', '10.77.0.1').expect(200);
     const verified = verifyResponseSchema.parse(verifyRes.body);
     expect(verified.payload.evidenceHash).toBe(payload.evidenceHash);
-    expect(verified.payload.evidenceHash).toBe(evidenceHash(verified.evidence));
+    expect(verified.payload.evidenceHash).toBe(await evidenceHash(verified.evidence));
     expect(verified.signatureValid).toBe(true);
 
     // PDF determinístico a partir do payload emitido

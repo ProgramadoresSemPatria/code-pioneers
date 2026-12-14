@@ -140,7 +140,7 @@ describe('GET /verify/:code (e2e)', () => {
       total,
       integrity: 'high',
       issuedAt,
-      evidenceHash: buildEvidenceHash(source),
+      evidenceHash: await buildEvidenceHash(source),
       keyId: KEY_ID,
     });
     const { signature, payloadHash } = signPayload(payload, PRIVATE_KEY_PEM);
@@ -187,7 +187,7 @@ describe('GET /verify/:code (e2e)', () => {
 
     // evidenceHash assinado = sha256 do JSON canônico das evidências devolvidas (ADR 0028)
     expect(body.payload.evidenceHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(body.payload.evidenceHash).toBe(evidenceHash(body.evidence));
+    expect(body.payload.evidenceHash).toBe(await evidenceHash(body.evidence));
     expect(body.payload.evidenceHash).toBe(
       createHash('sha256')
         .update(canonicalize(body.evidence), 'utf8')
@@ -205,7 +205,7 @@ describe('GET /verify/:code (e2e)', () => {
     const { publicCode, enrollment } = await seedSignedCertificate({ shareEvidence: true });
     const ok = verifyResponseSchema.parse((await call(`/verify/${publicCode}`).expect(200)).body);
     expect(ok.signatureValid).toBe(true);
-    expect(ok.payload.evidenceHash).toBe(evidenceHash(ok.evidence));
+    expect(ok.payload.evidenceHash).toBe(await evidenceHash(ok.evidence));
 
     const practical = await prisma.assessment.findFirstOrThrow({
       where: { enrollmentId: enrollment.id, type: 'PRACTICAL' },

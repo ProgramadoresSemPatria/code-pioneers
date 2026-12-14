@@ -93,7 +93,26 @@ jobs:
   web-e2e:
     name: Playwright (1440/768/390) + axe
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    # A jornada completa (e2e/jornada-completa.spec.ts) sobe a stack real: api e jobs precisam de Postgres e Redis.
+    # O banco é só do E2E (code_pioneers_e2e) e é zerado a cada subida por apps/web/e2e/support/stack.mjs.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: code_pioneers_e2e
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d code_pioneers_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['127.0.0.1:6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       CI: 'true'
     steps:
@@ -106,6 +125,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: prisma generate
+        run: pnpm --filter api exec prisma generate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/code_pioneers_e2e
       - run: pnpm --filter web exec playwright install --with-deps chromium
       - run: pnpm e2e
       - if: failure()
